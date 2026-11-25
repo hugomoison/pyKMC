@@ -570,9 +570,13 @@ class LammpsEngine(Engine):
                     dE_backward = E_sad - E_min2
 
                     if config.control.active_volume:
-                        min1positions, min2positions, saddlepositions, index1move, index2move = (
-                            position_results_AV(config, artn, atom_map, positions, cell)
-                        )
+                        (
+                            min1positions,
+                            min2positions,
+                            saddlepositions,
+                            index1move,
+                            index2move,
+                        ) = position_results_AV(config, artn, atom_map, positions, cell)
                     else:
                         min1positions = self._positions_from_lammps(
                             artn.extract("tau_min1")
