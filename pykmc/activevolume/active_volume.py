@@ -212,7 +212,7 @@ def partn_refine_AV(
 
 def position_results_AV(
     config, artn, atom_map, positions, cell
-) -> [np.array, np.array, np.array, int]:
+) -> [np.array, np.array, np.array, int, int]:
 
     min1positions = artn.extract("tau_min1")
     min2positions = artn.extract("tau_min2")
@@ -221,9 +221,12 @@ def position_results_AV(
     # find atom that moves the most; minimum image, as pARTn returns wrapped
     # coordinates and the atom that hops may cross the cell boundary
     _, dist = find_mic(min1positions - saddlepositions, cell, pbc=True)
-    index_move = np.argmax(dist)
+    index1move = np.argmax(dist)
+    index1move_mapped = atom_map[index1move]
 
-    index_move_mapped = atom_map[index_move]
+    _, dist = find_mic(min2positions - saddlepositions, cell, pbc=True)
+    index2move = np.argmax(dist)
+    index2move_mapped = atom_map[index2move]
 
     min1positions_mapped = positions.copy()
     min2positions_mapped = positions.copy()
@@ -246,7 +249,8 @@ def position_results_AV(
         min1positions_mapped,
         min2positions_mapped,
         saddlepositions_mapped,
-        index_move_mapped,
+        index1move_mapped,
+        index2move_mapped,
     )
 
 

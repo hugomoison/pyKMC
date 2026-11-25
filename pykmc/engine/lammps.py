@@ -570,7 +570,7 @@ class LammpsEngine(Engine):
                     dE_backward = E_sad - E_min2
 
                     if config.control.active_volume:
-                        min1positions, min2positions, saddlepositions, index_move = (
+                        min1positions, min2positions, saddlepositions, index1move, index2move = (
                             position_results_AV(config, artn, atom_map, positions, cell)
                         )
                     else:
@@ -595,7 +595,11 @@ class LammpsEngine(Engine):
                         _, dist = find_mic(
                             min1positions - saddlepositions, box, pbc=periodicity
                         )
-                        index_move = np.argmax(dist)
+                        index1move = np.argmax(dist)
+                        _, dist = find_mic(
+                            min2positions - saddlepositions, box, pbc=periodicity
+                        )
+                        index2move = np.argmax(dist)
 
                     if delr1 < delr2:
                         return Ok(
@@ -606,7 +610,8 @@ class LammpsEngine(Engine):
                                 min1_positions=min1positions,
                                 saddle_positions=saddlepositions,
                                 min2_positions=min2positions,
-                                move_atom_index=index_move,
+                                move1_atom_index=index1move,
+                                move2_atom_index=index2move,
                                 types=types,
                             )
                         )
@@ -619,7 +624,8 @@ class LammpsEngine(Engine):
                                 min1_positions=min2positions,
                                 saddle_positions=saddlepositions,
                                 min2_positions=min1positions,
-                                move_atom_index=index_move,
+                                move1_atom_index=index2move,
+                                move2_atom_index=index1move,
                                 types=types,
                             )
                         )

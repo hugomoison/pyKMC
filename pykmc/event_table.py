@@ -123,7 +123,8 @@ class ReferenceEventTable:
                 min1_positions=ev.min1_positions,
                 saddle_positions=ev.saddle_positions,
                 min2_positions=ev.min2_positions,
-                move_atom_idx=ev.move_atom_index,
+                move1_atom_idx=ev.move1_atom_index,
+                move2_atom_idx=ev.move2_atom_index,
                 dE_forward=ev.dE_forward,
                 dE_backward=ev.dE_backward,
                 cell=ev.cell,
@@ -141,7 +142,7 @@ class ReferenceEventTable:
                         dE=ev.dE_forward,
                         initial_positions=ev.min1_positions,
                         saddle_positions=ev.saddle_positions,
-                        central_atom=ev.move_atom_index,
+                        central_atom=ev.move1_atom_index,
                     )
                 )
                 rows.append(added_rows[0])
@@ -153,7 +154,7 @@ class ReferenceEventTable:
                             dE=ev.dE_backward,
                             initial_positions=ev.min2_positions,
                             saddle_positions=ev.saddle_positions,
-                            central_atom=ev.move_atom_index,
+                            central_atom=ev.move2_atom_index,
                         )
                     )
                     rows.append(added_rows[1])
@@ -184,7 +185,8 @@ class ReferenceEventTable:
         min1_positions: np.ndarray,
         saddle_positions: np.ndarray,
         min2_positions: np.ndarray,
-        move_atom_idx: int,
+        move1_atom_idx: int,
+        move2_atom_idx: int,
         dE_forward: float,
         dE_backward: float,
         cell: np.ndarray,
@@ -200,8 +202,10 @@ class ReferenceEventTable:
             event's positions of the saddle point.
         min2_positions : np.ndarray
             event's positions of the second minimum.
-        move_atom_idx : int
-            index of the atom that move the most during the event.
+        move1_atom_idx : int
+            index of the atom that move the most during the forward event.
+        move2_atom_idx : int
+            index of the atom that move the most during the backward event.
         dE_forward : float
             Energy barrier of the foward event.
         dE_backward : float
@@ -277,7 +281,8 @@ class ReferenceEventTable:
                 min1_positions=min1_positions,
                 saddle_positions=saddle_positions,
                 min2_positions=min2_positions,
-                index_move=move_atom_idx,
+                index1_move=move1_atom_idx,
+                index2_move=move2_atom_idx,
                 dE_forward=dE_forward,
                 dE_backward=dE_backward,
                 cell=cell,
@@ -497,7 +502,8 @@ class ReferenceEventTable:
         min1_positions: np.ndarray,
         saddle_positions: np.ndarray,
         min2_positions: np.ndarray,
-        index_move: int,
+        index1_move: int,
+        index2_move: int,
         dE_forward: float,
         dE_backward: float,
         cell: np.ndarray,
@@ -513,8 +519,10 @@ class ReferenceEventTable:
             event's positions of the saddle point.
         min2_positions : np.ndarray
             event's positions of the second minimum.
-        index_move : int
-            index of the atom that move the most during the event.
+        index1_move : int
+            index of the atom that move the most during the forward event.
+        index2_move : int
+            index of the atom that move the most during the backward event.
         dE_forward : float
             Energy barrier of the foward event.
         dE_backward : float
@@ -569,32 +577,56 @@ class ReferenceEventTable:
 
         # TODO need to see how to deal with different style for atomic environment ID
         # Compute all needed topology ID :
-        id_min1 = graph(
+        id_min1_forward = graph(
             min1neighbors_list.neighbors_list["rnei"],
             min1neighbors_list.neighbors_list["rcut"],
-            atom_idx=[index_move],
+            atom_idx=[index1_move],
             types=graph_types,
         )[0]
-        id_saddle = graph(
+        id_saddle_forward = graph(
             saddleneighbors_list.neighbors_list["rnei"],
             saddleneighbors_list.neighbors_list["rcut"],
-            atom_idx=[index_move],
+            atom_idx=[index1_move],
             types=graph_types,
         )[0]
-        id_min2 = graph(
+        id_min2_forward = graph(
             min2neighbors_list.neighbors_list["rnei"],
             min2neighbors_list.neighbors_list["rcut"],
-            atom_idx=[index_move],
+            atom_idx=[index1_move],
             types=graph_types,
         )[0]
+
+        if index2_move != index1_move:
+            id_min1_backward = graph(
+                min1neighbors_list.neighbors_list["rnei"],
+                min1neighbors_list.neighbors_list["rcut"],
+                atom_idx=[index2_move],
+                types=graph_types,
+            )[0]
+            id_saddle_backward = graph(
+                saddleneighbors_list.neighbors_list["rnei"],
+                saddleneighbors_list.neighbors_list["rcut"],
+                atom_idx=[index2_move],
+                types=graph_types,
+            )[0]
+            id_min2_backward = graph(
+                min2neighbors_list.neighbors_list["rnei"],
+                min2neighbors_list.neighbors_list["rcut"],
+                atom_idx=[index2_move],
+                types=graph_types,
+            )[0]
+        else:
+            id_min1_backward = id_min1_forward
+            id_saddle_backward = id_saddle_forward
+            id_min2_backward = id_min2_forward
 
         # query_ball_point can hand back Python lists; coerce to arrays so the
         # element-wise comparisons (np.where) and type indexing below behave.
         neighbor_list_forward = np.asarray(
-            min1neighbors_list.neighbors_list["rcut"][index_move]
+            min1neighbors_list.neighbors_list["rcut"][index1_move]
         )
         neighbor_list_backward = np.asarray(
-            min2neighbors_list.neighbors_list["rcut"][index_move]
+            min2neighbors_list.neighbors_list["rcut"][index2_move]
         )
 
         # Element types of each neighbor. These are ALWAYS stored (both modes) so
@@ -617,16 +649,16 @@ class ReferenceEventTable:
             min2_positions[neighbor_list_forward],
             self.config.ira.sym_thr,
             types=sym_types_forward,
-            origin=min1_positions[index_move],  # central atom
+            origin=min1_positions[index1_move],  # central atom
         )
 
         # dr :
-        move_atom_idx_forward = np.where(neighbor_list_forward == index_move)[0][0]
+        move_atom_idx_forward = np.where(neighbor_list_forward == index1_move)[0][0]
         dra_forward = np.linalg.norm(
             min1_positions[neighbor_list_forward][move_atom_idx_forward]
             - saddle_positions[neighbor_list_forward][move_atom_idx_forward]
         )
-        move_atom_idx_backward = np.where(neighbor_list_backward == index_move)[0][0]
+        move_atom_idx_backward = np.where(neighbor_list_backward == index2_move)[0][0]
         dra_backward = np.linalg.norm(
             min2_positions[neighbor_list_backward][move_atom_idx_backward]
             - saddle_positions[neighbor_list_backward][move_atom_idx_backward]
@@ -636,7 +668,7 @@ class ReferenceEventTable:
         dfevent_forward = pd.Series(
             {
                 "idx_ref": -1,  # unknown yet
-                "event_id": id_min1,
+                "event_id": id_min1_forward,
                 "initial_positions": min1_positions[neighbor_list_forward],
                 "saddle_positions": saddle_positions[neighbor_list_forward],
                 "final_positions": min2_positions[neighbor_list_forward],
@@ -644,9 +676,9 @@ class ReferenceEventTable:
                 "energy_barrier": dE_forward,
                 "k": np.nan,
                 "k_pref": np.nan,
-                "id_saddle": id_saddle,
-                "id_final": id_min2,
-                "move_atom_idx": np.where(neighbor_list_forward == index_move)[0][0],
+                "id_saddle": id_saddle_forward,
+                "id_final": id_min2_forward,
+                "move_atom_idx": np.where(neighbor_list_forward == index1_move)[0][0],
                 "sym_matrix": sym_matrix,
                 "sym_perm": sym_perm,
                 "idx_backward": -1,  # unknown yet,
@@ -659,12 +691,12 @@ class ReferenceEventTable:
             min1_positions[neighbor_list_backward],
             self.config.ira.sym_thr,
             types=sym_types_backward,
-            origin=min2_positions[index_move],  # central atom
+            origin=min2_positions[index2_move],  # central atom
         )
         dfevent_backward = pd.Series(
             {
                 "idx_ref": -1,  # unknown yet
-                "event_id": id_min2,
+                "event_id": id_min2_backward,
                 "initial_positions": min2_positions[neighbor_list_backward],
                 "saddle_positions": saddle_positions[neighbor_list_backward],
                 "final_positions": min1_positions[neighbor_list_backward],
@@ -672,9 +704,9 @@ class ReferenceEventTable:
                 "energy_barrier": dE_backward,
                 "k": np.nan,
                 "k_pref": np.nan,
-                "id_saddle": id_saddle,
-                "id_final": id_min1,
-                "move_atom_idx": np.where(neighbor_list_backward == index_move)[0][0],
+                "id_saddle": id_saddle_backward,
+                "id_final": id_min1_backward,
+                "move_atom_idx": np.where(neighbor_list_backward == index2_move)[0][0],
                 "sym_matrix": sym_matrix,
                 "sym_perm": sym_perm,
                 "idx_backward": -1,  # unknown yet

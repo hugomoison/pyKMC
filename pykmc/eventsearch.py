@@ -111,7 +111,7 @@ class EventSearch:
         cell = self.system.cell
         ax, ay, az = cell[0][0], cell[1][1], cell[2][2]
         # displacement
-        move_atom_idx = event_search_output.move_atom_index
+        move_atom_idx = event_search_output.move1_atom_index
         dx, dy, dz = (
             ax / 2 - event_search_output.min1_positions[move_atom_idx][0],
             ay / 2 - event_search_output.min1_positions[move_atom_idx][1],

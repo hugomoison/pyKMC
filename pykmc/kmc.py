@@ -227,7 +227,7 @@ class KMC:
             if self.inactive_ae is not None:
                 inactive_set = set(self.inactive_ae.get_atoms_with_id("in"))
                 search_results = [
-                    r for r in search_results if r.move_atom_index not in inactive_set
+                    r for r in search_results if r.move1_atom_index not in inactive_set and r.move2_atom_index not in inactive_set
                 ]
             results_is_valid_events = self.add_reference_events(search_results)
 

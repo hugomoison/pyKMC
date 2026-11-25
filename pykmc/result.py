@@ -71,8 +71,10 @@ class EventSearchOutput:
         Forward energy barrier (min1 → saddle).
     dE_backward : float
         Backward energy barrier (min2 → saddle).
-    move_atom_index : int
-        Index of the atom that moved the most during the transition.
+    move1_atom_index : int
+        Index of the atom that moved the most during the forward transition.
+    move2_atom_index : int
+        Index of the atom that moved the most during the backward transition.
     cell : Optional[np.ndarray]
         Simulation cell, if applicable.
 
@@ -84,7 +86,8 @@ class EventSearchOutput:
     min2_positions: np.ndarray
     dE_forward: float
     dE_backward: float
-    move_atom_index: int
+    move1_atom_index: int
+    move2_atom_index: int
     # map: np.ndarray
     cell: Optional[np.ndarray] = None
     types: Optional[list] = None
