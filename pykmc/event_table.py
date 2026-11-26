@@ -385,6 +385,27 @@ class ReferenceEventTable:
             if not result.is_ok():  # no match, or matching score > thr
                 continue
 
+            # also compare final positions
+            event_min2 = dfevent["final_positions"]
+            ref_min2 = ev["final_positions"]
+
+            result = PointSetRegistration.create(
+                self.config.psr.style, config=self.config.ira
+            ).match_and_check(
+                nat_event,
+                typ_event,
+                event_min2,
+                nat_ref,
+                typ_ref,
+                ref_min2,
+                self.config.psr.matching_score_thr,
+                candidate1=int(dfevent["move_atom_idx"]),
+                candidate2=int(ev["move_atom_idx"]),
+            )
+
+            if not result.is_ok():  # no match, or matching score > thr
+                continue
+
             return False
         return True
 
