@@ -1112,7 +1112,8 @@ class ActiveEventTable:
         # For each group, check duplicated by computing delr
 
         for idx, subset in grouped:
-            pos_ref = np.array(self.table.loc[idx, "saddle_positions"])
+            sad_ref = np.array(self.table.loc[idx, "saddle_positions"])
+            min2_ref = np.array(self.table.loc[idx, "final_positions"])
             ids_ref = (
                 None
                 if neighbors_list is None
@@ -1121,16 +1122,19 @@ class ActiveEventTable:
             for jdx in subset.index:
                 if jdx <= idx:
                     continue  # dont compute twice
-                pos_comp = np.array(self.table.loc[jdx, "saddle_positions"])
+                sad_comp = np.array(self.table.loc[jdx, "saddle_positions"])
+                min2_comp = np.array(self.table.loc[jdx, "final_positions"])
                 if ids_ref is not None:
                     ids_comp = self._saddle_atom_ids(jdx, neighbors_list)
                     if not np.array_equal(ids_ref, ids_comp):
                         # a recycled row: compare atom by atom, not by position
                         if set(ids_ref.tolist()) != set(ids_comp.tolist()):
                             continue  # another environment, not a duplicate
-                        pos_comp = pos_comp[pd.Index(ids_comp).get_indexer(ids_ref)]
-                delr = compute_delr(pos_ref, pos_comp, cell)
-                if delr < self.config.psr.matching_score_thr:
+                        sad_comp = sad_comp[pd.Index(ids_comp).get_indexer(ids_ref)]
+                        min2_comp = min2_comp[pd.Index(ids_comp).get_indexer(ids_ref)]
+                delr_sad = compute_delr(sad_ref, sad_comp, cell)
+                delr_min2 = compute_delr(min2_ref, min2_comp, cell)
+                if delr_sad < self.config.psr.matching_score_thr and delr_min2 < self.config.psr.matching_score_thr:
                     # print('Removing event with delr',delr)
                     duplicates.append(jdx)
 
