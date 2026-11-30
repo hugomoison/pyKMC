@@ -292,9 +292,9 @@ class ReferenceEventTable:
                         dfevent_forward["energy_barrier"]
                         - dfevent_backward["energy_barrier"]
                     )
-                    < 0.25
-                ):  # same topology at both ends and a backward barrier less than
-                    # 0.25 eV from the forward one: the event is its own backward event
+                    < self.config.eventsearch.self_reverse_energy_thr
+                ):  # same topology at both ends and a backward barrier close to the
+                    # forward one: the event is its own backward event
                     return Ok(dfevent_forward.to_frame().T)  # return only forward event
 
                 # the backward event is not the forward one
