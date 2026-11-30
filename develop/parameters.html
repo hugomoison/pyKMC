@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -840,6 +840,34 @@
     
   
     Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="dev_region.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Region
   
 
     
@@ -2635,8 +2663,7 @@
   Selects atoms by type, index, or geometric region (union semantics).
 
   Used for ``inactive_atoms`` and ``frozen_atoms`` config sections.
-  Runtime geometric queries (e.g. ``contains(positions)``) live in
-  ``pykmc/region.py``.
+  The selection itself is done by :class:`pykmc.region.Region`.
 </details>
 
 <ul>
@@ -2651,7 +2678,14 @@
 <p><strong><code>center</code></strong> : <code>list[float]</code>, optional
 <br />
 <details><summary>Description</summary>
-  Center [x, y, z] for sphere or shell regions.
+  Fixed center [x, y, z] for sphere or shell regions. Mutually exclusive with center_atom.
+  </details></p>
+</li>
+<li>
+<p><strong><code>center_atom</code></strong> : <code>int</code>, optional
+<br />
+<details><summary>Description</summary>
+  0-based index of the atom used as center for sphere or shell regions; the region follows that atom. Mutually exclusive with center.
   </details></p>
 </li>
 <li>
@@ -2725,8 +2759,7 @@
   Selects atoms by type, index, or geometric region (union semantics).
 
   Used for ``inactive_atoms`` and ``frozen_atoms`` config sections.
-  Runtime geometric queries (e.g. ``contains(positions)``) live in
-  ``pykmc/region.py``.
+  The selection itself is done by :class:`pykmc.region.Region`.
 </details>
 
 <ul>
@@ -2741,7 +2774,14 @@
 <p><strong><code>center</code></strong> : <code>list[float]</code>, optional
 <br />
 <details><summary>Description</summary>
-  Center [x, y, z] for sphere or shell regions.
+  Fixed center [x, y, z] for sphere or shell regions. Mutually exclusive with center_atom.
+  </details></p>
+</li>
+<li>
+<p><strong><code>center_atom</code></strong> : <code>int</code>, optional
+<br />
+<details><summary>Description</summary>
+  0-based index of the atom used as center for sphere or shell regions; the region follows that atom. Mutually exclusive with center.
   </details></p>
 </li>
 <li>
