@@ -228,34 +228,39 @@ class EventSearchConfig(BaseModel):
         description="delr threshold between one minima and the intial configuration to consider the event valid.",
     )
 
+    active_volume: bool = Field(
+        default=False,
+        description="Run event searches and refinements in an active volume around the "
+        "central atom instead of the full system. When True, `rmov` and `rbuff` are required.",
+    )
+
     rmov: Optional[float] = Field(
         default=None,
         gt=0.0,
         description="Active volume: radius (in Angstrom) of the movable atoms around the central atom. "
-        "Must be set together with `rbuff`. None (default) disables the active volume.",
+        "Required when `active_volume` is True, ignored otherwise.",
     )
 
     rbuff: Optional[float] = Field(
         default=None,
         gt=0.0,
         description="Active volume: thickness (in Angstrom) of the fixed buffer around the movable atoms. "
-        "The active volume radius is `rmov + rbuff`. Must be set together with `rmov`.",
+        "The active volume radius is `rmov + rbuff`. Required when `active_volume` is True, ignored otherwise.",
     )
 
     @model_validator(mode="after")
     def check_active_volume_radii(self) -> "EventSearchConfig":
-        """Ensure ``rmov`` and ``rbuff`` are both set or both unset."""
-        if (self.rmov is None) != (self.rbuff is None):
-            raise ValueError(
-                "[EventSearch] rmov and rbuff must be set together "
-                f"(got rmov = {self.rmov}, rbuff = {self.rbuff})."
-            )
+        """Ensure ``rmov`` and ``rbuff`` are set when ``active_volume`` is True."""
+        if self.active_volume:
+            missing = [
+                name for name in ("rmov", "rbuff") if getattr(self, name) is None
+            ]
+            if missing:
+                raise ValueError(
+                    "[EventSearch] active_volume = True requires "
+                    f"{' and '.join(missing)}."
+                )
         return self
-
-    @property
-    def active_volume(self) -> bool:
-        """True when the active volume is used (``rmov`` and ``rbuff`` set)."""
-        return self.rmov is not None and self.rbuff is not None
 
 
 class PartnConfig(BaseModel):

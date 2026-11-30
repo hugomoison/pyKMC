@@ -151,13 +151,17 @@
   <details><summary>Description</summary>
   delr threshold between one minima and the intial configuration to consider the event valid.
   </details>
+- **`active_volume`** : `bool`, default = `False`
+  <details><summary>Description</summary>
+  Run event searches and refinements in an active volume around the central atom instead of the full system. When True, `rmov` and `rbuff` are required.
+  </details>
 - **`rmov`** : `float`, optional
   <details><summary>Description</summary>
-  Active volume: radius (in Angstrom) of the movable atoms around the central atom. Must be set together with `rbuff`. None (default) disables the active volume.
+  Active volume: radius (in Angstrom) of the movable atoms around the central atom. Required when `active_volume` is True, ignored otherwise.
   </details>
 - **`rbuff`** : `float`, optional
   <details><summary>Description</summary>
-  Active volume: thickness (in Angstrom) of the fixed buffer around the movable atoms. The active volume radius is `rmov + rbuff`. Must be set together with `rmov`.
+  Active volume: thickness (in Angstrom) of the fixed buffer around the movable atoms. The active volume radius is `rmov + rbuff`. Required when `active_volume` is True, ignored otherwise.
   </details>
 
 ---

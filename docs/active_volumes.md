@@ -1,13 +1,14 @@
 # Active Volumes
 
-Active Volumes (AV) are used by the event searches and refinements when the two parameters `rmov` and `rbuff`
-are set in the `[EventSearch]` section of the input file:
+Active Volumes (AV) are used by the event searches and refinements when `active_volume = True` is set in the
+`[EventSearch]` section of the input file. Two parameters are then required:
 
 - `rmov`: radius (Angstrom) of the movable atoms around the central atom,
 - `rbuff`: thickness (Angstrom) of the fixed buffer around the movable atoms.
 
-The total radius of the AV is `rmov + rbuff`. Both parameters must be set together: if only one of them is
-given, the input file is refused. If none is given (default), no AV is used.
+The total radius of the AV is `rmov + rbuff`. If one of them is missing, the input file is refused. With
+`active_volume = False` (default), no AV is used and `rmov` and `rbuff` are ignored, so the AV can be switched off
+without removing them.
 
 Example:
 
@@ -15,6 +16,7 @@ Example:
 [EventSearch]
 style = partn
 nsearch = 50
+active_volume = True
 rmov = 15
 rbuff = 6
 ```
