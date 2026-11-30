@@ -8,6 +8,7 @@ import pytest
 
 from pykmc import NeighborsList, constants
 from pykmc.event_table import ActiveEventTable, ReferenceEventTable
+from pykmc.eventsearch import EventSearch
 from pykmc.rate_constant import RateConstantError, RateConstantOutput, RateRequest
 from pykmc.result import (
     Err,
@@ -264,6 +265,81 @@ class TestGreyDedupSpeciesGating:
 
         # Sanity control: the byte-identical event IS recognised as a duplicate.
         assert table.is_new_event(fwd) is False
+
+
+class TestBackwardEventKey:
+    """Each row of a search is keyed on the top mover from its own initial minimum.
+
+    A search from state A stores the forward row A -> B and the backward row
+    B -> A. A later search from B keys the transition on the atom that moves most
+    from B to the saddle; the stored backward row must have that key too, or the
+    transition is stored again under another event_id and counted twice.
+    """
+
+    @staticmethod
+    def _concerted(system: object) -> tuple:
+        """Two atoms move together: x moves most from A, y moves most from B."""
+        start = system.positions.copy()
+        x = int(np.argmin(np.linalg.norm(start - [7.04, 7.04, 7.04], axis=1)))
+        y = int(np.argmin(np.linalg.norm(start - [8.80, 7.04, 8.80], axis=1)))
+        d = np.array([1.0, 0.0, 1.0]) / np.sqrt(2)
+        saddle = start.copy()
+        saddle[x] += 0.6 * d
+        saddle[y] += 0.25 * d
+        end = saddle.copy()
+        end[x] += 0.2 * d
+        end[y] += 0.9 * d
+        return start, saddle, end, x, y, list(system.types), (0.5, 0.4)
+
+    @staticmethod
+    def _search(
+        system: object,
+        min1: np.ndarray,
+        saddle: np.ndarray,
+        min2: np.ndarray,
+        key: int,
+        barriers: tuple[float, float],
+        types: list[str],
+    ) -> EventSearchOutput:
+        """Return a search output, centred on its key as the event search does."""
+        output = EventSearchOutput(
+            central_atom_index=key,
+            min1_positions=min1.copy(),
+            saddle_positions=saddle.copy(),
+            min2_positions=min2.copy(),
+            dE_forward=barriers[0],
+            dE_backward=barriers[1],
+            move_atom_index=key,
+            types=types,
+        )
+        return EventSearch(None, system, None, None)._center_event_positions(output)
+
+    def test_transition_found_from_both_ends_is_stored_once(
+        self, system_binary_fcc: object, config_system_single_type: object
+    ) -> None:
+        """A concerted transition found from both of its ends is stored once.
+
+        Gap: the vacancy examples are single-atom hops, keyed on the same atom from
+        both ends, so the second copy shows only for a concerted event.
+        """
+        config = config_system_single_type
+        config.atomicenvironment.atom_coloring_mode = "full"
+        start, saddle, end, x, y, types, (dEf, dEb) = self._concerted(system_binary_fcc)
+        table = ReferenceEventTable(config)
+
+        from_start = self._search(
+            system_binary_fcc, start, saddle, end, x, (dEf, dEb), types
+        )
+        from_end = self._search(
+            system_binary_fcc, end, saddle, start, y, (dEb, dEf), types
+        )
+        first = table.add_events([from_start])[0]
+        second = table.add_events([from_end])[0]
+
+        assert first.is_ok()
+        assert not second.is_ok()
+        assert second.err_value().type == ErrorType.EVENT_NOT_NEW
+        assert len(table.table) == 2
 
 
 class _SpyRateConstant:
