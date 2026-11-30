@@ -294,6 +294,26 @@ class TestBackwardEventKey:
         return start, saddle, end, x, y, list(system.types), (0.5, 0.4)
 
     @staticmethod
+    def _shift(system: object) -> tuple:
+        """Atoms x and y move one site each into a vacancy: same event_id at both ends."""
+        vacancy = int(
+            np.argmin(np.linalg.norm(system.positions - [7.04, 7.04, 7.04], axis=1))
+        )
+        site = system.positions[vacancy]
+        start = np.delete(system.positions, vacancy, axis=0)
+        types = list(np.delete(system.types, vacancy))
+        x = int(np.argmin(np.linalg.norm(start - [5.28, 5.28, 7.04], axis=1)))
+        y = int(np.argmin(np.linalg.norm(start - [3.52, 3.52, 7.04], axis=1)))
+        step = site - start[x]
+        saddle = start.copy()
+        saddle[x] += 0.7 * step
+        saddle[y] += 0.3 * step
+        end = start.copy()
+        end[x] += step
+        end[y] += step
+        return start, saddle, end, x, y, types
+
+    @staticmethod
     def _search(
         system: object,
         min1: np.ndarray,
@@ -342,6 +362,34 @@ class TestBackwardEventKey:
         assert not second.is_ok()
         assert second.err_value().type == ErrorType.EVENT_NOT_NEW
         assert len(table.table) == 2
+
+    def test_same_topology_at_both_ends_keeps_the_backward_barrier(
+        self, system_binary_fcc: object, config_system_single_type: object
+    ) -> None:
+        """An event with one event_id at both ends keeps a backward barrier that differs.
+
+        Its barriers, 0.5 and 0.2 eV, are further apart than the 0.25 eV self-reverse
+        tolerance, so the backward row is stored too, and each row is the backward
+        event of the other.
+
+        Gap: no example run checks backward barriers; in the Cu vacancy example
+        events near 4.2 eV lost theirs unnoticed.
+        """
+        config = config_system_single_type
+        config.atomicenvironment.atom_coloring_mode = "full"
+        start, saddle, end, x, y, types = self._shift(system_binary_fcc)
+        table = ReferenceEventTable(config)
+        out = self._search(system_binary_fcc, start, saddle, end, x, (0.5, 0.2), types)
+
+        assert table.add_events([out])[0].is_ok()
+        rows = table.table
+        assert len(rows) == 2
+        assert rows["event_id"].nunique() == 1
+        backward = dict(zip(rows["idx_ref"], rows["idx_backward"], strict=True))
+        barrier = dict(zip(rows["idx_ref"], rows["energy_barrier"], strict=True))
+        forward = rows.at[0, "idx_ref"]
+        assert barrier[backward[forward]] == 0.2
+        assert backward[backward[forward]] == forward
 
 
 class _SpyRateConstant:
