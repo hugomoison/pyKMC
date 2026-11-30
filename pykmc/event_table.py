@@ -287,61 +287,17 @@ class ReferenceEventTable:
             if self.is_new_event(
                 dfevent=dfevent_forward
             ):  # check if event not already in the catalog
-                if (
-                    dfevent_forward["event_id"] == dfevent_forward["id_final"]
-                ):  # We are sure that the backward reaction same as forward
-                    # dfevent_forward["idx_backward"] = len(self.table)
+                if dfevent_forward["event_id"] == dfevent_forward["id_final"] and (
+                    abs(
+                        dfevent_forward["energy_barrier"]
+                        - dfevent_backward["energy_barrier"]
+                    )
+                    < 0.25
+                ):  # same topology at both ends and a backward barrier less than
+                    # 0.25 eV from the forward one: the event is its own backward event
                     return Ok(dfevent_forward.to_frame().T)  # return only forward event
 
-                # TODO : this is the same logic as is_new_event(), it is a quick fix but need to unify this
-                # TODO : will be easier when refacto ReferenceTable with Event dataclass
-                # backward event could still be the same as the forward one :
-
-                elif (
-                    dfevent_forward["event_id"] == dfevent_backward["event_id"]
-                ):  # same topo
-                    if (
-                        abs(
-                            dfevent_forward["energy_barrier"]
-                            - dfevent_backward["energy_barrier"]
-                        )
-                        < 0.25
-                    ):  # maybe same event so IRA check
-                        ref_saddle = dfevent_forward["saddle_positions"].copy()
-                        nat_ref = len(ref_saddle)
-                        typ_event = nat_ref * ["X"]
-                        typ_ref = typ_event
-                        result = PointSetRegistration.create(
-                            self.config.psr.style, config=self.config.ira
-                        ).match_and_check(
-                            nat_ref,
-                            typ_event,
-                            dfevent_backward["saddle_positions"].copy(),
-                            nat_ref,
-                            typ_ref,
-                            ref_saddle,
-                            self.config.psr.matching_score_thr,
-                            candidate1=int(dfevent_backward["move_atom_idx"]),
-                            candidate2=int(dfevent_forward["move_atom_idx"]),
-                        )
-
-                        # if match and matching score is acceptable
-                        if result.is_ok():  # same backward and forward event
-                            return Ok(dfevent_forward.to_frame().T)
-                        else:
-                            if self.is_new_event(dfevent=dfevent_backward):
-                                dfevent = pd.concat(
-                                    [
-                                        dfevent_forward.to_frame().T,
-                                        dfevent_backward.to_frame().T,
-                                    ],
-                                    ignore_index=True,
-                                )
-                                return Ok(dfevent)  # return both
-                            else:
-                                return Ok(dfevent_forward.to_frame().T)
-
-                # we know they are different
+                # the backward event is not the forward one
                 else:
                     # to the atomic environment of the forward event
                     if self.is_new_event(dfevent=dfevent_backward):
