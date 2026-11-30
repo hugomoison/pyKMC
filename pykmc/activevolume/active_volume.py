@@ -1,67 +1,12 @@
 import numpy as np
 from ase.cell import Cell
 from ase.geometry import find_mic
-from ..region import Region, SphereParams
+from ..region import CoreShellParams, RegionStrategy
 
 
-def define_AV(central_atom_idx: int, positions, cell, rmov: float, rbuff: float):
-    """Select the atoms of the active volume around `central_atom_idx`.
-
-    The active volume is the sphere of radius ``rmov + rbuff`` around the
-    central atom (minimum image). Inside it, atoms at a distance ``<= rmov``
-    can move, the others (``rmov < d <= rmov + rbuff``) form the fixed buffer.
-
-    Parameters
-    ----------
-    central_atom_idx : int
-        Index of the atom at the center of the active volume.
-    positions : np.ndarray, shape (N, 3)
-        Positions of the full system.
-    cell : np.ndarray, shape (3, 3)
-        Simulation cell.
-    rmov : float
-        Radius (Angstrom) of the movable atoms.
-    rbuff : float
-        Thickness (Angstrom) of the fixed buffer around the movable atoms.
-
-    Returns
-    -------
-    av_positions : np.ndarray, shape (M, 3)
-        Positions of the active volume atoms.
-    av_idx : np.ndarray, shape (M,)
-        Sorted indices of the active volume atoms.
-    buffer_idx : np.ndarray
-        Sorted indices of the buffer atoms, a subset of `av_idx`.
-
-    """
-
-    # Define AV sphere
-    region_av = Region.create(
-        "sphere",
-        config=SphereParams(center_atom=central_atom_idx, radius=rmov + rbuff),
-    )
-    av_idx = np.asarray(region_av.select(positions, cell=cell), dtype=int)
-
-    # Distances to the central atom, to find buffer region
-    _, distances = find_mic(
-        positions[av_idx] - positions[central_atom_idx], cell, pbc=True
-    )
-    buffer_idx = av_idx[distances > rmov]
-
-    return positions[av_idx], av_idx, buffer_idx
-
-
-def make_AV(engine, av_indices, buffer_indices):
-
-    # Define the buffer group based on the new LAMMPS IDs
-    # We need to find which index in 'av_indices' corresponds to 'buffer_indices'
-    engine_buffer_ids = []
-    buffer_set = set(buffer_indices)
-    for i, original_id in enumerate(av_indices):
-        if original_id in buffer_set:
-            engine_buffer_ids.append(i + 1)  # LAMMPS IDs are 1-based
-
-    if engine_buffer_ids:
+def make_AV(engine, engine_buffer_ids) -> None:
+    """Freeze the buffer atoms, given by their 1-based LAMMPS IDs."""
+    if len(engine_buffer_ids):
         engine.command(f"group buffer id {' '.join(map(str, engine_buffer_ids))}")
         engine.command("fix f_buffer buffer setforce 0.0 0.0 0.0")
     else:
@@ -103,19 +48,31 @@ def partn_search_AV(
 ) -> [np.array, int]:
     """Rebuild the engine box with only the active volume around `central_atom_idx`.
 
-    ``rmov`` is the radius of the movable atoms and ``rbuff`` the thickness of
-    the fixed buffer (see :func:`define_AV`).
+    The active volume is a ``core_shell`` region around the central atom
+    (minimum image): the core of radius ``rmov`` holds the movable atoms, the
+    shell of thickness ``rbuff`` the fixed buffer.
+
+    Returns
+    -------
+    atom_map : np.ndarray, shape (M,)
+        Sorted full-system indices of the active volume atoms. The atom
+        ``atom_map[i]`` has the LAMMPS ID ``i + 1``.
+    central_lammps_id : np.ndarray, shape (1,)
+        LAMMPS ID of the central atom.
+
     """
-    av_positions, av_idx, buffer_idx = define_AV(
-        central_atom_idx, positions, cell, rmov, rbuff
+    av = RegionStrategy.create(
+        "core_shell",
+        config=CoreShellParams(
+            center_atom=central_atom_idx, core_radius=rmov, shell_thickness=rbuff
+        ),
     )
+    movable, buffer = av.partition(positions, cell)
+    atom_map = np.flatnonzero(movable | buffer)
 
-    atom_map = np.array(av_idx, dtype=int)
-    av_types = np.asarray(type)[atom_map]
-
-    reset(engine, av_positions, av_types, cell, species=type)
-    make_AV(engine, av_idx, buffer_idx)
-    return atom_map, np.array(np.where(atom_map == central_atom_idx)[0] + 1)
+    reset(engine, positions[atom_map], np.asarray(type)[atom_map], cell, species=type)
+    make_AV(engine, np.flatnonzero(buffer[atom_map]) + 1)
+    return atom_map, np.flatnonzero(atom_map == central_atom_idx) + 1
 
 
 def partn_refine_AV(
@@ -138,7 +95,7 @@ def partn_refine_AV(
     This was added in order to get the activation energy for an event, as the traditional method does not work for
     Active Volumes.
 
-    ``rmov`` and ``rbuff`` are the active volume radii (see :func:`define_AV`).
+    ``rmov`` and ``rbuff`` are the active volume radii (see :func:`partn_search_AV`).
     With ``debug``, the energy of the active volume is printed before and after
     a short minimization, to check that the active volume is large enough.
     """

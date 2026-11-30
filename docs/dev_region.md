@@ -2,7 +2,7 @@
 
 [TOC]
 
-The `Region` module selects atoms by chemical type, by index, or by a geometric shape (sphere, shell, box, plane). It answers a single question: _given the current positions, which atoms belong to this region?_
+The `Region` module selects atoms by chemical type, by index, or by a geometric shape (sphere, shell, core and shell, box, plane). It answers a single question: _given the current positions, which atoms belong to this region?_
 
 ## Why this module exists
 
@@ -23,6 +23,7 @@ B --> C("<br>RegionStrategy ABC<br>contains(positions, cell)<br>");
 subgraph registry["shape registry with auto-discovery"]
 C --> D["Sphere<br>'sphere'"];
 D --> E["Shell<br>'shell'"];
+D --> H["CoreShell<br>'core_shell'<br>+ partition()"];
 C --> F["Box<br>'box'"];
 C --> G["Plane<br>'plane'"];
 end
@@ -35,6 +36,7 @@ pykmc/region/
     base.py             # RegionStrategy(Registrable, root=True)
     sphere.py           # Sphere, SphereConfig
     shell.py            # Shell(Sphere), ShellConfig
+    core_shell.py       # CoreShell(Sphere), CoreShellConfig
     box.py              # Box, BoxConfig
     plane.py            # Plane, PlaneConfig
 ```
@@ -46,19 +48,32 @@ The responsibilities are split as follows:
 
 ## Usage
 
-From the input file, `AtomicEnvironment.compute_region` passes the `RegionConfig` (`[inactive_atoms]`/`[frozen_atoms]`) directly to `Region.create(config.region_type, config=config, types=..., indices=..., invert=config.side == "outside")`; `shape=None` selects by `types`/`indices` only. From code, `Region.create` with the shape's `Params` dataclass (`SphereParams`, `ShellParams`, `BoxParams`, `PlaneParams`). Each shape checks its parameters when it is built:
+From the input file, `AtomicEnvironment.compute_region` passes the `RegionConfig` (`[inactive_atoms]`/`[frozen_atoms]`) directly to `Region.create(config.region_type, config=config, types=..., indices=..., invert=config.side == "outside")`; `shape=None` selects by `types`/`indices` only. From code, `Region.create` with the shape's `Params` dataclass (`SphereParams`, `ShellParams`, `CoreShellParams`, `BoxParams`, `PlaneParams`). Each shape checks its parameters when it is built:
 
 ```python
 from pykmc.region import Region, SphereParams
 
-# Active volume: sphere of radius rmov + rbuff around the central atom, with periodic boundary conditions
-region_av = Region.create(
-    "sphere", config=SphereParams(center_atom=12, radius=rmov + rbuff)
-)
-av_idx = region_av.select(positions, cell=cell)
+# Sphere of radius 6 Å around atom 12, with periodic boundary conditions
+region = Region.create("sphere", config=SphereParams(center_atom=12, radius=6.0))
+idx = region.select(positions, cell=cell)
 ```
 
-See `define_AV` in `pykmc/activevolume/active_volume.py`: the movable atoms and the buffer are then split by their distance to the central atom.
+### Core and shell: one distance computation, two layers
+
+`core_shell` is a sphere of radius `core_radius + shell_thickness`: as a shape, `contains` returns the whole sphere. Its strategy also has `partition(positions, cell=None)`, which returns the masks of the core (`d <= core_radius`) and of the shell (`core_radius < d <= core_radius + shell_thickness`) from a single distance computation. `partition` is not part of the `Region` facade, so call it on the strategy:
+
+```python
+from pykmc.region import CoreShellParams, RegionStrategy
+
+# Active volume: movable core of radius rmov, fixed buffer of thickness rbuff
+av = RegionStrategy.create(
+    "core_shell",
+    config=CoreShellParams(center_atom=12, core_radius=rmov, shell_thickness=rbuff),
+)
+movable, buffer = av.partition(positions, cell)
+```
+
+The geometry of the active volume lives here; `pykmc/activevolume/active_volume.py` (`partn_search_AV`) only passes the selected atoms and the buffer to the engine.
 
 ### `mask` and `select`
 
@@ -83,6 +98,7 @@ See `define_AV` in `pykmc/activevolume/active_volume.py`: the movable atoms and 
 |---|---|---|
 | `sphere` | `center` or `center_atom`, `radius` | `d <= radius` |
 | `shell` | `center` or `center_atom`, `radius`, `inner_radius` | `inner_radius < d <= radius` |
+| `core_shell` | `center` or `center_atom`, `core_radius`, `shell_thickness` | `d <= core_radius + shell_thickness` (see `partition`) |
 | `box` | `lo`, `hi` | `lo <= x, y, z <= hi` |
 | `plane` | `normal` (`x`, `y`, `z`), `threshold`, `side` (`above`, `below`) | coordinate `>=` (above) or `<=` (below) `threshold` |
 
@@ -90,7 +106,7 @@ For a plane, `side` chooses the half-space and is read by the strategy itself; `
 
 **Periodic boundary conditions.** Without `cell`, positions are used as they are. With `cell` (shape `(3, 3)`), periodicity is applied in the three directions:
 
-- `sphere` and `shell` use the minimum image distance to the center;
+- `sphere`, `shell` and `core_shell` use the minimum image distance to the center;
 - `box` and `plane` first wrap the positions back into the cell, so the box or the plane is expected to lie inside the cell.
 
 ## Adding a shape
