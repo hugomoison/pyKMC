@@ -602,6 +602,7 @@ class LammpsEngine(Engine):
                                 min1positions,
                                 min2positions,
                                 saddlepositions,
+                                initial_is_min1=delr1 < delr2,
                             )
                         )
                     else:
@@ -614,8 +615,14 @@ class LammpsEngine(Engine):
                         box = self._positions_from_lammps(
                             np.array([[lx, 0, 0], [xy, ly, 0], [xz, yz, lz]])
                         )
+                        # measure from the initial minimum, the one closer to
+                        # the starting configuration, as the event is oriented
+                        # below; pARTn's first minimum may be the final one
+                        initialpositions = (
+                            min1positions if delr1 < delr2 else min2positions
+                        )
                         _, dist = find_mic(
-                            min1positions - saddlepositions, box, pbc=periodicity
+                            initialpositions - saddlepositions, box, pbc=periodicity
                         )
                         index_move = np.argmax(dist)
 

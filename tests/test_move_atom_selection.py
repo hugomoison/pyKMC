@@ -4,6 +4,11 @@ pARTn returns wrapped coordinates, so an atom that hops across a periodic
 boundary shows a raw displacement of about one box length. Picking the move atom
 from raw displacements discarded that atom and stored the event around a
 relaxing neighbour, a second description of a hop already in the table.
+
+The displacements are measured from the initial minimum of the oriented event.
+pARTn's first minimum may be the final one; measuring from it keyed a concerted
+event on the atom that moves most into the final state, so the same transition
+was stored under two atoms.
 """
 
 from __future__ import annotations
@@ -20,9 +25,12 @@ _CELL = np.diag([10.0, 10.0, 10.0])
 
 # Local (active-volume) indices
 _HOPPER, _NEIGHBOUR, _ON_PLANE, _STILL = 0, 1, 2, 3
+_START_MOVER, _FINAL_MOVER = 0, 1
 
 
-def _results(arrays: dict[str, np.ndarray], atom_map, positions):
+def _results(
+    arrays: dict[str, np.ndarray], atom_map, positions, initial_is_min1: bool = True
+):
     """Call ``position_results_AV`` with pARTn's ``tau_*`` arrays."""
     return av.position_results_AV(
         atom_map,
@@ -31,6 +39,7 @@ def _results(arrays: dict[str, np.ndarray], atom_map, positions):
         arrays["tau_min1"],
         arrays["tau_min2"],
         arrays["tau_sad"],
+        initial_is_min1=initial_is_min1,
     )
 
 
@@ -53,6 +62,22 @@ def _boundary_hop() -> dict[str, np.ndarray]:
     return {"tau_min1": min1, "tau_sad": saddle, "tau_min2": min2}
 
 
+def _concerted_move_found_from_the_end() -> dict[str, np.ndarray]:
+    """Two atoms move together; pARTn's first minimum is the final state.
+
+    From the start to the saddle atom 0 moves most (0.6 against 0.25); from the
+    saddle to the final state atom 1 moves most (0.9 against 0.2).
+    """
+    start = np.array([[5.0, 5.0, 5.0], [7.0, 5.0, 5.0], [2.0, 2.0, 2.0]])
+    saddle = start.copy()
+    saddle[_START_MOVER, 0] += 0.6
+    saddle[_FINAL_MOVER, 0] += 0.25
+    final = saddle.copy()
+    final[_START_MOVER, 0] += 0.2
+    final[_FINAL_MOVER, 0] += 0.9
+    return {"tau_min1": final, "tau_sad": saddle, "tau_min2": start}
+
+
 def test_move_atom_is_the_atom_that_hops_across_the_boundary() -> None:
     """The hopping atom is found although its raw displacement is 9 Angstrom."""
     atom_map = np.array([7, 3, 5, 1])
@@ -72,3 +97,21 @@ def test_move_atom_ignores_an_atom_rewrapped_onto_the_opposite_face() -> None:
     *_, index_move = _results(arrays, atom_map, np.zeros((8, 3)))
 
     assert index_move == atom_map[_NEIGHBOUR]
+
+
+def test_active_volume_move_atom_is_picked_on_the_start_side() -> None:
+    """An active-volume event is keyed on the atom that moves most from its start.
+
+    Gap: in a single-atom hop the same atom moves most on both sides of the
+    saddle, so the vacancy examples pass with the key picked on either side.
+    """
+    atom_map = np.array([7, 3, 5])
+
+    *_, index_move = _results(
+        _concerted_move_found_from_the_end(),
+        atom_map,
+        np.zeros((8, 3)),
+        initial_is_min1=False,
+    )
+
+    assert index_move == atom_map[_START_MOVER]
