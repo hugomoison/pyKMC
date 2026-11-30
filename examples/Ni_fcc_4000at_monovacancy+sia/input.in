@@ -5,8 +5,7 @@ engine = lammps
 verbosity = 2
 n_sessions = 7
 engine_use_rank_0 = False
-basin = False 
-active_volume = True
+basin = False
 
 [Lammps] 
 pair_style = eam/alloy 
@@ -25,6 +24,9 @@ style = partn
 nsearch = 20
 emax_event = 5.0
 emin_event = 0.0
+active_volume = True
+rmov = 9.0
+rbuff = 7.0
 
 [pARTn] 
 
@@ -41,7 +43,3 @@ matching_score_thr = 0.4
 kmax_factor = 2.0
 
 [BASIN]
-
-[ActiveVolume]
-ract = 16.0 
-rmov = 9.0
