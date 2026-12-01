@@ -9,6 +9,7 @@ from pykmc.atomic_environment import AtomicEnvironment
 from pykmc.config import RegionConfig
 from pykmc.region import (
     BoxParams,
+    CoreShellParams,
     PlaneParams,
     Region,
     RegionStrategy,
@@ -34,7 +35,9 @@ def sphere(radius: float = 2.0, center=(5.0, 5.0, 5.0)):
 
 
 def test_registered_shapes() -> None:
-    assert {"sphere", "shell", "box", "plane"} <= set(RegionStrategy._registry)
+    assert {"sphere", "shell", "core_shell", "box", "plane"} <= set(
+        RegionStrategy._registry
+    )
 
 
 def test_unknown_shape_raises() -> None:
@@ -64,6 +67,52 @@ def test_shell() -> None:
     config = SimpleNamespace(center=(5.0, 5.0, 5.0), radius=3.0, inner_radius=2.0)
     # Atom 2 lies exactly on inner_radius: excluded. Atom 3 lies on radius: included.
     assert Region.create("shell", config=config).select(POSITIONS) == [3]
+
+
+def test_core_shell_contains_the_whole_sphere() -> None:
+    config = SimpleNamespace(
+        center=(5.0, 5.0, 5.0), core_radius=2.0, shell_thickness=1.0
+    )
+    assert Region.create("core_shell", config=config).select(POSITIONS) == [0, 1, 2, 3]
+
+
+def test_core_shell_partition() -> None:
+    config = SimpleNamespace(
+        center=(5.0, 5.0, 5.0), core_radius=2.0, shell_thickness=1.0
+    )
+    core, shell = RegionStrategy.create("core_shell", config=config).partition(
+        POSITIONS
+    )
+    # Atom 2 lies exactly on core_radius: core. Atom 3 lies on the outer radius: shell.
+    assert np.flatnonzero(core).tolist() == [0, 1, 2]
+    assert np.flatnonzero(shell).tolist() == [3]
+
+
+def test_core_shell_partition_matches_sphere_and_shell_with_cell() -> None:
+    cell = np.diag([6.0, 20.0, 20.0])
+    core_shell = RegionStrategy.create(
+        "core_shell",
+        config=SimpleNamespace(center_atom=5, core_radius=1.0, shell_thickness=1.0),
+    )
+    core, shell = core_shell.partition(POSITIONS, cell)
+    sphere_core = Region.create(
+        "sphere", config=SimpleNamespace(center_atom=5, radius=1.0)
+    )
+    shell_region = Region.create(
+        "shell", config=SimpleNamespace(center_atom=5, radius=2.0, inner_radius=1.0)
+    )
+    assert np.array_equal(core, sphere_core.mask(POSITIONS, cell=cell))
+    assert np.array_equal(shell, shell_region.mask(POSITIONS, cell=cell))
+    assert np.array_equal(core | shell, core_shell.contains(POSITIONS, cell))
+
+
+def test_core_shell_zero_thickness_gives_empty_shell() -> None:
+    config = SimpleNamespace(center_atom=0, core_radius=2.0, shell_thickness=0.0)
+    core, shell = RegionStrategy.create("core_shell", config=config).partition(
+        POSITIONS
+    )
+    assert np.flatnonzero(core).tolist() == [0, 1, 2]
+    assert not shell.any()
 
 
 def test_box() -> None:
@@ -223,6 +272,26 @@ def test_sphere_requires_exactly_one_center(config) -> None:
             SimpleNamespace(center_atom=0, radius=2.0, inner_radius=2.0),
             "inner_radius",
         ),
+        (
+            "core_shell",
+            SimpleNamespace(center_atom=0, shell_thickness=1.0),
+            "core_radius > 0",
+        ),
+        (
+            "core_shell",
+            SimpleNamespace(center_atom=0, core_radius=0.0, shell_thickness=1.0),
+            "core_radius > 0",
+        ),
+        (
+            "core_shell",
+            SimpleNamespace(center_atom=0, core_radius=2.0, shell_thickness=-1.0),
+            "shell_thickness >= 0",
+        ),
+        (
+            "core_shell",
+            SimpleNamespace(core_radius=2.0, shell_thickness=1.0),
+            "exactly one",
+        ),
         ("box", SimpleNamespace(lo=(0, 0, 0)), "3 values"),
         ("box", SimpleNamespace(lo=(0, 0), hi=(1, 1, 1)), "3 values"),
         ("box", SimpleNamespace(lo=(0, 2, 0), hi=(1, 1, 1)), "lo <= hi"),
@@ -245,6 +314,11 @@ def test_shape_rejects_invalid_parameters(shape, config, match) -> None:
             "shell",
             ShellParams(center=(5.0, 5.0, 5.0), radius=3.0, inner_radius=2.0),
             [3],
+        ),
+        (
+            "core_shell",
+            CoreShellParams(center_atom=0, core_radius=2.0, shell_thickness=1.0),
+            [0, 1, 2, 3],
         ),
         ("box", BoxParams(lo=(4.0, 4.0, 4.0), hi=(7.0, 6.0, 6.0)), [0, 1, 2]),
         ("plane", PlaneParams(normal="z", threshold=6.0, side="above"), [4]),
