@@ -1533,17 +1533,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#activevolume-section-optional" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Activevolume Section (optional)
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#eventrecycling-section-optional" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1733,13 +1722,6 @@
   </details></p>
 </li>
 <li>
-<p><strong><code>active_volume</code></strong> : <code>bool</code>, default = <code>False</code>
-<br />
-<details><summary>Description</summary>
-  Incorporate AV's into simulations, recommended for large systems
-  </details></p>
-</li>
-<li>
 <p><strong><code>recycle</code></strong> : <code>bool</code>, default = <code>False</code>
 <br />
 <details><summary>Description</summary>
@@ -1881,6 +1863,27 @@
 <br />
 <details><summary>Description</summary>
   delr threshold between one minima and the intial configuration to consider the event valid.
+  </details></p>
+</li>
+<li>
+<p><strong><code>active_volume</code></strong> : <code>bool</code>, default = <code>False</code>
+<br />
+<details><summary>Description</summary>
+  Run event searches and refinements in an active volume around the central atom instead of the full system. When True, `rmov` and `rbuff` are required.
+  </details></p>
+</li>
+<li>
+<p><strong><code>rmov</code></strong> : <code>float</code>, optional
+<br />
+<details><summary>Description</summary>
+  Active volume: radius (in Angstrom) of the movable atoms around the central atom. Required when `active_volume` is True, ignored otherwise.
+  </details></p>
+</li>
+<li>
+<p><strong><code>rbuff</code></strong> : <code>float</code>, optional
+<br />
+<details><summary>Description</summary>
+  Active volume: thickness (in Angstrom) of the fixed buffer around the movable atoms. The active volume radius is `rmov + rbuff`. Required when `active_volume` is True, ignored otherwise.
   </details>
 </p>
 </li>
@@ -2377,36 +2380,6 @@
 <details><summary>Description</summary>
   Fraction used to push the system from the saddle point toward each minimum during reconstruction.
   </details>
-</li>
-</ul>
-<hr />
-<h2 id="activevolume-section-optional"><code>Activevolume</code> Section (optional)</h2>
-<details><summary>Section Overview</summary>
-  Active Volume Parameters
-</details>
-
-<ul>
-<li>
-<p><strong><code>ract</code></strong> : <code>float</code>, default = <code>6.0</code>
-<br />
-<details><summary>Description</summary>
-  Radius of entire active volume, spherical
-  </details></p>
-</li>
-<li>
-<p><strong><code>rmov</code></strong> : <code>float</code>, default = <code>4.0</code>
-<br />
-<details><summary>Description</summary>
-  Radius of movable atoms in active volume, spherical
-  </details></p>
-</li>
-<li>
-<p><strong><code>AV_debug</code></strong> : <code>bool</code>, default = <code>False</code>
-<br />
-<details><summary>Description</summary>
-  Debug flag for active volume size checks
-  </details>
-</p>
 </li>
 </ul>
 <hr />

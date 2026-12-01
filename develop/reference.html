@@ -1564,17 +1564,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#pykmc.ActiveVolume" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ActiveVolume
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#pykmc.AnsiStrippingFormatter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1919,6 +1908,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#pykmc.Config.check_event_search_active_volume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_event_search_active_volume
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pykmc.Config.from_ini_file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2181,6 +2181,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="EventSearchConfig">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pykmc.EventSearchConfig.check_active_volume_radii" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_active_volume_radii
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -4437,54 +4454,6 @@ end-of-step <code>del active_table</code> behavior).</p>
 
 
 
-<h3 id="pykmc.ActiveVolume" class="doc doc-heading">
-            <span class="doc doc-object-name doc-class-name">ActiveVolume</span>
-
-
-</h3>
-
-
-    <div class="doc doc-contents ">
-            <p class="doc doc-class-bases">
-              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code></p>
-
-
-
-        <p>Active Volume Parameters</p>
-
-
-
-
-
-
-
-
-
-
-
-<div class="doc doc-children">
-
-
-
-
-
-
-
-
-
-
-
-
-  </div>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-class">
-
-
-
 <h3 id="pykmc.AnsiStrippingFormatter" class="doc doc-heading">
             <span class="doc doc-object-name doc-class-name">AnsiStrippingFormatter</span>
 
@@ -5796,6 +5765,26 @@ based on the chosen <code>style</code>.</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="pykmc.Config.check_event_search_active_volume" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">check_event_search_active_volume</span>
+
+
+</h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">check_event_search_active_volume</span><span class="p">()</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The event search active volume radius <code>rmov + rbuff</code> must exceed <code>rcut</code>.</p>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 
@@ -7158,6 +7147,26 @@ a refined row recycled from a previous step)</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="pykmc.EventSearchConfig.check_active_volume_radii" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">check_active_volume_radii</span>
+
+
+</h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">check_active_volume_radii</span><span class="p">()</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Ensure <code>rmov</code> and <code>rbuff</code> are set when <code>active_volume</code> is True.</p>
+
+
+    </div>
+
+</div>
 
 
 

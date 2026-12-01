@@ -744,6 +744,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#core-and-shell-one-distance-computation-two-layers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Core and shell: one distance computation, two layers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mask-and-select" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1584,6 +1595,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#core-and-shell-one-distance-computation-two-layers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Core and shell: one distance computation, two layers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mask-and-select" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1645,6 +1667,7 @@
 <li><a href="#why-this-module-exists">Why this module exists</a></li>
 <li><a href="#architecture">Architecture</a></li>
 <li><a href="#usage">Usage</a><ul>
+<li><a href="#core-and-shell-one-distance-computation-two-layers">Core and shell: one distance computation, two layers</a></li>
 <li><a href="#mask-and-select">mask and select</a></li>
 </ul>
 </li>
@@ -1654,7 +1677,7 @@
 </li>
 </ul>
 </div>
-<p>The <code>Region</code> module selects atoms by chemical type, by index, or by a geometric shape (sphere, shell, box, plane). It answers a single question: <em>given the current positions, which atoms belong to this region?</em></p>
+<p>The <code>Region</code> module selects atoms by chemical type, by index, or by a geometric shape (sphere, shell, core and shell, box, plane). It answers a single question: <em>given the current positions, which atoms belong to this region?</em></p>
 <h2 id="why-this-module-exists">Why this module exists</h2>
 <p>Several parts of pyKMC need to select a subset of atoms:</p>
 <ul>
@@ -1671,6 +1694,7 @@ B --&gt; C("&lt;br&gt;RegionStrategy ABC&lt;br&gt;contains(positions, cell)&lt;b
 subgraph registry["shape registry with auto-discovery"]
 C --&gt; D["Sphere&lt;br&gt;'sphere'"];
 D --&gt; E["Shell&lt;br&gt;'shell'"];
+D --&gt; H["CoreShell&lt;br&gt;'core_shell'&lt;br&gt;+ partition()"];
 C --&gt; F["Box&lt;br&gt;'box'"];
 C --&gt; G["Plane&lt;br&gt;'plane'"];
 end</code></pre>
@@ -1680,8 +1704,9 @@ end</code></pre>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    base.py             # RegionStrategy(Registrable, root=True)
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    sphere.py           # Sphere, SphereConfig
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    shell.py            # Shell(Sphere), ShellConfig
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    box.py              # Box, BoxConfig
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    plane.py            # Plane, PlaneConfig
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    core_shell.py       # CoreShell(Sphere), CoreShellConfig
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    box.py              # Box, BoxConfig
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    plane.py            # Plane, PlaneConfig
 </span></code></pre></div>
 <p>The responsibilities are split as follows:</p>
 <ul>
@@ -1689,14 +1714,25 @@ end</code></pre>
 <li>The <strong>facade</strong> (<code>Region</code>) combines the shape with selection by <code>types</code> and <code>indices</code>, and applies the <code>invert</code> flag.</li>
 </ul>
 <h2 id="usage">Usage</h2>
-<p>From the input file, <code>AtomicEnvironment.compute_region</code> passes the <code>RegionConfig</code> (<code>[inactive_atoms]</code>/<code>[frozen_atoms]</code>) directly to <code>Region.create(config.region_type, config=config, types=..., indices=..., invert=config.side == "outside")</code>; <code>shape=None</code> selects by <code>types</code>/<code>indices</code> only. From code, <code>Region.create</code> with the shape's <code>Params</code> dataclass (<code>SphereParams</code>, <code>ShellParams</code>, <code>BoxParams</code>, <code>PlaneParams</code>). Each shape checks its parameters when it is built:</p>
+<p>From the input file, <code>AtomicEnvironment.compute_region</code> passes the <code>RegionConfig</code> (<code>[inactive_atoms]</code>/<code>[frozen_atoms]</code>) directly to <code>Region.create(config.region_type, config=config, types=..., indices=..., invert=config.side == "outside")</code>; <code>shape=None</code> selects by <code>types</code>/<code>indices</code> only. From code, <code>Region.create</code> with the shape's <code>Params</code> dataclass (<code>SphereParams</code>, <code>ShellParams</code>, <code>CoreShellParams</code>, <code>BoxParams</code>, <code>PlaneParams</code>). Each shape checks its parameters when it is built:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pykmc.region</span><span class="w"> </span><span class="kn">import</span> <span class="n">Region</span><span class="p">,</span> <span class="n">SphereParams</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Active volume: sphere of radius ract around the central atom, with periodic boundary conditions</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">region_av</span> <span class="o">=</span> <span class="n">Region</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="s2">"sphere"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">SphereParams</span><span class="p">(</span><span class="n">center_atom</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">radius</span><span class="o">=</span><span class="n">ract</span><span class="p">))</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">av_idx</span> <span class="o">=</span> <span class="n">region_av</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">cell</span><span class="o">=</span><span class="n">cell</span><span class="p">)</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Sphere of radius 6 Å around atom 12, with periodic boundary conditions</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">region</span> <span class="o">=</span> <span class="n">Region</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="s2">"sphere"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">SphereParams</span><span class="p">(</span><span class="n">center_atom</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">radius</span><span class="o">=</span><span class="mf">6.0</span><span class="p">))</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">idx</span> <span class="o">=</span> <span class="n">region</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">cell</span><span class="o">=</span><span class="n">cell</span><span class="p">)</span>
 </span></code></pre></div>
-<p>See <code>define_AV</code> in <code>pykmc/activevolume/active_volume.py</code>: the movable atoms and the buffer are then split by their distance to the central atom.</p>
+<h3 id="core-and-shell-one-distance-computation-two-layers">Core and shell: one distance computation, two layers</h3>
+<p><code>core_shell</code> is a sphere of radius <code>core_radius + shell_thickness</code>: as a shape, <code>contains</code> returns the whole sphere. Its strategy also has <code>partition(positions, cell=None)</code>, which returns the masks of the core (<code>d &lt;= core_radius</code>) and of the shell (<code>core_radius &lt; d &lt;= core_radius + shell_thickness</code>) from a single distance computation. <code>partition</code> is not part of the <code>Region</code> facade, so call it on the strategy:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pykmc.region</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoreShellParams</span><span class="p">,</span> <span class="n">RegionStrategy</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># Active volume: movable core of radius rmov, fixed buffer of thickness rbuff</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">av</span> <span class="o">=</span> <span class="n">RegionStrategy</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="s2">"core_shell"</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">config</span><span class="o">=</span><span class="n">CoreShellParams</span><span class="p">(</span><span class="n">center_atom</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">core_radius</span><span class="o">=</span><span class="n">rmov</span><span class="p">,</span> <span class="n">shell_thickness</span><span class="o">=</span><span class="n">rbuff</span><span class="p">),</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">)</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">movable</span><span class="p">,</span> <span class="n">buffer</span> <span class="o">=</span> <span class="n">av</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">cell</span><span class="p">)</span>
+</span></code></pre></div>
+<p>The geometry of the active volume lives here; <code>pykmc/activevolume/active_volume.py</code> (<code>partn_search_AV</code>) only passes the selected atoms and the buffer to the engine.</p>
 <h3 id="mask-and-select"><code>mask</code> and <code>select</code></h3>
 <table>
 <thead>
@@ -1742,6 +1778,11 @@ end</code></pre>
 <td><code>inner_radius &lt; d &lt;= radius</code></td>
 </tr>
 <tr>
+<td><code>core_shell</code></td>
+<td><code>center</code> or <code>center_atom</code>, <code>core_radius</code>, <code>shell_thickness</code></td>
+<td><code>d &lt;= core_radius + shell_thickness</code> (see <code>partition</code>)</td>
+</tr>
+<tr>
 <td><code>box</code></td>
 <td><code>lo</code>, <code>hi</code></td>
 <td><code>lo &lt;= x, y, z &lt;= hi</code></td>
@@ -1756,33 +1797,33 @@ end</code></pre>
 <p>For a plane, <code>side</code> chooses the half-space and is read by the strategy itself; <code>outside</code> is not allowed.</p>
 <p><strong>Periodic boundary conditions.</strong> Without <code>cell</code>, positions are used as they are. With <code>cell</code> (shape <code>(3, 3)</code>), periodicity is applied in the three directions:</p>
 <ul>
-<li><code>sphere</code> and <code>shell</code> use the minimum image distance to the center;</li>
+<li><code>sphere</code>, <code>shell</code> and <code>core_shell</code> use the minimum image distance to the center;</li>
 <li><code>box</code> and <code>plane</code> first wrap the positions back into the cell, so the box or the plane is expected to lie inside the cell.</li>
 </ul>
 <h2 id="adding-a-shape">Adding a shape</h2>
 <p><strong>1.</strong> Create <code>pykmc/region/strategies/my_shape.py</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Protocol</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegionStrategy</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyShapeConfig</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">my_param</span><span class="p">:</span> <span class="nb">float</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyShape</span><span class="p">(</span><span class="n">RegionStrategy</span><span class="p">):</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="n">name</span> <span class="o">=</span> <span class="s2">"my_shape"</span>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">MyShapeConfig</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span>
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span>
-</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>        <span class="bp">self</span><span class="p">,</span> <span class="n">positions</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">cell</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">        </span><span class="sd">"""Return True for positions inside the shape."""</span>
-</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>        <span class="o">...</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Protocol</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegionStrategy</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyShapeConfig</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="n">my_param</span><span class="p">:</span> <span class="nb">float</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyShape</span><span class="p">(</span><span class="n">RegionStrategy</span><span class="p">):</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="n">name</span> <span class="o">=</span> <span class="s2">"my_shape"</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">MyShapeConfig</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>        <span class="bp">self</span><span class="p">,</span> <span class="n">positions</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">cell</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">        </span><span class="sd">"""Return True for positions inside the shape."""</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>        <span class="o">...</span>
 </span></code></pre></div>
 <p><code>Region.create("my_shape", config=...)</code> works immediately, with no other step.</p>
 <p><strong>2.</strong> To make the shape available from the input file, add <code>"my_shape"</code> to <code>RegionConfig.region_type</code>, add its parameters to <code>RegionConfig</code> and their checks to <code>RegionConfig.check_fields</code> in <code>pykmc/config.py</code>, then regenerate <code>docs/parameters_details.md</code>.</p>

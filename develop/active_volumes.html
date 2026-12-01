@@ -1539,29 +1539,32 @@
 
 
 <h1 id="active-volumes">Active Volumes</h1>
-<p>Active Volume (AV) settings are defined in the <code>[ActiveVolume]</code> section of the input file.
-The required parameters are ract and rmov for the total radius of the AV and the movable core radius, 
-respectively
-You must also enable AV mode in the <code>[Control]</code> section.</p>
+<p>Active Volumes (AV) are used by the event searches and refinements when <code>active_volume = True</code> is set in the
+<code>[EventSearch]</code> section of the input file. Two parameters are then required:</p>
+<ul>
+<li><code>rmov</code>: radius (Angstrom) of the movable atoms around the central atom,</li>
+<li><code>rbuff</code>: thickness (Angstrom) of the fixed buffer around the movable atoms.</li>
+</ul>
+<p>The total radius of the AV is <code>rmov + rbuff</code>. If one of them is missing, the input file is refused. With
+<code>active_volume = False</code> (default), no AV is used and <code>rmov</code> and <code>rbuff</code> are ignored, so the AV can be switched off
+without removing them.</p>
 <p>Example:</p>
-<div class="language-INI highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[Control]</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="na">...</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="na">active_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">True</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="na">...</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">[ActiveVolume]</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="na">ract</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">21</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="na">rmov</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">15</span>
+<div class="language-INI highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[EventSearch]</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="na">style</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">partn</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="na">nsearch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">50</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="na">active_volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">True</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="na">rmov</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">15</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="na">rbuff</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">6</span>
 </span></code></pre></div>
-<p><em>Note: ract must be larger than or equal to rmov to work. The difference between the two is the buffer region of the AV i.e. <code>ract</code>-<code>rmov</code>=buffer</em></p>
+<p><em>Note: the AV radius <code>rmov + rbuff</code> must be larger than <code>rcut</code> (<code>[AtomicEnvironment]</code>), otherwise the input file is refused.</em></p>
 <hr />
 <h2 id="general-idea">General Idea</h2>
 <p>In very large systems with many defects, it can become memory intensive and slow to run event searches on the entire system. 
 AV's define a region around a defect where searches and refinements will be performed without needing to use the entire system.
-The AV has two parameters, the active radius <code>ract</code> and the movable radius <code>rmov</code>. The active radius encompasses all the atoms 
-that are included in the AV, and captures the state of the overall system. The movable radius is where atoms are allowed to 
-be moved during event searches and refinement. A frozen buffer region is made on the exterior of the AV in order to accurately model
-the forces between atoms near the boundary.</p>
+The AV has two parameters, the movable radius <code>rmov</code> and the buffer thickness <code>rbuff</code>. The movable radius is where atoms
+are allowed to be moved during event searches and refinement. Around it, a frozen buffer of thickness <code>rbuff</code> is kept in
+order to accurately model the forces between atoms near the boundary. All the atoms within <code>rmov + rbuff</code> of the central
+atom are included in the AV.</p>
 <p align="center">
   <img src="images/activevolume.png" width="400"/>
 </p>
@@ -1583,13 +1586,10 @@ energy is in reference to that within the AV, not the full system. The event bei
 saved in the local atomic environment, then the system is refined. The refined activation energy is then calculated from
 <code>E_saddle - E_init</code> and the positions mapped back to the full system. </p>
 <p>If the movable radius <code>rmov</code> is less than the cut-off radius <code>rcut</code> for the local atomic environment, the refinements 
-will fail. Similarly, if the active volume radius <code>ract</code> is less than <code>rcut</code>, the Event Searches will fail.</p>
-<p>A debug mode to check if the AV is large enough can be toggled in <code>[ActiveVolume]</code> by setting <code>AV_debug = True</code>. This
-will minimize the AV during refinement before the event is applied, and compare the energy before and after. The system 
-being sent for refinement is already minimized, so there should be no difference after minimization within the AV, 
-within 10e-3 eV. If there is a difference, it means the settings for the AV need to be adjusted. This is caused by
-the buffer region being less than the cutoff of the potential being used, leading to movable atoms next to the buffer to
-experience improper forces. This can be fixed by either increasing <code>ract</code> or decreasing <code>rmov</code></p>
+will fail. Similarly, if the active volume radius <code>rmov + rbuff</code> is less than <code>rcut</code>, the Event Searches will fail: this
+case is refused when the input file is read.</p>
+<p>The buffer thickness <code>rbuff</code> should be at least the cutoff of the potential. Otherwise, the movable atoms next to the
+buffer do not see all their neighbors and experience improper forces. This can be fixed by increasing <code>rbuff</code>.</p>
 
 
 
