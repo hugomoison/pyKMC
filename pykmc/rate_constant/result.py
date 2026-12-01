@@ -9,8 +9,9 @@ from pykmc._core.result import ErrorCode
 class RateConstantError(ErrorCode):
     """Failures the rate constant module can report.
 
-    Every error carries a backup in `ErrorInfo.variables["backup"]`: a
-    `RateConstantOutput` computed with the strategy's default prefactor `k0`.
+    Every error returned by `RateConstant.compute` carries a backup in
+    `ErrorInfo.variables["backup"]`: a `RateConstantOutput` computed with the
+    `variables["backup_prefactor"]` given by the strategy.
     """
 
     COMPUTATION_FAILED = auto()

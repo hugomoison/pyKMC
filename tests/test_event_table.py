@@ -18,6 +18,8 @@ from pykmc.result import (
     Ok,
 )
 
+from .conftest import make_rate_constant
+
 
 def _build_trivial_series(config, system):
     """Run ``_build_event_series`` for a trivial (min1==saddle==min2) event.
@@ -25,7 +27,7 @@ def _build_trivial_series(config, system):
     This exercises the graph/symmetry/type-storage path without going through
     barrier validation, which is unrelated to colouring.
     """
-    table = ReferenceEventTable(config)
+    table = ReferenceEventTable(config, make_rate_constant(config))
     pos = system.positions
     return table._build_event_series(
         min1_positions=pos,
@@ -172,7 +174,7 @@ class TestGreyDedupSpeciesGating:
         types = list(system_binary_fcc.types)
         swapped = ["Fe" if t == "Ni" else "Ni" for t in types]
 
-        table = ReferenceEventTable(config)
+        table = ReferenceEventTable(config, make_rate_constant(config))
         fwd, _ = table._build_event_series(
             min1_positions=pos,
             saddle_positions=pos,
@@ -234,7 +236,7 @@ class TestGreyDedupSpeciesGating:
         types = list(system_binary_fcc.types)
         swapped = ["Fe" if t == "Ni" else "Ni" for t in types]
 
-        table = ReferenceEventTable(config)
+        table = ReferenceEventTable(config, make_rate_constant(config))
         fwd, _ = table._build_event_series(
             min1_positions=pos,
             saddle_positions=pos,
@@ -389,7 +391,8 @@ class TestActiveAddEventsRateConstant:
     ) -> None:
         """k = k_pref of the reference event x Boltzmann factor of the active barrier."""
         config = config_system_single_type
-        reference_table = ReferenceEventTable(config)
+        rate_constant = make_rate_constant(config)
+        reference_table = ReferenceEventTable(config, rate_constant)
         reference_table.table = pd.DataFrame({"idx_ref": [0, 1], "k_pref": [2.0, 4.0]})
         events = [
             EventRefinementOutput(
@@ -403,7 +406,7 @@ class TestActiveAddEventsRateConstant:
             for dE, num_reference_event in ((0.5, 1), (0.3, 0))
         ]
 
-        active_table = ActiveEventTable(config)
+        active_table = ActiveEventTable(config, rate_constant)
         active_table.add_events(events, reference_table)
 
         kT = constants.KB * config.rateconstant.T

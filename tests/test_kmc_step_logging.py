@@ -22,6 +22,8 @@ import pykmc.kmc as kmc_module
 from pykmc.kmc import KMC
 from pykmc.result import EventRefinementOutput
 
+from .conftest import make_rate_constant
+
 
 class _FakeManager:
     """Engine-pool stand-in exposing the calls ``KMC.run`` makes."""
@@ -154,6 +156,7 @@ def test_step_log_reads_executed_row_before_prune(
     sim.system = system_Cu
     sim.manager = _FakeManager()
     sim.loggers = _RecordingLoggers()
+    sim.rate_constant = make_rate_constant(config)
     sim.reference_table = reference_table_Cu_fake
     sim.visited_environments = visited_environments_Cu
     # The fake table predates the idx_ref and k_pref columns add_events reads.
