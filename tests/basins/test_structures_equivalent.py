@@ -6,6 +6,8 @@ different element arrangement) must be treated as a *distinct* state; in ``grey`
 mode the two must merge. These run without an MPI session pool.
 """
 
+from unittest.mock import Mock
+
 import numpy as np
 
 from pykmc import System
@@ -19,6 +21,7 @@ def _make_basin(config):
         reference_table=None,
         known_environments=set(),
         manager=None,
+        rate_constant=Mock(),
     )
 
 

@@ -71,19 +71,14 @@ class BasinsGenericEvents:
         reference_table,
         known_environments,
         manager,
-        rate_constant: RateConstant = None,
+        rate_constant: RateConstant,
         loggers: LogKMC = None,
     ) -> None:
         self.config = config  # Config object with basins parameters
         self.explorer = None  # object to explore a state in the basin
         self.reference_table = reference_table  # Object with reference generic events
         self.manager = manager  # object to do external task (minimize, refine)
-        # computes the rate constant of refined events, built from the config if None
-        if rate_constant is None:
-            rate_constant = RateConstant.create(
-                config.rateconstant.style, config=config.rateconstant
-            )
-        self.rate_constant = rate_constant
+        self.rate_constant = rate_constant  # rate constant of refined events
         self.loggers = loggers  # simulation loggers, nothing is logged if None
 
         self.connectivity_table = None  # Dataframe of basin connexion state
