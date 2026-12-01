@@ -110,11 +110,6 @@ class ControlConfig(BaseModel):
 
     basin: Optional[bool] = Field(default=False, description="Basin mode")
 
-    active_volume: Optional[bool] = Field(
-        default=False,
-        description="Incorporate AV's into simulations, recommended for large systems",
-    )
-
     recycle: Optional[bool] = Field(
         default=False,
         description="Recycle non-perturbed events from the previous KMC step instead of re-searching them. Requires an [EventRecycling] section.",
@@ -232,6 +227,40 @@ class EventSearchConfig(BaseModel):
         default=0.5,
         description="delr threshold between one minima and the intial configuration to consider the event valid.",
     )
+
+    active_volume: bool = Field(
+        default=False,
+        description="Run event searches and refinements in an active volume around the "
+        "central atom instead of the full system. When True, `rmov` and `rbuff` are required.",
+    )
+
+    rmov: Optional[float] = Field(
+        default=None,
+        gt=0.0,
+        description="Active volume: radius (in Angstrom) of the movable atoms around the central atom. "
+        "Required when `active_volume` is True, ignored otherwise.",
+    )
+
+    rbuff: Optional[float] = Field(
+        default=None,
+        gt=0.0,
+        description="Active volume: thickness (in Angstrom) of the fixed buffer around the movable atoms. "
+        "The active volume radius is `rmov + rbuff`. Required when `active_volume` is True, ignored otherwise.",
+    )
+
+    @model_validator(mode="after")
+    def check_active_volume_radii(self) -> "EventSearchConfig":
+        """Ensure ``rmov`` and ``rbuff`` are set when ``active_volume`` is True."""
+        if self.active_volume:
+            missing = [
+                name for name in ("rmov", "rbuff") if getattr(self, name) is None
+            ]
+            if missing:
+                raise ValueError(
+                    "[EventSearch] active_volume = True requires "
+                    f"{' and '.join(missing)}."
+                )
+        return self
 
 
 class PartnConfig(BaseModel):
@@ -549,23 +578,6 @@ class PSRConfig(BaseModel):
     )
 
 
-class ActiveVolume(BaseModel):
-    """Active Volume Parameters"""
-
-    ract: float = Field(
-        default=6.0, description="Radius of entire active volume, spherical"
-    )
-
-    rmov: float = Field(
-        default=4.0, description="Radius of movable atoms in active volume, spherical"
-    )
-
-    AV_debug: bool = Field(
-        default=False,
-        description="Debug flag for active volume size checks",
-    )
-
-
 class LammpsConfig(BaseModel):
     """Lammps parameters."""
 
@@ -659,15 +671,22 @@ class RegionConfig(BaseModel):
     """Selects atoms by type, index, or geometric region (union semantics).
 
     Used for ``inactive_atoms`` and ``frozen_atoms`` config sections.
-    Runtime geometric queries (e.g. ``contains(positions)``) live in
-    ``pykmc/region.py``.
+    The selection itself is done by :class:`pykmc.region.Region`.
     """
 
     region_type: Optional[Literal["sphere", "shell", "box", "plane"]] = Field(
         default=None, description="Shape of the geometric region."
     )
     center: Optional[list[float]] = Field(
-        default=None, description="Center [x, y, z] for sphere or shell regions."
+        default=None,
+        description="Fixed center [x, y, z] for sphere or shell regions. "
+        "Mutually exclusive with center_atom.",
+    )
+    center_atom: Optional[int] = Field(
+        default=None,
+        ge=0,
+        description="0-based index of the atom used as center for sphere or shell "
+        "regions; the region follows that atom. Mutually exclusive with center.",
     )
     radius: Optional[float] = Field(
         default=None, description="Outer radius for sphere or shell regions."
@@ -752,10 +771,13 @@ class RegionConfig(BaseModel):
             return self
         t = self.region_type
         if t in ("sphere", "shell"):
-            if self.center is None or self.radius is None:
+            if (self.center is None) == (self.center_atom is None):
                 raise ValueError(
-                    f"region_type='{t}' requires region_center and region_radius."
+                    f"region_type='{t}' requires exactly one of region_center "
+                    "and region_center_atom."
                 )
+            if self.radius is None:
+                raise ValueError(f"region_type='{t}' requires region_radius.")
             if t == "shell" and self.inner_radius is None:
                 raise ValueError("region_type='shell' requires region_inner_radius.")
             if self.side not in ("inside", "outside"):
@@ -938,10 +960,6 @@ class Config(BaseModel):
         default_factory=ReconstructionConfig, description="Reconstruction parameters"
     )
 
-    activevolume: Optional[ActiveVolume] = Field(
-        default=None, description="Active volume parameters"
-    )
-
     eventrecycling: Optional[EventRecyclingConfig] = Field(
         default=None,
         description="Event recycling parameters. Required when control.recycle = True.",
@@ -1051,7 +1069,6 @@ class Config(BaseModel):
             ("eventsearch.style", "partn"): ["partn"],
             ("psr.style", "ira"): ["ira"],
             ("control.basin", True): ["basin"],
-            ("control.active_volume", True): ["activevolume"],
             ("control.recycle", True): ["eventrecycling"],
             ("control.bias", True): ["bias"],
         }
@@ -1069,6 +1086,18 @@ class Config(BaseModel):
                                 field_path, condition_value, missing_fields
                             )
                         )
+        return self
+
+    @model_validator(mode="after")
+    def check_event_search_active_volume(self) -> "Config":
+        """The event search active volume radius ``rmov + rbuff`` must exceed ``rcut``."""
+        es = self.eventsearch
+        rcut = self.atomicenvironment.rcut
+        if es.active_volume and rcut is not None and es.rmov + es.rbuff <= rcut:
+            raise ValueError(
+                "Active Volume radius (rmov + rbuff) is smaller than cutoff radius. "
+                "Please increase rmov or rbuff, or decrease rcut"
+            )
         return self
 
     @model_validator(mode="after")

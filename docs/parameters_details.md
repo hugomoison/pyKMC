@@ -65,10 +65,6 @@
   <details><summary>Description</summary>
   Basin mode
   </details>
-- **`active_volume`** : `bool`, default = `False`
-  <details><summary>Description</summary>
-  Incorporate AV's into simulations, recommended for large systems
-  </details>
 - **`recycle`** : `bool`, default = `False`
   <details><summary>Description</summary>
   Recycle non-perturbed events from the previous KMC step instead of re-searching them. Requires an [EventRecycling] section.
@@ -154,6 +150,18 @@
 - **`delr_thr`** : `float`, default = `0.5`
   <details><summary>Description</summary>
   delr threshold between one minima and the intial configuration to consider the event valid.
+  </details>
+- **`active_volume`** : `bool`, default = `False`
+  <details><summary>Description</summary>
+  Run event searches and refinements in an active volume around the central atom instead of the full system. When True, `rmov` and `rbuff` are required.
+  </details>
+- **`rmov`** : `float`, optional
+  <details><summary>Description</summary>
+  Active volume: radius (in Angstrom) of the movable atoms around the central atom. Required when `active_volume` is True, ignored otherwise.
+  </details>
+- **`rbuff`** : `float`, optional
+  <details><summary>Description</summary>
+  Active volume: thickness (in Angstrom) of the fixed buffer around the movable atoms. The active volume radius is `rmov + rbuff`. Required when `active_volume` is True, ignored otherwise.
   </details>
 
 ---
@@ -467,27 +475,6 @@
 
 ---
 
-## `Activevolume` Section (optional)
-
-<details><summary>Section Overview</summary>
-  Active Volume Parameters
-</details>
-
-- **`ract`** : `float`, default = `6.0`
-  <details><summary>Description</summary>
-  Radius of entire active volume, spherical
-  </details>
-- **`rmov`** : `float`, default = `4.0`
-  <details><summary>Description</summary>
-  Radius of movable atoms in active volume, spherical
-  </details>
-- **`AV_debug`** : `bool`, default = `False`
-  <details><summary>Description</summary>
-  Debug flag for active volume size checks
-  </details>
-
----
-
 ## `Eventrecycling` Section (optional)
 
 <details><summary>Section Overview</summary>
@@ -515,8 +502,7 @@
   Selects atoms by type, index, or geometric region (union semantics).
   
   Used for ``inactive_atoms`` and ``frozen_atoms`` config sections.
-  Runtime geometric queries (e.g. ``contains(positions)``) live in
-  ``pykmc/region.py``.
+  The selection itself is done by :class:`pykmc.region.Region`.
 </details>
 
 - **`region_type`** : `Literal['sphere', 'shell', 'box', 'plane']`, optional
@@ -525,7 +511,11 @@
   </details>
 - **`center`** : `list[float]`, optional
   <details><summary>Description</summary>
-  Center [x, y, z] for sphere or shell regions.
+  Fixed center [x, y, z] for sphere or shell regions. Mutually exclusive with center_atom.
+  </details>
+- **`center_atom`** : `int`, optional
+  <details><summary>Description</summary>
+  0-based index of the atom used as center for sphere or shell regions; the region follows that atom. Mutually exclusive with center.
   </details>
 - **`radius`** : `float`, optional
   <details><summary>Description</summary>
@@ -572,8 +562,7 @@
   Selects atoms by type, index, or geometric region (union semantics).
   
   Used for ``inactive_atoms`` and ``frozen_atoms`` config sections.
-  Runtime geometric queries (e.g. ``contains(positions)``) live in
-  ``pykmc/region.py``.
+  The selection itself is done by :class:`pykmc.region.Region`.
 </details>
 
 - **`region_type`** : `Literal['sphere', 'shell', 'box', 'plane']`, optional
@@ -582,7 +571,11 @@
   </details>
 - **`center`** : `list[float]`, optional
   <details><summary>Description</summary>
-  Center [x, y, z] for sphere or shell regions.
+  Fixed center [x, y, z] for sphere or shell regions. Mutually exclusive with center_atom.
+  </details>
+- **`center_atom`** : `int`, optional
+  <details><summary>Description</summary>
+  0-based index of the atom used as center for sphere or shell regions; the region follows that atom. Mutually exclusive with center.
   </details>
 - **`radius`** : `float`, optional
   <details><summary>Description</summary>

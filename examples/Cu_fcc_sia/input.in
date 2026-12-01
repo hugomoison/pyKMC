@@ -6,7 +6,6 @@ verbosity = 1
 n_sessions = 7
 engine_use_rank_0 = False
 basin = False
-active_volume = False
 #reference_table = ./reference_table.pickle 
 #visited_environments = ./visited_environments.pickle
 
@@ -27,6 +26,9 @@ style = partn
 nsearch = 10
 emin_event = 0.0
 r_nnewchance = 3
+active_volume = False
+rmov = 14.0
+rbuff = 6.0
 
 [pARTn] 
 
@@ -44,7 +46,3 @@ kmax_factor = 2.0
 
 [BASIN]
 energy_thr = 0.5
-
-[ActiveVolume]
-ract = 20.0 
-rmov = 14.0
