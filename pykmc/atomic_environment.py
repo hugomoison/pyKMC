@@ -122,8 +122,8 @@ class AtomicEnvironment:
             indices=r.indices,
             invert=r.side == "outside",
         )
-        mask = region.mask(positions, atom_types)
-        return ["in" if m else "out" for m in mask]
+        inside = set(region.compute(positions, atom_types).select("inside"))
+        return ["in" if i in inside else "out" for i in range(len(positions))]
 
     def _expand_non_crystal_idx(
         self, non_crystal_idx: list[int], neighbors_list: list[list[int]]
