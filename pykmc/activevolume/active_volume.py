@@ -1,7 +1,7 @@
 import numpy as np
 from ase.cell import Cell
 from ase.geometry import find_mic
-from ..region import CoreShellParams, RegionStrategy
+from ..region import CoreShellParams, Region
 
 
 def make_AV(engine, engine_buffer_ids) -> None:
@@ -61,17 +61,20 @@ def partn_search_AV(
         LAMMPS ID of the central atom.
 
     """
-    av = RegionStrategy.create(
+    av = Region.create(
         "core_shell",
         config=CoreShellParams(
             center_atom=central_atom_idx, core_radius=rmov, shell_thickness=rbuff
         ),
-    )
-    movable, buffer = av.partition(positions, cell)
-    atom_map = np.flatnonzero(movable | buffer)
+    ).compute(positions, cell=cell)
+    atom_map = np.asarray(av.select("inside"))
+    # The shell of the region is the fixed buffer. atom_map is sorted and
+    # contains it: searchsorted gives the position of each buffer atom in the
+    # active volume.
+    buffer_ids = np.searchsorted(atom_map, av.select("shell")) + 1
 
     reset(engine, positions[atom_map], np.asarray(type)[atom_map], cell, species=type)
-    make_AV(engine, np.flatnonzero(buffer[atom_map]) + 1)
+    make_AV(engine, buffer_ids)
     return atom_map, np.flatnonzero(atom_map == central_atom_idx) + 1
 
 
