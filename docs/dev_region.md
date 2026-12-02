@@ -100,7 +100,7 @@ av = Region.create(
     "core_shell",
     config=CoreShellParams(center_atom=12, core_radius=rmov, shell_thickness=rbuff),
 ).compute(positions, cell=cell)
-everything = av.select("inside")   # core + shell
+everything = av.select("inside")  # core + shell
 movable = av.select("core")
 buffer = av.select("shell")
 ```

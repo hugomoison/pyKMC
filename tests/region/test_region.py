@@ -69,14 +69,18 @@ def test_sphere_uses_minimum_image_with_cell() -> None:
 def test_shell() -> None:
     config = SimpleNamespace(center=(5.0, 5.0, 5.0), radius=3.0, inner_radius=2.0)
     # Atom 2 lies exactly on inner_radius: excluded. Atom 3 lies on radius: included.
-    assert Region.create("shell", config=config).compute(POSITIONS).select("inside") == [3]
+    assert Region.create("shell", config=config).compute(POSITIONS).select(
+        "inside"
+    ) == [3]
 
 
 def test_core_shell_contains_the_whole_sphere() -> None:
     config = SimpleNamespace(
         center=(5.0, 5.0, 5.0), core_radius=2.0, shell_thickness=1.0
     )
-    assert Region.create("core_shell", config=config).compute(POSITIONS).select("inside") == [0, 1, 2, 3]
+    assert Region.create("core_shell", config=config).compute(POSITIONS).select(
+        "inside"
+    ) == [0, 1, 2, 3]
 
 
 def test_core_shell_labels() -> None:
@@ -203,7 +207,11 @@ def test_types_and_indices_do_not_override_a_shape_label() -> None:
 
 def test_box() -> None:
     config = SimpleNamespace(lo=(4.0, 4.0, 4.0), hi=(7.0, 6.0, 6.0))
-    assert Region.create("box", config=config).compute(POSITIONS).select("inside") == [0, 1, 2]
+    assert Region.create("box", config=config).compute(POSITIONS).select("inside") == [
+        0,
+        1,
+        2,
+    ]
 
 
 def test_box_wraps_positions_with_cell() -> None:
@@ -220,7 +228,10 @@ def test_box_wraps_positions_with_cell() -> None:
 )
 def test_plane(side, expected) -> None:
     config = SimpleNamespace(normal="z", threshold=6.0, side=side)
-    assert Region.create("plane", config=config).compute(POSITIONS).select("inside") == expected
+    assert (
+        Region.create("plane", config=config).compute(POSITIONS).select("inside")
+        == expected
+    )
 
 
 def test_plane_rejects_inside_side() -> None:
@@ -248,7 +259,9 @@ def test_list_of_shapes_is_a_union() -> None:
     near = RegionStrategy.create("sphere", config=sphere(0.5))
     far = RegionStrategy.create("sphere", config=sphere(0.5, center=(8.0, 5.0, 5.0)))
     assert Region(strategy=[near, far]).compute(POSITIONS).select("inside") == [0, 3]
-    assert Region(strategy=[near, far], invert=True).compute(POSITIONS).select("inside") == [1, 2, 4, 5]
+    assert Region(strategy=[near, far], invert=True).compute(POSITIONS).select(
+        "inside"
+    ) == [1, 2, 4, 5]
 
 
 def test_empty_list_of_shapes_selects_nothing() -> None:
@@ -333,7 +346,9 @@ def test_shell_centered_on_atom_with_cell() -> None:
     cell = np.diag([6.0, 20.0, 20.0])
     # Atom 5 at x = 0.5: atoms 0 (x = 5.0) and 3 (x = 8.0) are 1.5 away through
     # the x boundary, atom 2 (x = 7.0) is 0.5 away, inside the hole.
-    assert Region.create("shell", config=config).compute(POSITIONS, cell=cell).select("inside") == [0, 3]
+    assert Region.create("shell", config=config).compute(POSITIONS, cell=cell).select(
+        "inside"
+    ) == [0, 3]
 
 
 @pytest.mark.parametrize(
@@ -412,7 +427,10 @@ def test_shape_rejects_invalid_parameters(shape, config, match) -> None:
     ],
 )
 def test_params_dataclasses(shape, params, expected) -> None:
-    assert Region.create(shape, config=params).compute(POSITIONS).select("inside") == expected
+    assert (
+        Region.create(shape, config=params).compute(POSITIONS).select("inside")
+        == expected
+    )
 
 
 def test_center_atom_out_of_range() -> None:
