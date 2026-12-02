@@ -86,8 +86,8 @@ def test_core_shell_labels() -> None:
     region = Region.create("core_shell", config=config).compute(POSITIONS)
     # Atom 2 lies exactly on core_radius: core. Atom 3 lies on the outer radius: shell.
     assert region.labels.tolist() == [3, 3, 3, 2, 0, 0]
-    assert region.select("movable") == [0, 1, 2]
-    assert region.select("buffer") == [3]
+    assert region.select("core") == [0, 1, 2]
+    assert region.select("shell") == [3]
     assert region.select("inside") == [0, 1, 2, 3]
     assert region.select("outside") == [4, 5]
 
@@ -104,25 +104,32 @@ def test_core_shell_matches_sphere_and_shell_with_cell() -> None:
     shell_region = Region.create(
         "shell", config=SimpleNamespace(center_atom=5, radius=2.0, inner_radius=1.0)
     ).compute(POSITIONS, cell=cell)
-    assert core_shell.select("movable") == sphere_core.select("inside")
-    assert core_shell.select("buffer") == shell_region.select("inside")
+    assert core_shell.select("core") == sphere_core.select("inside")
+    assert core_shell.select("shell") == shell_region.select("inside")
 
 
 def test_core_shell_zero_thickness_gives_empty_shell() -> None:
     config = SimpleNamespace(center_atom=0, core_radius=2.0, shell_thickness=0.0)
     region = Region.create("core_shell", config=config).compute(POSITIONS)
-    assert region.select("movable") == [0, 1, 2]
-    assert region.select("buffer") == []
+    assert region.select("core") == [0, 1, 2]
+    assert region.select("shell") == []
 
 
 def test_single_zone_shape_gives_inside_and_outside_only() -> None:
     region = Region.create("sphere", config=sphere(2.0)).compute(POSITIONS)
     assert region.labels.tolist() == [1, 1, 1, 0, 0, 0]
-    assert region.select("buffer") == []
-    assert region.select("movable") == []
+    assert region.select("shell") == []
+    assert region.select("core") == []
 
 
-@pytest.mark.parametrize("label", ["buffer", "BUFFER", "Buffer", Label.BUFFER])
+def test_shell_shape_gives_inside_not_shell_label() -> None:
+    config = SimpleNamespace(center=(5.0, 5.0, 5.0), radius=3.0, inner_radius=2.0)
+    region = Region.create("shell", config=config).compute(POSITIONS)
+    assert region.select("inside") == [3]
+    assert region.select("shell") == []
+
+
+@pytest.mark.parametrize("label", ["shell", "SHELL", "Shell", Label.SHELL])
 def test_select_accepts_name_in_any_case_and_member(label) -> None:
     config = SimpleNamespace(
         center=(5.0, 5.0, 5.0), core_radius=2.0, shell_thickness=1.0
@@ -134,7 +141,7 @@ def test_select_accepts_name_in_any_case_and_member(label) -> None:
 def test_select_rejects_unknown_label() -> None:
     region = Region.create("sphere", config=sphere(2.0)).compute(POSITIONS)
     with pytest.raises(ValueError, match="unknown region label"):
-        region.select("core")
+        region.select("buffer")
 
 
 def test_label_names_match_label_members() -> None:

@@ -23,7 +23,7 @@ B --> C("<br>RegionStrategy ABC<br>contains(positions, cell)<br>labels(positions
 subgraph registry["shape registry with auto-discovery"]
 C --> D["Sphere<br>'sphere'"];
 D --> E["Shell<br>'shell'"];
-D --> H["CoreShell<br>'core_shell'<br>labels(): movable / buffer"];
+D --> H["CoreShell<br>'core_shell'<br>labels(): core / shell"];
 C --> F["Box<br>'box'"];
 C --> G["Plane<br>'plane'"];
 end
@@ -55,10 +55,12 @@ Each atom gets a label, its zone in the region. The labels are a convention shar
 |---|---|---|
 | `outside` | 0 | not in the region |
 | `inside` | 1 | in the region; asking for it returns the whole region, sub-zones included |
-| `buffer` | 2 | generic sub-zone: fixed buffer |
-| `movable` | 3 | generic sub-zone: movable atoms |
+| `shell` | 2 | generic sub-zone: outer layer |
+| `core` | 3 | generic sub-zone: inner core |
 
-The labels are hierarchical: each atom carries its most precise label, and `inside` covers every sub-zone. A shape without sub-zones (`sphere`, `shell`, `box`, `plane`) gives only `outside` or `inside`. `buffer` and `movable` are not specific to `core_shell`: any shape that defines a buffer and a movable zone uses them.
+The labels are hierarchical: each atom carries its most precise label, and `inside` covers every sub-zone. A shape without sub-zones (`sphere`, `shell`, `box`, `plane`) gives only `outside` or `inside`. `shell` and `core` are not specific to `core_shell`: any shape made of an inner core and an outer layer uses them. They are geometric: the caller gives them their meaning (for an active volume, the core holds the movable atoms and the shell the fixed buffer).
+
+Note that the `shell` **shape** has no sub-zones: it gives `inside`, not the `shell` label, so `Region.create("shell", ...).compute(...).select("shell")` is empty. Use `select("inside")`.
 
 Values 0 to 3 are reserved. A new kind of sub-zone takes the next free value (4, 5, ...) in `Label`, and its name is added to `LabelName`.
 
@@ -80,7 +82,7 @@ idx = region.compute(positions, cell=cell).select("inside")
 | `select(label)` | sorted `list[int]` of the atoms in the zone `label` |
 | `labels` (property) | `np.ndarray[int8]` of shape `(N,)`, the label of each atom |
 
-- `label` is required, and given by its name (`"outside"`, `"inside"`, `"buffer"`, `"movable"`, any case). An unknown name raises a `ValueError`.
+- `label` is required, and given by its name (`"outside"`, `"inside"`, `"shell"`, `"core"`, any case). An unknown name raises a `ValueError`.
 - The labels are those of the positions given to the last `compute()` call: call it again whenever the positions change. `select` and `labels` raise a `RuntimeError` if `compute()` has never been called.
 - `atom_types` is required only when the region selects by `types`, otherwise a `ValueError` is raised.
 
@@ -88,7 +90,7 @@ From the input file, `AtomicEnvironment.compute_region` passes the `RegionConfig
 
 ### Core and shell: one distance computation, two layers
 
-`core_shell` is a sphere of radius `core_radius + shell_thickness`. Its labels are `movable` for the core (`d <= core_radius`) and `buffer` for the shell (`core_radius < d <= core_radius + shell_thickness`), from a single distance computation:
+`core_shell` is a sphere of radius `core_radius + shell_thickness`. Its labels are `core` for the core (`d <= core_radius`) and `shell` for the shell (`core_radius < d <= core_radius + shell_thickness`), from a single distance computation:
 
 ```python
 from pykmc.region import CoreShellParams, Region
@@ -99,11 +101,11 @@ av = Region.create(
     config=CoreShellParams(center_atom=12, core_radius=rmov, shell_thickness=rbuff),
 ).compute(positions, cell=cell)
 everything = av.select("inside")   # core + shell
-movable = av.select("movable")
-buffer = av.select("buffer")
+movable = av.select("core")
+buffer = av.select("shell")
 ```
 
-The geometry of the active volume lives here; `pykmc/activevolume/active_volume.py` (`partn_search_AV`) only passes the selected atoms and the buffer to the engine.
+The geometry of the active volume lives here; `pykmc/activevolume/active_volume.py` (`partn_search_AV`) only passes the selected atoms and the buffer (the `shell` atoms) to the engine.
 
 ## Selection rules
 
@@ -119,7 +121,7 @@ The geometry of the active volume lives here; `pykmc/activevolume/active_volume.
 |---|---|---|
 | `sphere` | `center` or `center_atom`, `radius` | `d <= radius` |
 | `shell` | `center` or `center_atom`, `radius`, `inner_radius` | `inner_radius < d <= radius` |
-| `core_shell` | `center` or `center_atom`, `core_radius`, `shell_thickness` | `d <= core_radius + shell_thickness` (`movable` / `buffer`, see above) |
+| `core_shell` | `center` or `center_atom`, `core_radius`, `shell_thickness` | `d <= core_radius + shell_thickness` (`core` / `shell`, see above) |
 | `box` | `lo`, `hi` | `lo <= x, y, z <= hi` |
 | `plane` | `normal` (`x`, `y`, `z`), `threshold`, `side` (`above`, `below`) | coordinate `>=` (above) or `<=` (below) `threshold` |
 
@@ -159,7 +161,7 @@ class MyShape(RegionStrategy):
         ...
 ```
 
-`Region.create("my_shape", config=...)` works immediately, with no other step. The default `labels()` gives `inside`/`outside` from `contains`. A shape with sub-zones overrides `labels()` and returns a `Label` value per position (e.g. `Label.MOVABLE` and `Label.BUFFER`), adding a new member to `Label` (value 4 or more) and its name to `LabelName` if no existing label fits.
+`Region.create("my_shape", config=...)` works immediately, with no other step. The default `labels()` gives `inside`/`outside` from `contains`. A shape with sub-zones overrides `labels()` and returns a `Label` value per position (e.g. `Label.CORE` and `Label.SHELL`), adding a new member to `Label` (value 4 or more) and its name to `LabelName` if no existing label fits.
 
 **2.** To make the shape available from the input file, add `"my_shape"` to `RegionConfig.region_type`, add its parameters to `RegionConfig` and their checks to `RegionConfig.check_fields` in `pykmc/config.py`, then regenerate `docs/parameters_details.md`.
 

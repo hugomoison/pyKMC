@@ -68,9 +68,10 @@ def partn_search_AV(
         ),
     ).compute(positions, cell=cell)
     atom_map = np.asarray(av.select("inside"))
-    # atom_map is sorted and contains the buffer: searchsorted gives the
-    # position of each buffer atom in the active volume.
-    buffer_ids = np.searchsorted(atom_map, av.select("buffer")) + 1
+    # The shell of the region is the fixed buffer. atom_map is sorted and
+    # contains it: searchsorted gives the position of each buffer atom in the
+    # active volume.
+    buffer_ids = np.searchsorted(atom_map, av.select("shell")) + 1
 
     reset(engine, positions[atom_map], np.asarray(type)[atom_map], cell, species=type)
     make_AV(engine, buffer_ids)

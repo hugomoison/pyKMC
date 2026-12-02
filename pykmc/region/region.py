@@ -23,7 +23,7 @@ class Region:
 
         av = Region.create("core_shell", config=...).compute(positions, cell=cell)
         everything = av.select("inside")
-        buffer = av.select("buffer")
+        shell = av.select("shell")
 
     The labels are those of the positions given to the last :meth:`compute`
     call: call it again whenever the positions change.
@@ -147,7 +147,7 @@ class Region:
 
         Parameters
         ----------
-        label : {"outside", "inside", "buffer", "movable"} or Label
+        label : {"outside", "inside", "shell", "core"} or Label
             Zone to select, by its name (any case). A :class:`Label` member
             is accepted too.
 

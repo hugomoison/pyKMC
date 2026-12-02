@@ -54,8 +54,8 @@ class CoreShell(Sphere):
     """Sphere of radius ``core_radius + shell_thickness``, split into two layers.
 
     As a shape, it contains the whole sphere. :meth:`labels` also tells the
-    core (``d <= core_radius``, ``Label.MOVABLE``) from the shell
-    (``core_radius < d <= core_radius + shell_thickness``, ``Label.BUFFER``),
+    core (``d <= core_radius``, ``Label.CORE``) from the shell
+    (``core_radius < d <= core_radius + shell_thickness``, ``Label.SHELL``),
     from a single distance computation.
 
     Unlike ``shell``, which selects only the layer, ``core_shell`` selects the
@@ -98,7 +98,7 @@ class CoreShell(Sphere):
     def labels(
         self, positions: np.ndarray, cell: np.ndarray | None = None
     ) -> np.ndarray:
-        """Return ``MOVABLE`` in the core, ``BUFFER`` in the shell, ``OUTSIDE`` elsewhere.
+        """Return ``CORE`` in the core, ``SHELL`` in the shell, ``OUTSIDE`` elsewhere.
 
         The core is ``d <= core_radius`` and the shell
         ``core_radius < d <= outer_radius``, from a single distance
@@ -106,6 +106,6 @@ class CoreShell(Sphere):
         """
         dists = self.distances(positions, cell)
         labels = np.full(len(dists), Label.OUTSIDE, dtype=np.int8)
-        labels[dists <= self.outer_radius] = Label.BUFFER
-        labels[dists <= self.config.core_radius] = Label.MOVABLE
+        labels[dists <= self.outer_radius] = Label.SHELL
+        labels[dists <= self.config.core_radius] = Label.CORE
         return labels
