@@ -141,7 +141,13 @@ def partn_refine_AV(
 
 
 def position_results_AV(
-    atom_map, positions, cell, min1positions, min2positions, saddlepositions
+    atom_map,
+    positions,
+    cell,
+    min1positions,
+    min2positions,
+    saddlepositions,
+    initial_is_min1: bool,
 ) -> [np.array, np.array, np.array, int]:
     """Map the active volume results of an event search back to the full system.
 
@@ -151,17 +157,23 @@ def position_results_AV(
     of the active volume is atom ``atom_map[i]`` of the full system; the
     atoms outside the active volume keep their ``positions``.
 
+    The event is oriented from the minimum closer to the starting
+    configuration, which pARTn may return as its second minimum
+    (``initial_is_min1`` False).
+
     Returns
     -------
     min1, min2, saddle : np.ndarray, shape (N, 3)
         Full-system positions at the two minima and at the saddle.
     index_move : int
-        Full-system index of the atom that moves the most between the first
+        Full-system index of the atom that moves the most between the initial
         minimum and the saddle.
     """
-    # find atom that moves the most; minimum image, as pARTn returns wrapped
-    # coordinates and the atom that hops may cross the cell boundary
-    _, dist = find_mic(min1positions - saddlepositions, cell, pbc=True)
+    # find atom that moves the most from the initial minimum, as the event is
+    # oriented that way after the search; minimum image, as pARTn returns
+    # wrapped coordinates and the atom that hops may cross the cell boundary
+    initialpositions = min1positions if initial_is_min1 else min2positions
+    _, dist = find_mic(initialpositions - saddlepositions, cell, pbc=True)
     index_move_mapped = atom_map[np.argmax(dist)]
 
     min1positions_mapped = positions.copy()
