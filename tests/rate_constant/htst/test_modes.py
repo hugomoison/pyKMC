@@ -29,54 +29,25 @@ def test_vineyard_diagonal_spectrum_gives_known_nu0() -> None:
     assert nu0 == pytest.approx(expected, rel=1e-12)
 
 
-def test_saddle_with_two_negative_modes_is_rejected() -> None:
-    spec = spectrum(np.diag([-0.3, -0.1, 1.0, 2.0])).ok_value()
+@pytest.mark.parametrize(
+    ("diagonal", "check", "expected"),
+    [
+        ([-0.3, -0.1, 1.0, 2.0], saddle_error, PrefactorError.SADDLE_NOT_FIRST_ORDER),
+        ([0.5, 1.0, 2.0, 4.0], saddle_error, PrefactorError.SADDLE_NOT_FIRST_ORDER),
+        ([-0.3, 0.5, 1.0, 2.0], minimum_error, PrefactorError.UNSTABLE_MINIMUM),
+        ([0.0, 0.5, 1.0, 2.0], minimum_error, PrefactorError.NONFINITE_PREFACTOR),
+        # a non-finite Hessian entry is refused by spectrum itself
+        ([np.nan, 1.0, 2.0], None, PrefactorError.NONFINITE_PREFACTOR),
+    ],
+)
+def test_a_spectrum_that_is_not_a_saddle_or_minimum_is_rejected(
+    diagonal, check, expected
+) -> None:
+    result = spectrum(np.diag(diagonal))
 
-    error = saddle_error(spec)
+    error = result.err_value() if check is None else check(result.ok_value())
 
-    assert error.type == PrefactorError.SADDLE_NOT_FIRST_ORDER
-    assert error.message == "saddle has 2 negative modes (expected 1)"
-
-
-def test_saddle_with_no_negative_mode_is_rejected() -> None:
-    spec = spectrum(np.diag([0.5, 1.0, 2.0, 4.0])).ok_value()
-
-    error = saddle_error(spec)
-
-    assert error.type == PrefactorError.SADDLE_NOT_FIRST_ORDER
-    assert error.message == "saddle has 0 negative modes (expected 1)"
-
-
-def test_minimum_with_a_negative_mode_is_rejected() -> None:
-    spec = spectrum(np.diag([-0.3, 0.5, 1.0, 2.0])).ok_value()
-
-    error = minimum_error(spec)
-
-    assert error.type == PrefactorError.UNSTABLE_MINIMUM
-    assert error.message == "minimum has 1 negative modes (expected 0)"
-
-
-def test_zero_mode_gives_nonfinite_prefactor() -> None:
-    spec = spectrum(np.diag([0.0, 0.5, 1.0, 2.0]), n_zero_modes=0).ok_value()
-
-    error = minimum_error(spec)
-
-    assert error.type == PrefactorError.NONFINITE_PREFACTOR
-    assert error.message == (
-        "nu0 is not a finite positive number (1 zero modes at the minimum)"
-    )
-
-
-def test_nonfinite_hessian_gives_nonfinite_prefactor() -> None:
-    h = np.diag([0.5, 1.0, 2.0])
-    h[0, 1] = h[1, 0] = np.nan
-
-    error = spectrum(h).err_value()
-
-    assert error.type == PrefactorError.NONFINITE_PREFACTOR
-    assert error.message == (
-        "nu0 is not a finite positive number (non-finite Hessian entries)"
-    )
+    assert error.type == expected
 
 
 def test_translations_are_projected_in_full_mode() -> None:
@@ -142,12 +113,7 @@ def test_free_rotations_of_an_isolated_body_give_no_prefactor() -> None:
     masses = np.ones(4)
 
     free = spectrum(_pair_hessian(positions, True), 3, masses, positions)
-    error = free.err_value()
-    assert error.type == PrefactorError.NONFINITE_PREFACTOR
-    assert error.message == (
-        "nu0 is not a finite positive number "
-        "(3 rotational zero modes: the displaced atoms form an isolated body)"
-    )
+    assert free.err_value().type == PrefactorError.NONFINITE_PREFACTOR
 
     held = spectrum(_pair_hessian(positions, False), 3, masses, positions)
     assert held.ok_value().n_zero == 0

@@ -30,23 +30,6 @@ def _fcc_vacancy_hop():
 def test_region_is_centred_on_the_saddle_mover() -> None:
     min1, saddle, min2, cell, mover = _fcc_vacancy_hop()
 
-    region = build_region(saddle, cell, mover, 4.0, 9.0)
-
-    distances = find_mic(saddle - saddle[mover], cell, pbc=True)[1]
-    assert np.array_equal(
-        region.present[region.displaced], np.flatnonzero(distances <= 4.0)
-    )
-    # A sphere around the position of the mover at a minimum holds other atoms.
-    for minimum in (min1, min2):
-        distances = find_mic(saddle - minimum[mover], cell, pbc=True)[1]
-        assert not np.array_equal(
-            region.present[region.displaced], np.flatnonzero(distances <= 4.0)
-        )
-
-
-def test_present_contains_displaced() -> None:
-    _, saddle, _, cell, mover = _fcc_vacancy_hop()
-
     region = build_region(saddle, cell, mover, 4.0, 6.0)
 
     distances = find_mic(saddle - saddle[mover], cell, pbc=True)[1]
@@ -56,10 +39,17 @@ def test_present_contains_displaced() -> None:
     )
     assert 0 < region.displaced.size < region.present.size < len(saddle)
     assert region.n_zero_modes == 0
+    # A sphere around the position of the mover at a minimum holds other atoms.
+    for minimum in (min1, min2):
+        distances = find_mic(saddle - minimum[mover], cell, pbc=True)[1]
+        assert not np.array_equal(
+            region.present[region.displaced], np.flatnonzero(distances <= 4.0)
+        )
 
 
 def test_region_covering_the_system_has_three_zero_modes() -> None:
     _, saddle, _, cell, mover = _fcc_vacancy_hop()
+
     region = build_region(saddle, cell, mover, 100.0, 120.0)
 
     assert np.array_equal(region.present, np.arange(len(saddle)))
