@@ -29,11 +29,18 @@ class _Future:
         return self._value
 
 
-def _ignore(name: str, message: str) -> None:
-    pass
+class _Loggers:
+    def __init__(self) -> None:
+        self.lines: list[tuple[str, str]] = []
 
+    def info(self, name: str, message: str) -> None:
+        self.lines.append(("info", message))
 
-_LOGGERS = SimpleNamespace(info=_ignore, warning=_ignore, error=_ignore)
+    def warning(self, name: str, message: str) -> None:
+        self.lines.append(("warning", message))
+
+    def error(self, name: str, message: str) -> None:
+        self.lines.append(("error", message))
 
 
 class _Manager:
@@ -81,7 +88,7 @@ def _set_up(
     active_volume: bool = False,
     frozen: list[int] | None = None,
     pbc: tuple[bool, bool, bool] = (True, True, True),
-) -> tuple[RateConstant, _Manager]:
+) -> tuple[RateConstant, _Manager, _Loggers]:
     config = SimpleNamespace(
         control=SimpleNamespace(n_sessions=2),
         eventsearch=SimpleNamespace(
@@ -96,11 +103,11 @@ def _set_up(
     rate_constant = RateConstant.create(
         "htst", T=config.rateconstant.T, config=config.rateconstant
     )
-    manager = _Manager(nu0s)
+    manager, loggers = _Manager(nu0s), _Loggers()
     system = _vacancy_hop()[0]
     system.pbc = np.array(pbc)
-    rate_constant.setup(config, manager, system, _LOGGERS)  # type: ignore[arg-type]
-    return rate_constant, manager
+    rate_constant.setup(config, manager, system, loggers)  # type: ignore[arg-type]
+    return rate_constant, manager, loggers
 
 
 def _event(dE_forward: float = 0.5, dE_backward: float = 0.7) -> list[RateRequest]:
@@ -162,7 +169,7 @@ def test_htst_setup_checks_every_session() -> None:
     session with no PHONON or no writable hessian_dir would go unseen until its
     first Hessian.
     """
-    _, manager = _set_up([])
+    _, manager, _ = _set_up([])
 
     assert manager.broadcasts == ["htst_capability_check"]
 
@@ -176,7 +183,9 @@ def test_htst_setup_refuses_a_direction_that_is_not_periodic() -> None:
 def test_htst_compute_submits_one_job_per_saddle(active_volume: bool) -> None:
     # [RateConstant] rmov = 3 and its 5 A shell set the region, not the active
     # volume's [EventSearch] rmov = 4 and rbuff = 2
-    rate_constant, manager = _set_up([22.0, 2000.0], active_volume=active_volume)
+    rate_constant, manager, loggers = _set_up(
+        [22.0, 2000.0], active_volume=active_volume
+    )
     forward, backward = _event()
     known = RateRequest(dE=0.6, prefactor=5.0)
 
@@ -199,11 +208,15 @@ def test_htst_compute_submits_one_job_per_saddle(active_volume: bool) -> None:
     for request, output in zip([forward, known, backward], outputs, strict=True):
         boltzmann = math.exp(-request.dE / (constants.KB * 300.0))
         assert output.k == output.prefactor * boltzmann
+    warnings = [message for level, message in loggers.lines if level == "warning"]
+    assert any("nu0 = 2000 THz is outside 0.1-1000 THz" in m for m in warnings)
+    infos = [message for level, message in loggers.lines if level == "info"]
+    assert "HTST: nu0 computed for 2 of 2 new event directions" in infos
 
 
 def test_htst_frozen_atom_among_the_displaced_uses_the_backup() -> None:
     mover = _vacancy_hop()[4]
-    rate_constant, manager = _set_up([], frozen=[mover])
+    rate_constant, manager, loggers = _set_up([], frozen=[mover])
 
     results = rate_constant.compute(_event())
 
@@ -217,6 +230,8 @@ def test_htst_frozen_atom_among_the_displaced_uses_the_backup() -> None:
         assert error.variables["backup"].k == pytest.approx(
             10.0 * math.exp(-request.dE / (constants.KB * 300.0))
         )
+    infos = [message for level, message in loggers.lines if level == "info"]
+    assert "HTST: nu0 computed for 0 of 2 new event directions" in infos
 
 
 def test_import_registers_every_strategy_without_loading_lammps() -> None:
