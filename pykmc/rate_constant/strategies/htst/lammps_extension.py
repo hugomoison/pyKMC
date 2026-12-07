@@ -178,7 +178,7 @@ class HTSTLammpsExtension(EngineExtension):
                     return [_atoms_lost(got, n_atoms)] * n
                 scratch.initialize_potential()
 
-                if len(displaced) < n_atoms:
+                if len(displaced) != n_atoms:
                     ids = " ".join(str(i + 1) for i in displaced)
                     scratch.command(f"group htst_displaced id {ids}")
                 sqrt_masses = None
@@ -317,7 +317,7 @@ class HTSTLammpsExtension(EngineExtension):
         )
 
     @staticmethod
-    def _force_cutoff(scratch: LammpsEngine, path: str) -> Optional[float]:
+    def _force_cutoff(scratch: LammpsEngine, path: str) -> float:
         """Read the largest force cutoff of the potential, or `None`.
 
         With a zero neighbor skin, the communication cutoff LAMMPS reports is the

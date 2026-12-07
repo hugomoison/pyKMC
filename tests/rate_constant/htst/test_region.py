@@ -11,8 +11,6 @@ from pykmc.rate_constant.strategies.htst.region import (
 )
 from pykmc.utils.geometry import translate
 
-PBC = (True, True, True)
-
 
 def _fcc_vacancy_hop():
     """Return min1, saddle, min2 and the cell of a vacancy hop in fcc Ni."""
@@ -32,7 +30,7 @@ def _fcc_vacancy_hop():
 def test_region_is_centred_on_the_saddle_mover() -> None:
     min1, saddle, min2, cell, mover = _fcc_vacancy_hop()
 
-    region = build_region(saddle, cell, PBC, mover, 4.0, 9.0)
+    region = build_region(saddle, cell, mover, 4.0, 9.0)
 
     distances = find_mic(saddle - saddle[mover], cell, pbc=True)[1]
     assert np.array_equal(
@@ -49,7 +47,7 @@ def test_region_is_centred_on_the_saddle_mover() -> None:
 def test_present_contains_displaced() -> None:
     _, saddle, _, cell, mover = _fcc_vacancy_hop()
 
-    region = build_region(saddle, cell, PBC, mover, 4.0, 6.0)
+    region = build_region(saddle, cell, mover, 4.0, 6.0)
 
     distances = find_mic(saddle - saddle[mover], cell, pbc=True)[1]
     assert np.array_equal(region.present, np.flatnonzero(distances <= 6.0))
@@ -62,14 +60,10 @@ def test_present_contains_displaced() -> None:
 
 def test_region_covering_the_system_has_three_zero_modes() -> None:
     _, saddle, _, cell, mover = _fcc_vacancy_hop()
-    open_z = (True, True, False)
-
-    region = build_region(saddle, cell, open_z, mover, 100.0, 120.0)
+    region = build_region(saddle, cell, mover, 100.0, 120.0)
 
     assert np.array_equal(region.present, np.arange(len(saddle)))
     assert np.array_equal(region.displaced, np.arange(len(saddle)))
-    # the periodic axes of the system go to the scratch box
-    assert region.pbc == open_z
     assert region.n_zero_modes == 3
 
 
@@ -78,7 +72,7 @@ def test_wrapped_on_open_axis_detects_recentring_wrap() -> None:
     cell = np.asarray(slab.cell)
     pbc = (True, True, False)
     start = slab.get_positions()
-    region = build_region(start, cell, pbc, 0, 100.0, 120.0)
+    region = build_region(start, cell, 0, 100.0, 120.0)
     shift = np.array([0.0, 0.0, 0.5 * cell[2, 2]])
 
     wrapped = translate(start.copy(), shift, cell)
@@ -90,7 +84,7 @@ def test_wrapped_on_open_axis_detects_recentring_wrap() -> None:
 
 def test_frozen_overlap_ignores_shell_atoms() -> None:
     _, saddle, _, cell, mover = _fcc_vacancy_hop()
-    region = build_region(saddle, cell, PBC, mover, 4.0, 6.0)
+    region = build_region(saddle, cell, mover, 4.0, 6.0)
     displaced_ids = region.present[region.displaced]
     shell_ids = np.setdiff1d(region.present, displaced_ids)
 

@@ -294,134 +294,104 @@ class HTSTStrategy(RateConstantStrategy):
             with the reason there is none.
 
         """
-
-        def failure(code: PrefactorError, message: str, n: int) -> list:
-            return [Err(ErrorInfo(type=code, message=message))] * n
-
-        def well_formed(outcome: object) -> bool:
-            if isinstance(outcome, Ok):
-                return isinstance(outcome.ok_value(), (float, np.floating))
-            return isinstance(outcome, Err) and isinstance(
-                outcome.err_value(), ErrorInfo
-            )
-
         try:
             if self._manager is None:
                 raise RuntimeError("setup was not called")
-            full_config, system = self._full_config, self._system
-            rc = self.config
-            cell = np.asarray(system.cell)
-            pbc = tuple(bool(p) for p in system.pbc)
-            types = np.asarray(system.types)
-            species = sorted(set(system.types))
             frozen_ids = self._frozen_ids()
         except Exception as exc:
             message = f"region build failed: {type(exc).__name__}: {exc}"
             return [
-                failure(PrefactorError.ENGINE_FAILURE, message, len(event))
+                _failure(PrefactorError.ENGINE_FAILURE, message, len(event))
                 for event in events
             ]
-
         # Submit every job before waiting for any result.
-        submitted = []
-        for event in events:
-            saddle = event[0].saddle_positions
-            minima = [request.initial_positions for request in event]
-            centre = event[0].central_atom
-            n = len(event)
-            try:
-                region = build_region(
-                    saddle,
-                    cell,
-                    pbc,
-                    center_index=centre,
-                    r_displaced=rc.rmov,
-                    r_present=rc.rmov + self._rbuff,
-                )
-                # The search recentres its geometries with a periodic wrap.
-                wrapped = not all(pbc) and wrapped_on_open_axis(
-                    region, (saddle, *minima), system.positions, cell, pbc
-                )
-                n_frozen = frozen_overlap(region, frozen_ids)
-            except Exception as exc:
-                submitted.append(
-                    failure(
-                        PrefactorError.ENGINE_FAILURE,
-                        f"region build failed: {type(exc).__name__}: {exc}",
-                        n,
-                    )
-                )
-                continue
-            if wrapped:
-                submitted.append(
-                    failure(
-                        PrefactorError.WRAPPED_OPEN_AXIS,
-                        "recentring wrapped atoms across a non-periodic axis",
-                        n,
-                    )
-                )
-                continue
-            if n_frozen > 0:
-                submitted.append(
-                    failure(
-                        PrefactorError.FROZEN_OVERLAP,
-                        "the frozen region overlapped the HTST calculation space "
-                        f"({n_frozen} frozen atoms among the displaced atoms)",
-                        n,
-                    )
-                )
-                continue
-            present = region.present
-            try:
-                submitted.append(
-                    self._manager.compute_htst_prefactors(
-                        config=full_config,
-                        saddle=saddle[present],
-                        minima=[minimum[present] for minimum in minima],
-                        types=types[present].tolist(),
-                        species=species,
-                        cell=cell,
-                        pbc=region.pbc,
-                        displaced=region.displaced,
-                        n_zero_modes=region.n_zero_modes,
-                    )
-                )
-            except Exception as exc:
-                submitted.append(
-                    failure(
-                        PrefactorError.ENGINE_FAILURE,
-                        f"HTST job failed: {type(exc).__name__}: {exc}",
-                        n,
-                    )
-                )
+        jobs = [self._submit(event, frozen_ids) for event in events]
+        return [
+            _collect(job, len(event)) for event, job in zip(events, jobs, strict=True)
+        ]
 
-        results = []
-        for event, job in zip(events, submitted, strict=True):
-            n = len(event)
-            if isinstance(job, list):  # not sent
-                results.append(job)
-                continue
-            try:
-                outcomes = job.result()
-            except Exception as exc:
-                results.append(
-                    failure(
-                        PrefactorError.ENGINE_FAILURE,
-                        f"HTST job failed: {type(exc).__name__}: {exc}",
-                        n,
-                    )
-                )
-                continue
-            if not (
-                isinstance(outcomes, list)
-                and len(outcomes) == n
-                and all(well_formed(outcome) for outcome in outcomes)
-            ):
-                outcomes = failure(
-                    PrefactorError.ENGINE_FAILURE,
-                    "HTST job returned an unexpected result: "
-                    f"{type(outcomes).__name__}",
+    def _submit(self, event: list[RateRequest], frozen_ids: np.ndarray) -> Any:
+        """Send the Hessian job of one event, or return the failure of each request."""
+        saddle = event[0].saddle_positions
+        minima = [request.initial_positions for request in event]
+        n = len(event)
+        failed = "region build failed"
+        try:
+            system, rc = self._system, self.config
+            cell = np.asarray(system.cell)
+            pbc = tuple(bool(p) for p in system.pbc)
+            types = np.asarray(system.types)
+            species = sorted(set(system.types))
+            region = build_region(
+                saddle,
+                cell,
+                center_index=event[0].central_atom,
+                r_displaced=rc.rmov,
+                r_present=rc.rmov + self._rbuff,
+            )
+            # The search recentres its geometries with a periodic wrap.
+            wrapped = not all(pbc) and wrapped_on_open_axis(
+                region, (saddle, *minima), system.positions, cell, pbc
+            )
+            n_frozen = frozen_overlap(region, frozen_ids)
+            if wrapped:
+                return _failure(
+                    PrefactorError.WRAPPED_OPEN_AXIS,
+                    "recentring wrapped atoms across a non-periodic axis",
                     n,
                 )
-            results.append(outcomes)
-        return results
+            if n_frozen > 0:
+                return _failure(
+                    PrefactorError.FROZEN_OVERLAP,
+                    "the frozen region overlapped the HTST calculation space "
+                    f"({n_frozen} frozen atoms among the displaced atoms)",
+                    n,
+                )
+            failed = "HTST job failed"
+            present = region.present
+            return self._manager.compute_htst_prefactors(
+                config=self._full_config,
+                saddle=saddle[present],
+                minima=[minimum[present] for minimum in minima],
+                types=types[present].tolist(),
+                species=species,
+                cell=cell,
+                pbc=pbc,
+                displaced=region.displaced,
+                n_zero_modes=region.n_zero_modes,
+            )
+        except Exception as exc:
+            message = f"{failed}: {type(exc).__name__}: {exc}"
+            return _failure(PrefactorError.ENGINE_FAILURE, message, n)
+
+
+def _failure(code: PrefactorError, message: str, n: int) -> list:
+    return [Err(ErrorInfo(type=code, message=message))] * n
+
+
+def _well_formed(outcome: object) -> bool:
+    if isinstance(outcome, Ok):
+        return isinstance(outcome.ok_value(), (float, np.floating))
+    return isinstance(outcome, Err) and isinstance(outcome.err_value(), ErrorInfo)
+
+
+def _collect(job: Any, n: int) -> list[Result[float, ErrorInfo]]:
+    """Wait for one job and return its results, or the failure of each request."""
+    if isinstance(job, list):  # not sent
+        return job
+    try:
+        outcomes = job.result()
+    except Exception as exc:
+        message = f"HTST job failed: {type(exc).__name__}: {exc}"
+        return _failure(PrefactorError.ENGINE_FAILURE, message, n)
+    if (
+        isinstance(outcomes, list)
+        and len(outcomes) == n
+        and all(_well_formed(outcome) for outcome in outcomes)
+    ):
+        return outcomes
+    return _failure(
+        PrefactorError.ENGINE_FAILURE,
+        f"HTST job returned an unexpected result: {type(outcomes).__name__}",
+        n,
+    )

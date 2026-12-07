@@ -19,8 +19,6 @@ class HessianRegion:
     displaced : np.ndarray
         Sorted positions within `present` of the atoms the Hessian displaces. Their
         global indices are `present[displaced]`. The other present atoms stay fixed.
-    pbc : tuple[bool, bool, bool]
-        Periodic boundary conditions of the scratch box.
     n_zero_modes : int
         3 (the translations) when every atom of the system is displaced, else 0.
 
@@ -28,18 +26,12 @@ class HessianRegion:
 
     present: np.ndarray
     displaced: np.ndarray
-    pbc: tuple[bool, bool, bool]
     n_zero_modes: int
-
-
-def _as_pbc(pbc: Any) -> tuple[bool, bool, bool]:
-    return (bool(pbc[0]), bool(pbc[1]), bool(pbc[2]))
 
 
 def build_region(
     positions: np.ndarray,
     cell: np.ndarray,
-    pbc: Any,
     center_index: int,
     r_displaced: float,
     r_present: float,
@@ -55,8 +47,6 @@ def build_region(
         Atomic positions, shape (N, 3).
     cell : np.ndarray
         Simulation cell (orthogonal).
-    pbc : sequence of bool
-        Periodic boundary conditions of the system, given to the scratch box.
     center_index : int
         Atom the distances are measured from.
     r_displaced : float
@@ -80,7 +70,7 @@ def build_region(
     present = sphere(r_present)
     displaced = np.searchsorted(present, sphere(r_displaced)).astype(np.int64)
     return HessianRegion(
-        present, displaced, _as_pbc(pbc), 3 if displaced.size == len(positions) else 0
+        present, displaced, 3 if displaced.size == len(positions) else 0
     )
 
 
