@@ -5,9 +5,11 @@ a serial LAMMPS instance of its own, built on the session leader for one event
 and closed afterwards. The session engine is never read or changed.
 """
 
+import contextlib
 import os
 import re
 import tempfile
+from collections.abc import Callable
 from typing import Any, Optional
 
 import ase.geometry
@@ -21,7 +23,7 @@ from pykmc.engine.base import Engine, EngineExtension
 from pykmc.engine.lammps import LammpsEngine
 
 from .errors import PrefactorError
-from .modes import Spectrum, minimum_error, saddle_error, spectrum, vineyard_thz
+from .modes import minimum_error, saddle_error, spectrum, vineyard_thz
 
 
 def _engine_failure(message: str) -> Err:
@@ -37,16 +39,45 @@ def _atoms_lost(got: int, want: int) -> Err:
 
 def _remove(path: Optional[str]) -> None:
     if path is not None:
-        try:
-            # LAMMPS keeps the file open when dynamical_matrix fails: empty it, so
-            # that its disk space is freed even then.
+        # LAMMPS keeps the file open when dynamical_matrix fails: empty it, so
+        # that its disk space is freed even then.
+        with contextlib.suppress(OSError):
             os.truncate(path, 0)
-        except OSError:
-            pass
-        try:
+        with contextlib.suppress(FileNotFoundError):
             os.remove(path)
-        except FileNotFoundError:
-            pass
+
+
+def _prefactors(
+    spectrum_of: Callable[[np.ndarray, str], Result],
+    saddle: np.ndarray,
+    minima: list[np.ndarray],
+) -> list[Result[float, ErrorInfo]]:
+    n = len(minima)
+    saddle_spectrum = spectrum_of(saddle, "saddle")
+    if isinstance(saddle_spectrum, Err):
+        return [saddle_spectrum] * n
+    error = saddle_error(saddle_spectrum.ok_value())
+    if error is not None:
+        return [Err(error)] * n
+
+    results: list[Result[float, ErrorInfo]] = []
+    for i, minimum in enumerate(minima):
+        minimum_spectrum = spectrum_of(minimum, f"min{i + 1}")
+        if isinstance(minimum_spectrum, Err):
+            failure = minimum_spectrum.err_value().type
+            if failure == PrefactorError.ENGINE_FAILURE:
+                # the scratch engine is unusable for the next minima
+                return results + [minimum_spectrum] * (n - i)
+            results.append(minimum_spectrum)
+            continue
+        error = minimum_error(minimum_spectrum.ok_value())
+        if error is not None:
+            results.append(Err(error))
+            continue
+        results.append(
+            vineyard_thz(minimum_spectrum.ok_value(), saddle_spectrum.ok_value())
+        )
+    return results
 
 
 class HTSTLammpsExtension(EngineExtension):
@@ -147,12 +178,9 @@ class HTSTLammpsExtension(EngineExtension):
                     return [_atoms_lost(got, n_atoms)] * n
                 scratch.initialize_potential()
 
-                if len(displaced) == n_atoms:
-                    group = "all"
-                else:
-                    group = "htst_displaced"
+                if len(displaced) < n_atoms:
                     ids = " ".join(str(i + 1) for i in displaced)
-                    scratch.command(f"group {group} id {ids}")
+                    scratch.command(f"group htst_displaced id {ids}")
                 sqrt_masses = None
                 if n_zero_modes == 3:
                     # masses as LAMMPS uses them (the potential may set them)
@@ -162,46 +190,21 @@ class HTSTLammpsExtension(EngineExtension):
                     )[displaced]
 
                 def spectrum_of(positions: np.ndarray, label: str) -> Result:
-                    return self._spectrum_of(
-                        scratch,
-                        config,
-                        positions,
-                        label,
-                        group,
-                        len(displaced),
-                        n_zero_modes,
-                        sqrt_masses,
-                        np.asarray(cell),
-                        pbc,
+                    hessian = self._dynmat(
+                        scratch, config, positions, label, len(displaced)
                     )
-
-                saddle_spectrum = spectrum_of(saddle, "saddle")
-                if isinstance(saddle_spectrum, Err):
-                    return [saddle_spectrum] * n
-                error = saddle_error(saddle_spectrum.ok_value())
-                if error is not None:
-                    return [Err(error)] * n
-
-                results: list[Result[float, ErrorInfo]] = []
-                for i, minimum in enumerate(minima):
-                    minimum_spectrum = spectrum_of(minimum, f"min{i + 1}")
-                    if isinstance(minimum_spectrum, Err):
-                        failure = minimum_spectrum.err_value().type
-                        if failure == PrefactorError.ENGINE_FAILURE:
-                            # the scratch engine is unusable for the next minima
-                            return results + [minimum_spectrum] * (n - i)
-                        results.append(minimum_spectrum)
-                        continue
-                    error = minimum_error(minimum_spectrum.ok_value())
-                    if error is not None:
-                        results.append(Err(error))
-                        continue
-                    results.append(
-                        vineyard_thz(
-                            minimum_spectrum.ok_value(), saddle_spectrum.ok_value()
+                    if isinstance(hessian, Err):
+                        return hessian
+                    body = None
+                    if n_zero_modes == 3:
+                        # every atom is displaced: the atoms as one body, around the
+                        # first one
+                        body, _ = ase.geometry.find_mic(
+                            positions - positions[0], cell, pbc=pbc
                         )
-                    )
-                return results
+                    return spectrum(hessian.ok_value(), n_zero_modes, sqrt_masses, body)
+
+                return _prefactors(spectrum_of, saddle, minima)
             finally:
                 scratch.close()
         except Exception as exc:
@@ -320,15 +323,12 @@ class HTSTLammpsExtension(EngineExtension):
         With a zero neighbor skin, the communication cutoff LAMMPS reports is the
         largest pair cutoff.
         """
-        try:
-            scratch.command("neighbor 0.0 bin")
-            scratch.command("run 0 post no")
-            scratch.command(f'info communication out overwrite "{path}"')
-            with open(path) as file:
-                match = re.search(r"Communication cutoff = (\S+)", file.read())
-            return float(match.group(1))
-        except Exception:
-            return None
+        scratch.command("neighbor 0.0 bin")
+        scratch.command("run 0 post no")
+        scratch.command(f'info communication out overwrite "{path}"')
+        with open(path) as file:
+            match = re.search(r"Communication cutoff = (\S+)", file.read())
+        return float(match.group(1))
 
     def _dynmat(
         self,
@@ -336,7 +336,6 @@ class HTSTLammpsExtension(EngineExtension):
         config: Any,
         positions: np.ndarray,
         label: str,
-        group: str,
         n_displaced: int,
     ) -> Result[np.ndarray, ErrorInfo]:
         """Compute the mass-weighted Hessian of `group` at `positions`.
@@ -345,6 +344,7 @@ class HTSTLammpsExtension(EngineExtension):
         in ascending atom order. The scratch file is removed in every case.
         """
         n_atoms = len(positions)
+        group = "all" if n_displaced == n_atoms else "htst_displaced"
         scratch.set_positions(positions)
         rc = config.rateconstant
         fd, path = tempfile.mkstemp(
@@ -378,26 +378,3 @@ class HTSTLammpsExtension(EngineExtension):
         h += h.T
         h *= 0.5
         return Ok(h)
-
-    def _spectrum_of(
-        self,
-        scratch: LammpsEngine,
-        config: Any,
-        positions: np.ndarray,
-        label: str,
-        group: str,
-        n_displaced: int,
-        n_zero_modes: int,
-        sqrt_masses: Optional[np.ndarray],
-        cell: np.ndarray,
-        pbc: tuple[bool, bool, bool],
-    ) -> Result[Spectrum, ErrorInfo]:
-        """Compute the mode spectrum of `group` at `positions`."""
-        hessian = self._dynmat(scratch, config, positions, label, group, n_displaced)
-        if isinstance(hessian, Err):
-            return hessian
-        body = None
-        if n_zero_modes == 3:
-            # every atom is displaced: the atoms as one body, around the first one
-            body, _ = ase.geometry.find_mic(positions - positions[0], cell, pbc=pbc)
-        return spectrum(hessian.ok_value(), n_zero_modes, sqrt_masses, body)
