@@ -29,6 +29,7 @@ class TestBasin:
                 reference_table=reference_table_Cu_fake,
                 known_environments=visited_environments_Cu,
                 manager=None,
+                rate_constant=reference_table_Cu_fake.rate_constant,
             )
             self.basin.manager = manager
 

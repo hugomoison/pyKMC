@@ -1,80 +1,45 @@
 """Manages rate constant computation methods."""
 
-from dataclasses import dataclass
-from typing import Optional
+import math
+from dataclasses import replace
 
-import numpy as np
+from pykmc import constants
+from pykmc._core.result import Err, ErrorInfo, Ok, Result
 
-from pykmc._core.result import ErrorInfo, Result
-
+from .request import RateRequest
 from .result import RateConstantOutput
 from .strategies import RateConstantStrategy
 
 
-@dataclass(frozen=True, eq=False)
-class RateRequest:
-    """Data required to compute the rate constant.
-
-    Only `dE` is always needed, the configuration is read by the strategies that use it.
-    Requests sharing the same `saddle_positions` array object have that saddle
-    computed once by such strategies.
-
-    Attributes
-    ----------
-    dE : float
-        The energy barrier from the initial minimum to the saddle (eV).
-    initial_positions : np.ndarray, optional
-        Positions of the whole system at the initial minimum, shape (N, 3).
-    saddle_positions : np.ndarray, optional
-        Positions of the whole system at the saddle, shape (N, 3).
-    central_atom : int, optional
-        Index of the atom the that moves the most during the event.
-    prefactor : float, optional
-        A known prefactor (ps^-1). When given, it overwrites the one of the
-        strategy, and only the Boltzmann factor of `dE` is computed using the constant strategy.
-
-    """
-
-    dE: float
-    initial_positions: Optional[np.ndarray] = None
-    saddle_positions: Optional[np.ndarray] = None
-    central_atom: Optional[int] = None
-    prefactor: Optional[float] = None
-
-
 class RateConstant:
-    """Compute the rate constant of an event, using a pluggable strategy.
+    r"""Compute the rate constant of events, using a pluggable strategy.
+
+    Every rate constant has the same functional form,
+    $$
+    k = k_{0} \, e^{-\frac{dE}{k_{b}T}}
+    $$
+    The Boltzmann factor is computed here, the strategy only provides the
+    prefactor `k0`.
 
     Parameters
     ----------
     strategy : RateConstantStrategy
-        The rate constant strategy to use.
+        The strategy that computes the prefactors.
+    T : float
+        The temperature (K).
 
     """
 
-    def __init__(self, strategy: RateConstantStrategy) -> None:
+    def __init__(self, strategy: RateConstantStrategy, T: float) -> None:
         self._strategy = strategy
-
-    def compute_rate(self, dE: float) -> float:
-        """Compute the rate constant of an event using the configured strategy.
-
-        Parameters
-        ----------
-        dE : float
-            The energy barrier (eV).
-
-        Returns
-        -------
-        float
-            The rate constant (ps^-1).
-
-        """
-        return self._strategy.compute_rate(dE)
+        self.T = T
 
     def compute(
         self, requests: list[RateRequest]
     ) -> list[Result[RateConstantOutput, ErrorInfo]]:
         """Compute the rate constants of several events in one call.
+
+        Every request is sent to the strategy, which chooses its prefactor.
 
         Parameters
         ----------
@@ -86,21 +51,61 @@ class RateConstant:
         list[Result[RateConstantOutput, ErrorInfo]]
             One result per request, in the same order: `Ok` with the rate
             constant and its prefactor, or `Err` with the reason it could not be
-            computed and a backup computed with `k0`.
+            computed and, in `variables["backup"]`, a backup computed with the
+            backup prefactor given by the strategy.
+
+        Raises
+        ------
+        ValueError
+            If the strategy does not return one result per request, or returns
+            an `Err` without `variables["backup_prefactor"]`.
 
         """
-        return self._strategy.compute(requests)
+        prefactors = self._strategy.compute_prefactors(requests)
+        if len(prefactors) != len(requests):
+            raise ValueError(
+                f"{type(self._strategy).__name__}.compute_prefactors returned "
+                f"{len(prefactors)} results for {len(requests)} requests"
+            )
+
+        results = []
+        for request, prefactor in zip(requests, prefactors, strict=True):
+            boltzmann = self._boltzmann_factor(request.dE)
+            if isinstance(prefactor, Ok):
+                k0 = prefactor.ok_value()
+                results.append(Ok(RateConstantOutput(k=k0 * boltzmann, prefactor=k0)))
+                continue
+
+            error = prefactor.err_value()
+            variables = error.variables or {}
+            if "backup_prefactor" not in variables:
+                raise ValueError(
+                    f"{type(self._strategy).__name__}.compute_prefactors returned "
+                    "an Err without variables['backup_prefactor']"
+                )
+            k0 = variables["backup_prefactor"]
+            backup = RateConstantOutput(k=k0 * boltzmann, prefactor=k0)
+            results.append(
+                Err(replace(error, variables={**variables, "backup": backup}))
+            )
+        return results
+
+    def _boltzmann_factor(self, dE: float) -> float:
+        r"""Return $e^{-\frac{dE}{k_{b}T}}$."""
+        return math.exp(-dE / (constants.KB * self.T))
 
     @classmethod
-    def create(cls, style: str, **kwargs) -> "RateConstant":
+    def create(cls, style: str, T: float, **kwargs) -> "RateConstant":
         """Build a RateConstant wired with the requested strategy.
 
         Parameters
         ----------
         style : str
             Name of the registered strategy (e.g. "constant").
+        T : float
+            The temperature (K).
         **kwargs
             Forwarded to the strategy's constructor (e.g. ``config=config.rateconstant``).
 
         """
-        return cls(strategy=RateConstantStrategy.create(style, **kwargs))
+        return cls(strategy=RateConstantStrategy.create(style, **kwargs), T=T)

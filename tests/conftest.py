@@ -17,6 +17,16 @@ from functools import wraps
 import subprocess
 from ase.build import bulk, surface
 
+from pykmc.rate_constant import RateConstant
+
+
+def make_rate_constant(config: Config) -> RateConstant:
+    """Build the rate constant described by `[RateConstant]` of `config`."""
+    rateconstant = config.rateconstant
+    return RateConstant.create(
+        rateconstant.style, T=rateconstant.T, config=rateconstant
+    )
+
 
 # Systems
 
@@ -243,7 +253,7 @@ def reference_table_Ni_4000at_monovacancy_sia() -> System:
         data_dir, "reference_table_Ni_fcc_4000at_monovacancy+sia.pickle"
     )
     config.control.reference_table = filepath
-    reference_table = ReferenceEventTable(config)
+    reference_table = ReferenceEventTable(config, make_rate_constant(config))
     return reference_table
 
 
@@ -255,7 +265,7 @@ def reference_table_Cu_fake() -> System:
     data_dir = os.path.join(os.path.dirname(__file__), "data")
     filepath = os.path.join(data_dir, "reference_table_Cu_fake.pickle")
     config.control.reference_table = filepath
-    reference_table = ReferenceEventTable(config)
+    reference_table = ReferenceEventTable(config, make_rate_constant(config))
     return reference_table
 
 
