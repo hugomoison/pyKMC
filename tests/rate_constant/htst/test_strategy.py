@@ -160,8 +160,8 @@ def test_htst_before_setup_fails_to_the_k0_backup() -> None:
         assert error.type == PrefactorError.ENGINE_FAILURE
         assert "setup was not called" in error.message
         assert error.variables["backup"].prefactor == config.k0
-        assert error.variables["backup"].k == config.k0 * math.exp(
-            -request.dE / (constants.KB * config.T)
+        assert error.variables["backup"].k == pytest.approx(
+            config.k0 * math.exp(-request.dE / (constants.KB * config.T))
         )
 
 
@@ -233,8 +233,8 @@ def test_htst_frozen_atom_among_the_displaced_uses_the_backup() -> None:
         assert error.type == PrefactorError.FROZEN_OVERLAP
         assert error.message.startswith("the frozen region overlapped")
         assert error.variables["backup"].prefactor == 10.0
-        assert error.variables["backup"].k == 10.0 * math.exp(
-            -request.dE / (constants.KB * 300.0)
+        assert error.variables["backup"].k == pytest.approx(
+            10.0 * math.exp(-request.dE / (constants.KB * 300.0))
         )
     infos = [message for level, message in loggers.lines if level == "info"]
     assert "HTST: nu0 computed for 0 of 2 new event directions" in infos
