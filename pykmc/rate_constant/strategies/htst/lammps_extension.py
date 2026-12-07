@@ -109,8 +109,9 @@ class HTSTLammpsExtension(EngineExtension):
         with chemical symbols `types`; `species` lists every species in LAMMPS type
         order. `displaced` indexes the present atoms the Hessian displaces; the
         others stay fixed. `n_zero_modes` is 3 when the displaced atoms are the
-        whole system, else 0. `config.rateconstant` gives `fd_step` and
-        `hessian_dir`. It never raises.
+        whole system, else 0. `cell` is the simulation cell, shape (3, 3), and
+        `pbc` the periodic boundary conditions of the scratch box.
+        `config.rateconstant` gives `fd_step` and `hessian_dir`. It never raises.
 
         Returns
         -------

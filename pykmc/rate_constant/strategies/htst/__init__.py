@@ -314,10 +314,12 @@ class HTSTStrategy(RateConstantStrategy):
 
 
 def _failure(code: PrefactorError, message: str, n: int) -> list:
+    """Return `n` copies of one failure, one per request of an event."""
     return [Err(ErrorInfo(type=code, message=message))] * n
 
 
 def _well_formed(outcome: object) -> bool:
+    """Tell whether a job outcome is an `Ok` float or an `Err` with `ErrorInfo`."""
     if isinstance(outcome, Ok):
         return isinstance(outcome.ok_value(), (float, np.floating))
     return isinstance(outcome, Err) and isinstance(outcome.err_value(), ErrorInfo)

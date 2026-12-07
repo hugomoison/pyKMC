@@ -103,9 +103,10 @@ def spectrum(
     `h` is symmetric, shape (3n, 3n), in eV / (amu A^2), and is modified in place.
     `n_zero_modes` is 3 (the translations) when every atom of the system is
     displaced, else 0. With 3, the translations are projected out with
-    `sqrt_masses` (shape (n,), then required), and when `positions` (the displaced
-    atoms as one body, shape (n, 3)) are given, free rotations are detected. They
-    are not removed, so no prefactor is returned.
+    `sqrt_masses`, the square roots of the masses of the displaced atoms (shape
+    (n,), then required), and when `positions` (the displaced atoms as one body,
+    shape (n, 3)) are given, free rotations are detected. They are not removed,
+    so no prefactor is returned.
 
     Returns
     -------
