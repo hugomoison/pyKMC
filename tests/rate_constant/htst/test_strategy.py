@@ -40,11 +40,12 @@ class _Manager:
     """Answer the HTST calls of the strategy like a session pool would."""
 
     def __init__(self, nu0s: list[float]) -> None:
+        self.broadcasts: list[str] = []
         self.jobs: list[dict] = []
         self._nu0s = list(nu0s)
 
     def broadcast(self, op: str, **kwargs: Any) -> None:
-        pass
+        self.broadcasts.append(op)
 
     def htst_capability_check(self, **kwargs: Any) -> _Future:
         info = {"force_cutoff": 2.5, "lammps_version": 1, "hessian_dir": "/scratch"}
@@ -152,6 +153,18 @@ def test_htst_before_setup_fails_to_the_k0_backup() -> None:
         assert error.variables["backup"].k == pytest.approx(
             config.k0 * math.exp(-request.dE / (constants.KB * config.T))
         )
+
+
+def test_htst_setup_checks_every_session() -> None:
+    """Setup runs the capability check on every session, not only on one.
+
+    Gap: one session reads the force cutoff; no ratchet entry runs hTST, so a
+    session with no PHONON or no writable hessian_dir would go unseen until its
+    first Hessian.
+    """
+    _, manager = _set_up([])
+
+    assert manager.broadcasts == ["htst_capability_check"]
 
 
 def test_htst_setup_refuses_a_direction_that_is_not_periodic() -> None:
