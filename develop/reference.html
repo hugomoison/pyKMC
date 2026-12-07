@@ -3100,17 +3100,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#pykmc.RateConstant.compute_rate" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        compute_rate
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#pykmc.RateConstant.create" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3890,6 +3879,22 @@
           </tr>
           <tr class="doc-section-item">
             <td>
+                <code>rate_constant</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RateConstant (pykmc.rate_constant.RateConstant)" href="#pykmc.RateConstant">RateConstant</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Computes the rate constant of new events.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                 <code>event_dataframe</code>
             </td>
             <td>
@@ -3898,23 +3903,6 @@
             <td>
               <div class="doc-md-description">
                 <p>An table with active event use to initialize the table. by default 'None'.</p>
-              </div>
-            </td>
-            <td>
-                  <code>None</code>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>rate_constant</code>
-            </td>
-            <td>
-                  <code><a class="autorefs autorefs-internal" title="RateConstant (pykmc.rate_constant.RateConstant)" href="#pykmc.RateConstant">RateConstant</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Computes the rate constant of new events. Default: built from
-<code>[RateConstant]</code> of the configuration.</p>
               </div>
             </td>
             <td>
@@ -12096,7 +12084,13 @@ If None, the strategy picks its own reference point.</p>
 
 
 
-        <p>Compute the rate constant of an event, using a pluggable strategy.</p>
+        <p>Compute the rate constant of events, using a pluggable strategy.</p>
+<p>Every rate constant has the same functional form,
+$$
+k = k_{0} \, e^{-\frac{dE}{k_{b}T}}
+$$
+The Boltzmann factor is computed here, the strategy only provides the
+prefactor <code>k0</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -12119,7 +12113,23 @@ If None, the strategy picks its own reference point.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The rate constant strategy to use.</p>
+                <p>The strategy that computes the prefactors.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>T</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The temperature (K).</p>
               </div>
             </td>
             <td>
@@ -12164,6 +12174,7 @@ If None, the strategy picks its own reference point.</p>
     <div class="doc doc-contents ">
 
         <p>Compute the rate constants of several events in one call.</p>
+<p>Every request is sent to the strategy, which chooses its prefactor.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -12187,7 +12198,7 @@ If None, the strategy picks its own reference point.</p>
 
   
       dataclass
-   (pykmc.rate_constant.rate_constant.RateRequest)" href="api/rate_constant.html#pykmc.rate_constant.rate_constant.RateRequest">RateRequest</a>]</code>
+   (pykmc.rate_constant.request.RateRequest)" href="api/rate_constant.html#pykmc.rate_constant.request.RateRequest">RateRequest</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12218,7 +12229,12 @@ If None, the strategy picks its own reference point.</p>
 
   
       module-attribute
-   (pykmc._core.result.Result)" href="#pykmc.Result">Result</a>[<span title="pykmc.rate_constant.result.RateConstantOutput">RateConstantOutput</span>, <a class="autorefs autorefs-internal" title="ErrorInfo
+   (pykmc._core.result.Result)" href="#pykmc.Result">Result</a>[<a class="autorefs autorefs-internal" title="RateConstantOutput
+
+
+  
+      dataclass
+   (pykmc.rate_constant.result.RateConstantOutput)" href="api/rate_constant.html#pykmc.rate_constant.result.RateConstantOutput">RateConstantOutput</a>, <a class="autorefs autorefs-internal" title="ErrorInfo
 
 
   
@@ -12229,7 +12245,8 @@ If None, the strategy picks its own reference point.</p>
               <div class="doc-md-description">
                 <p>One result per request, in the same order: <code>Ok</code> with the rate
 constant and its prefactor, or <code>Err</code> with the reason it could not be
-computed and a backup computed with <code>k0</code>.</p>
+computed and, in <code>variables["backup"]</code>, a backup computed with the
+backup prefactor given by the strategy.</p>
               </div>
             </td>
           </tr>
@@ -12237,58 +12254,7 @@ computed and a backup computed with <code>k0</code>.</p>
     </table>
 
 
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h4 id="pykmc.RateConstant.compute_rate" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">compute_rate</span>
-
-
-</h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">compute_rate</span><span class="p">(</span><span class="n">dE</span><span class="p">)</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Compute the rate constant of an event using the configured strategy.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>dE</code>
-            </td>
-            <td>
-                  <code><span title="float">float</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The energy barrier (eV).</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
+<p><span class="doc-section-title">Raises:</span></p>
     <table>
       <thead>
         <tr>
@@ -12299,11 +12265,12 @@ computed and a backup computed with <code>k0</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="ValueError">ValueError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The rate constant (ps^-1).</p>
+                <p>If the strategy does not return one result per request, or returns
+an <code>Err</code> without <code>variables["backup_prefactor"]</code>.</p>
               </div>
             </td>
           </tr>
@@ -12327,7 +12294,7 @@ computed and a backup computed with <code>k0</code>.</p>
   </span>
 
 </h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">create</span><span class="p">(</span><span class="n">style</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">create</span><span class="p">(</span><span class="n">style</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -12356,6 +12323,22 @@ computed and a backup computed with <code>k0</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>Name of the registered strategy (e.g. "constant").</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>T</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The temperature (K).</p>
               </div>
             </td>
             <td>
@@ -12460,10 +12443,8 @@ computed and a backup computed with <code>k0</code>.</p>
 
 
 
-        <p>Data required to compute the rate constant.</p>
-<p>Only <code>dE</code> is always needed, the configuration is read by the strategies that use it.
-Requests sharing the same <code>saddle_positions</code> array object have that saddle
-computed once by such strategies.</p>
+        <p>Data required to compute the rate constant of one event.</p>
+<p>Only <code>dE</code> is always needed, the configuration is read by the strategies that use it.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -12516,7 +12497,7 @@ computed once by such strategies.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Index of the atom the that moves the most during the event.</p>
+                <p>Index of the atom that moves the most during the event.</p>
               </div>
             </td>
           </tr>
@@ -12527,8 +12508,9 @@ computed once by such strategies.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A known prefactor (ps^-1). When given, it overwrites the one of the
-strategy, and only the Boltzmann factor of <code>dE</code> is computed using the constant strategy.</p>
+                <p>A prefactor known for this event (ps^-1). Its use depends on the
+strategy: the constant strategy uses it instead of <code>k0</code>, a strategy that
+computes the prefactor from the geometry may use it as backup.</p>
               </div>
             </td>
           </tr>
@@ -13186,12 +13168,11 @@ DataFrame if nothing is recyclable.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Computes the rate constant of new events. Default: built from
-<code>[RateConstant]</code> of the configuration.</p>
+                <p>Computes the rate constant of new events.</p>
               </div>
             </td>
             <td>
-                  <code>None</code>
+                <em>required</em>
             </td>
           </tr>
           <tr class="doc-section-item">
