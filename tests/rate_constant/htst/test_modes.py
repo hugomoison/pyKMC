@@ -29,21 +29,41 @@ def test_vineyard_diagonal_spectrum_gives_known_nu0() -> None:
     assert nu0 == pytest.approx(expected, rel=1e-12)
 
 
+# the tag's input for a non-finite entry: a symmetric pair of off-diagonal NaNs
+_NAN_PAIR = np.array([[0.5, np.nan, 0.0], [np.nan, 1.0, 0.0], [0.0, 0.0, 2.0]])
+
+
 @pytest.mark.parametrize(
-    ("diagonal", "check", "expected"),
+    ("h", "check", "expected"),
     [
-        ([-0.3, -0.1, 1.0, 2.0], saddle_error, PrefactorError.SADDLE_NOT_FIRST_ORDER),
-        ([0.5, 1.0, 2.0, 4.0], saddle_error, PrefactorError.SADDLE_NOT_FIRST_ORDER),
-        ([-0.3, 0.5, 1.0, 2.0], minimum_error, PrefactorError.UNSTABLE_MINIMUM),
-        ([0.0, 0.5, 1.0, 2.0], minimum_error, PrefactorError.NONFINITE_PREFACTOR),
+        (
+            np.diag([-0.3, -0.1, 1.0, 2.0]),
+            saddle_error,
+            PrefactorError.SADDLE_NOT_FIRST_ORDER,
+        ),
+        (
+            np.diag([0.5, 1.0, 2.0, 4.0]),
+            saddle_error,
+            PrefactorError.SADDLE_NOT_FIRST_ORDER,
+        ),
+        (
+            np.diag([-0.3, 0.5, 1.0, 2.0]),
+            minimum_error,
+            PrefactorError.UNSTABLE_MINIMUM,
+        ),
+        (
+            np.diag([0.0, 0.5, 1.0, 2.0]),
+            minimum_error,
+            PrefactorError.NONFINITE_PREFACTOR,
+        ),
         # a non-finite Hessian entry is refused by spectrum itself
-        ([np.nan, 1.0, 2.0], None, PrefactorError.NONFINITE_PREFACTOR),
+        (_NAN_PAIR, None, PrefactorError.NONFINITE_PREFACTOR),
     ],
 )
 def test_a_spectrum_that_is_not_a_saddle_or_minimum_is_rejected(
-    diagonal, check, expected
+    h, check, expected
 ) -> None:
-    result = spectrum(np.diag(diagonal))
+    result = spectrum(h.copy())
 
     error = result.err_value() if check is None else check(result.ok_value())
 
