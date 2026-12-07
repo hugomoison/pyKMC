@@ -149,9 +149,12 @@ class HTSTLammpsExtension(EngineExtension):
                     return [_atoms_lost(got, n_atoms)] * n
                 scratch.initialize_potential()
 
-                if len(displaced) != n_atoms:
+                if len(displaced) == n_atoms:
+                    group = "all"
+                else:
+                    group = "htst_displaced"
                     ids = " ".join(str(i + 1) for i in displaced)
-                    scratch.command(f"group htst_displaced id {ids}")
+                    scratch.command(f"group {group} id {ids}")
                 sqrt_masses = None
                 if n_zero_modes == 3:
                     # masses as LAMMPS uses them (the potential may set them)
@@ -162,7 +165,7 @@ class HTSTLammpsExtension(EngineExtension):
 
                 def spectrum_of(positions: np.ndarray, label: str) -> Result:
                     hessian = self._dynmat(
-                        scratch, config, positions, label, len(displaced)
+                        scratch, config, positions, label, group, len(displaced)
                     )
                     if isinstance(hessian, Err):
                         return hessian
@@ -295,11 +298,11 @@ class HTSTLammpsExtension(EngineExtension):
         config: Any,
         positions: np.ndarray,
         label: str,
+        group: str,
         n_displaced: int,
     ) -> Result[np.ndarray, ErrorInfo]:
-        """Return the mass-weighted Hessian (eV / (amu A^2)), rows in atom order."""
+        """Return the mass-weighted Hessian of `group` in eV / (amu A^2), atom order."""
         n_atoms = len(positions)
-        group = "all" if n_displaced == n_atoms else "htst_displaced"
         scratch.set_positions(positions)
         rc = config.rateconstant
         fd, path = tempfile.mkstemp(
