@@ -196,6 +196,8 @@ def test_htst_compute_submits_one_job_per_saddle(active_volume: bool) -> None:
     job = manager.jobs[0]
     assert len(job["minima"]) == 2
     assert job["species"] == ["Ni"]
+    # the scratch box gets the system's periodicity
+    assert job["pbc"] == (True, True, True)
     # the region is centred on the central atom of the request, at the saddle
     saddle, mover = forward.saddle_positions, forward.central_atom
     distances = find_mic(saddle - saddle[mover], np.eye(3) * 3 * 3.52, pbc=True)[1]
