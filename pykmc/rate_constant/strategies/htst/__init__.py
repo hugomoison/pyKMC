@@ -240,7 +240,15 @@ class HTSTStrategy(RateConstantStrategy):
         try:
             if self._manager is None:
                 raise RuntimeError("setup was not called")
-            frozen_ids = self._frozen_ids()
+            system = self._system
+            # read once for the whole batch: a failure here fails every event
+            batch = (
+                np.asarray(system.cell),
+                tuple(bool(p) for p in system.pbc),
+                np.asarray(system.types),
+                sorted(set(system.types)),
+                self._frozen_ids(),
+            )
         except Exception as exc:
             message = f"region build failed: {type(exc).__name__}: {exc}"
             return [
@@ -248,23 +256,20 @@ class HTSTStrategy(RateConstantStrategy):
                 for event in events
             ]
         # Submit every job before waiting for any result.
-        jobs = [self._submit(event, frozen_ids) for event in events]
+        jobs = [self._submit(event, batch) for event in events]
         return [
             _collect(job, len(event)) for event, job in zip(events, jobs, strict=True)
         ]
 
-    def _submit(self, event: list[RateRequest], frozen_ids: np.ndarray) -> Any:
+    def _submit(self, event: list[RateRequest], batch: tuple) -> Any:
         """Send the Hessian job of one event, or return the failure of each request."""
+        cell, pbc, types, species, frozen_ids = batch
         saddle = event[0].saddle_positions
         minima = [request.initial_positions for request in event]
         n = len(event)
         failed = "region build failed"
         try:
             system, rc = self._system, self.config
-            cell = np.asarray(system.cell)
-            pbc = tuple(bool(p) for p in system.pbc)
-            types = np.asarray(system.types)
-            species = sorted(set(system.types))
             region = build_region(
                 saddle,
                 cell,
