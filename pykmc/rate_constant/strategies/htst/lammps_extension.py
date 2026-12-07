@@ -1,8 +1,7 @@
 """LAMMPS engine extension computing HTST prefactors.
 
-Every Hessian is computed with the `dynamical_matrix` command (PHONON package) in
-a serial LAMMPS instance of its own, built on the session leader for one event
-and closed afterwards. The session engine is never read or changed.
+Each Hessian comes from `dynamical_matrix` (PHONON package) in a serial scratch
+LAMMPS built on the session leader for one event. The session engine is not used.
 """
 
 import contextlib
@@ -52,6 +51,7 @@ def _prefactors(
     saddle: np.ndarray,
     minima: list[np.ndarray],
 ) -> list[Result[float, ErrorInfo]]:
+    """Return nu0 (THz) or the reason for each minimum; `spectrum_of` runs a Hessian."""
     n = len(minima)
     saddle_spectrum = spectrum_of(saddle, "saddle")
     if isinstance(saddle_spectrum, Err):
@@ -83,17 +83,8 @@ def _prefactors(
 class HTSTLammpsExtension(EngineExtension):
     """HTST operations of a `LammpsEngine`.
 
-    Parameters
-    ----------
-    engine : Engine
-        The engine to attach the extension to. Only its configuration, rank and
-        id are used.
-
-    Notes
-    -----
-    Both operations run on the leader of the engine's communicator and return
-    `None` on its other ranks.
-
+    Only the engine's configuration, rank and id are used. Both operations run on
+    the leader of the engine's communicator and return `None` on its other ranks.
     """
 
     def __init__(self, engine: Engine) -> None:
@@ -114,39 +105,19 @@ class HTSTLammpsExtension(EngineExtension):
     ) -> Optional[list[Result[float, ErrorInfo]]]:
         """Compute the Vineyard prefactor from each minimum to the saddle.
 
-        Parameters
-        ----------
-        config : Config
-            The simulation configuration (`rateconstant.fd_step` and
-            `rateconstant.hessian_dir` are used).
-        saddle : np.ndarray
-            Saddle positions of the present atoms, shape (n_present, 3).
-        minima : list[np.ndarray]
-            Positions of the present atoms at each minimum, same shape as `saddle`.
-        types : list[str]
-            Chemical symbol of each present atom.
-        species : list[str]
-            Every species of the simulation, in the order of the LAMMPS types.
-        cell : np.ndarray
-            Simulation cell, shape (3, 3).
-        pbc : tuple[bool, bool, bool]
-            Periodic boundary conditions of the scratch box.
-        displaced : np.ndarray
-            Positions within the present atoms of the atoms the Hessian displaces.
-            The other present atoms stay fixed.
-        n_zero_modes : int
-            3 when the displaced atoms are the whole system, else 0.
+        `saddle` and each of `minima` hold the present atoms, shape (n_present, 3),
+        with chemical symbols `types`; `species` lists every species in LAMMPS type
+        order. `displaced` indexes the present atoms the Hessian displaces; the
+        others stay fixed. `n_zero_modes` is 3 when the displaced atoms are the
+        whole system, else 0. `config.rateconstant` gives `fd_step` and
+        `hessian_dir`. It never raises.
 
         Returns
         -------
         list[Result[float, ErrorInfo]] or None
             One entry per minimum: `Ok` with nu0 (THz), or `Err` with the reason
-            there is none. `None` on ranks other than the leader.
-
-        Notes
-        -----
-        It never raises: a failure of the scratch engine is returned as
-        `PrefactorError.ENGINE_FAILURE` for every entry.
+            there is none (`ENGINE_FAILURE` for every entry when the scratch engine
+            fails). `None` on ranks other than the leader.
 
         """
         if self.engine.rank != 0:
@@ -217,30 +188,21 @@ class HTSTLammpsExtension(EngineExtension):
     ) -> Optional[dict[str, Any]]:
         """Check that this engine can write Hessians, before the simulation.
 
-        It checks that the Hessian scratch directory can be written (it is
-        created if missing) and that LAMMPS has the PHONON package. On request
-        it also reads the force cutoff of the potential.
-
-        Parameters
-        ----------
-        config : Config
-            The simulation configuration (`rateconstant.hessian_dir` is used).
-        species : list[str]
-            Every species of the simulation, in the order of the LAMMPS types.
-        read_cutoff : bool
-            Read the force cutoff, on a box with one atom per species.
+        It checks that `config.rateconstant.hessian_dir` (created if missing) can be
+        written and that LAMMPS has the PHONON package. With `read_cutoff` it also
+        reads the force cutoff, on a box with one atom of each of `species` (in
+        LAMMPS type order).
 
         Returns
         -------
         dict or None
-            `force_cutoff` (A, `None` if it was not read or could not be read),
-            `lammps_version` and `hessian_dir` (absolute path). `None` on ranks
-            other than the leader.
+            `force_cutoff` (A, `None` if not read or unreadable), `lammps_version`
+            and `hessian_dir` (absolute path). `None` on ranks other than the leader.
 
         Raises
         ------
         RuntimeError
-            If one of the checks fails. The message says which and what to do.
+            If a check fails. The message says which and what to do.
 
         """
         if self.engine.rank != 0:
@@ -318,11 +280,8 @@ class HTSTLammpsExtension(EngineExtension):
 
     @staticmethod
     def _force_cutoff(scratch: LammpsEngine, path: str) -> float:
-        """Read the largest force cutoff of the potential, or `None`.
-
-        With a zero neighbor skin, the communication cutoff LAMMPS reports is the
-        largest pair cutoff.
-        """
+        """Read the largest force cutoff of the potential (A)."""
+        # With a zero neighbor skin, the communication cutoff is the largest pair cutoff
         scratch.command("neighbor 0.0 bin")
         scratch.command("run 0 post no")
         scratch.command(f'info communication out overwrite "{path}"')
@@ -338,11 +297,7 @@ class HTSTLammpsExtension(EngineExtension):
         label: str,
         n_displaced: int,
     ) -> Result[np.ndarray, ErrorInfo]:
-        """Compute the mass-weighted Hessian of `group` at `positions`.
-
-        Returns it in eV / (amu A^2), shape (3 n_displaced, 3 n_displaced), rows
-        in ascending atom order. The scratch file is removed in every case.
-        """
+        """Return the mass-weighted Hessian (eV / (amu A^2)), rows in atom order."""
         n_atoms = len(positions)
         group = "all" if n_displaced == n_atoms else "htst_displaced"
         scratch.set_positions(positions)

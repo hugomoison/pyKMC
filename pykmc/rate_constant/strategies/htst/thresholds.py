@@ -1,10 +1,6 @@
 """Tolerances and warning thresholds of HTST prefactors.
 
-The physical constants live in `pykmc.constants`.
-
-Units
------
-- Frequency: THz, i.e. ps^-1, `hbar * omega / constants.H` (linear, not angular).
+Frequencies are in THz (ps^-1), `hbar * omega / constants.H` (linear, not angular).
 """
 
 ZERO_MODE_TOL = 1e-6

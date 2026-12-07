@@ -1,8 +1,7 @@
 """HTST rate constant: a Vineyard prefactor nu0 per event, k0 when there is none.
 
-The LAMMPS engine extension, `lammps_extension`, is not imported here: it loads
-`lammps` and `pypARTn`, and `engine_extensions` imports it only when
-`[RateConstant] style = htst`.
+`lammps_extension` loads `lammps` and `pypARTn`, so only `engine_extensions`
+imports it.
 """
 
 from __future__ import annotations
@@ -39,17 +38,11 @@ class HTSTConfig(Protocol):
 
 
 class HTSTStrategy(RateConstantStrategy):
-    r"""Prefactor `nu0` per event, and `k0` for events without one.
-
-    `RateConstant` multiplies it by the Boltzmann factor,
-    $$
-    k = \nu_{0} \, e^{-\frac{dE}{k_{b}T}}
-    $$
+    """Prefactor `nu0` per event, and `k0` for events without one.
 
     `nu0` is the harmonic (Vineyard) prefactor from the Hessians at the minimum and
     at the saddle, each computed by `dynamical_matrix` in a serial scratch LAMMPS
-    on a session of the engine manager. It is computed for every request that
-    comes with its geometry and without a prefactor.
+    on a session of the engine manager.
     """
 
     name = "htst"
@@ -75,25 +68,14 @@ class HTSTStrategy(RateConstantStrategy):
     ) -> None:
         """Check that HTST prefactors can be computed and set the Hessian region.
 
-        A run that could never compute a prefactor stops here, with the reason in
-        the log.
-
-        Parameters
-        ----------
-        config : Config
-            The full simulation configuration.
-        manager : Manager
-            The engine session pool: every session checks its own LAMMPS.
-        system : System
-            The simulated system. It is kept: `compute_prefactors` reads its cell, its
-            species and its current positions.
-        loggers : LogKMC
-            The simulation loggers.
+        Every session of `manager` checks its own LAMMPS. `system` is kept:
+        `compute_prefactors` reads its cell, species and current positions.
 
         Raises
         ------
         RuntimeError
-            If HTST prefactors can never be computed in this run.
+            If HTST prefactors can never be computed in this run. The reason is
+            also logged.
 
         """
         rc = self.config
@@ -166,29 +148,18 @@ class HTSTStrategy(RateConstantStrategy):
     ) -> list[Result[float, ErrorInfo]]:
         """Compute the prefactors of several events in one call.
 
-        A request with a prefactor uses it. A request with its geometry (initial
-        and saddle positions) gets its own nu0; requests sharing the same
-        `saddle_positions` array are one Hessian job on a free session, and every
-        job is submitted before any result is awaited. Any other request uses
-        `k0`.
-
-        Parameters
-        ----------
-        requests : list[RateRequest]
-            The required data. Geometries are those of the system as it is now:
-            the minimum the events were searched from.
+        A request with a prefactor uses it. A request with its initial and saddle
+        positions, taken from the system as it is now, gets its own nu0; requests
+        sharing one `saddle_positions` array are one Hessian job on a free session,
+        and every job is submitted before any result is awaited. Any other request
+        uses `k0`. It never raises.
 
         Returns
         -------
         list[Result[float, ErrorInfo]]
-            One result per request, in the same order: `Ok` with the prefactor
-            (ps^-1), or `Err` with the reason there is no nu0 and `k0` in
+            One result per request, in order: `Ok` with the prefactor (ps^-1), or
+            `Err` with the reason there is no nu0 and `k0` in
             `variables["backup_prefactor"]`.
-
-        Notes
-        -----
-        It never raises: a job that cannot be built, sent or collected is an
-        `Err` for each of its requests.
 
         """
         results: list[Any] = [None] * len(requests)
@@ -219,22 +190,7 @@ class HTSTStrategy(RateConstantStrategy):
     def _result(
         self, request: RateRequest, outcome: Result[float, ErrorInfo]
     ) -> Result[float, ErrorInfo]:
-        """Turn the result of a Hessian job into the prefactor of one request.
-
-        Parameters
-        ----------
-        request : RateRequest
-            The request the Hessian job was for.
-        outcome : Result[float, ErrorInfo]
-            `Ok` with nu0 (THz), or `Err` with the reason there is none.
-
-        Returns
-        -------
-        Result[float, ErrorInfo]
-            `Ok` with nu0 (ps^-1), or `Err` with the reason and `k0` in
-            `variables["backup_prefactor"]`.
-
-        """
+        """Turn a job's nu0 (THz, equal to ps^-1) into the prefactor of `request`."""
         if isinstance(outcome, Ok):
             nu0 = outcome.ok_value()
             if np.isfinite(nu0) and nu0 > 0:
@@ -280,20 +236,7 @@ class HTSTStrategy(RateConstantStrategy):
     def _jobs(
         self, events: list[list[RateRequest]]
     ) -> list[list[Result[float, ErrorInfo]]]:
-        """Run the Hessian job of each event and return their results.
-
-        Parameters
-        ----------
-        events : list[list[RateRequest]]
-            For each event, the requests sharing its saddle: one per minimum.
-
-        Returns
-        -------
-        list[list[Result[float, ErrorInfo]]]
-            For each event, one result per request: `Ok` with nu0 (THz) or `Err`
-            with the reason there is none.
-
-        """
+        """Run each event's Hessian job; give each request nu0 (THz) or the reason."""
         try:
             if self._manager is None:
                 raise RuntimeError("setup was not called")

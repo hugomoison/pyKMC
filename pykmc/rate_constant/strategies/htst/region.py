@@ -12,16 +12,11 @@ from pykmc.region import Region, SphereParams
 class HessianRegion:
     """Atom sets of one Hessian calculation.
 
-    Attributes
-    ----------
-    present : np.ndarray
-        Sorted global indices of the atoms built into the scratch engine.
-    displaced : np.ndarray
-        Sorted positions within `present` of the atoms the Hessian displaces. Their
-        global indices are `present[displaced]`. The other present atoms stay fixed.
-    n_zero_modes : int
-        3 (the translations) when every atom of the system is displaced, else 0.
-
+    `present` holds the sorted global indices of the atoms built into the scratch
+    engine. `displaced` holds the sorted positions within `present` of the atoms the
+    Hessian displaces (global indices `present[displaced]`); the other present atoms
+    stay fixed. `n_zero_modes` is 3 (the translations) when every atom of the system
+    is displaced, else 0.
     """
 
     present: np.ndarray
@@ -38,27 +33,9 @@ def build_region(
 ) -> HessianRegion:
     """Select the atoms present and displaced in a Hessian calculation.
 
-    Both sets are spheres around atom `center_index`, selected by the region
-    module (minimum-image distances).
-
-    Parameters
-    ----------
-    positions : np.ndarray
-        Atomic positions, shape (N, 3).
-    cell : np.ndarray
-        Simulation cell (orthogonal).
-    center_index : int
-        Atom the distances are measured from.
-    r_displaced : float
-        Atoms within this distance of the centre are displaced.
-    r_present : float
-        Atoms within this distance of the centre are present.
-
-    Returns
-    -------
-    HessianRegion
-        The atom sets of the calculation.
-
+    Both sets are spheres around atom `center_index` of `positions` (N, 3), of radii
+    `r_present` and `r_displaced`, with minimum-image distances in the orthogonal
+    `cell`.
     """
 
     def sphere(radius: float) -> np.ndarray:
@@ -83,23 +60,10 @@ def wrapped_on_open_axis(
 ) -> bool:
     """Tell whether a geometry was wrapped across a non-periodic axis.
 
-    The geometries of a reference event are recentred with a periodic wrap on every
-    axis. Along a non-periodic axis, the present atoms that were wrapped sit one
-    cell length away from the others, at positions the system never had.
-
-    Parameters
-    ----------
-    region : HessianRegion
-        The region of the calculation.
-    geometries : sequence of np.ndarray
-        Full-size geometries of the event (saddle and minima).
-    start_positions : np.ndarray
-        Positions of the system the event was searched from, shape (N, 3).
-    cell : np.ndarray
-        Simulation cell (orthogonal).
-    pbc : sequence of bool
-        Periodic boundary conditions of the system.
-
+    The full-size `geometries` of a reference event (saddle and minima) are
+    recentred with a periodic wrap on every axis. Along a non-periodic axis, the
+    wrapped present atoms sit one cell length away from the others, compared with
+    `start_positions` (N, 3), the system the event was searched from.
     """
     cell = np.asarray(cell)
     for axis in range(3):

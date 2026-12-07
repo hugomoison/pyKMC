@@ -16,20 +16,10 @@ from .thresholds import ROTATION_MODE_TOL, ZERO_MODE_TOL
 class Spectrum:
     """Mode counts and the log-product of the positive modes of one Hessian.
 
-    Attributes
-    ----------
-    n_negative : int
-        Number of eigenvalues below `-ZERO_MODE_TOL`.
-    n_zero : int
-        Number of eigenvalues within `ZERO_MODE_TOL` of zero, once the projected
-        zero modes are dropped.
-    n_positive : int
-        Number of eigenvalues above `ZERO_MODE_TOL`.
-    log_hbar_omega : float
-        Sum of `log(hbar * omega)` over the positive modes (`hbar * omega` in eV).
-    lowest : np.ndarray
-        The four smallest eigenvalues (eV / (amu A^2)).
-
+    Eigenvalues below `-ZERO_MODE_TOL` are negative and those within it zero, once
+    the projected zero modes are dropped. `log_hbar_omega` sums `log(hbar * omega)`
+    over the positive modes, `hbar * omega` in eV. `lowest` holds the four smallest
+    eigenvalues (eV / (amu A^2)).
     """
 
     n_negative: int
@@ -47,11 +37,8 @@ def _nonfinite(detail: str) -> ErrorInfo:
 
 
 def _project_translations(h: np.ndarray, sqrt_masses: np.ndarray) -> None:
-    """Remove the three mass-weighted translations from `h`, in place.
-
-    It computes P h P with P = 1 - T T^t, where the columns of T are the
-    normalised translations, without forming P.
-    """
+    """Remove the three mass-weighted translations from `h`, in place."""
+    # P h P with P = 1 - T T^t, T the normalised translations, without forming P
     n = len(sqrt_masses)
     t = np.zeros((3 * n, 3))
     for axis in range(3):
@@ -67,13 +54,9 @@ def _project_translations(h: np.ndarray, sqrt_masses: np.ndarray) -> None:
 def _free_rotations(
     h: np.ndarray, positions: np.ndarray, sqrt_masses: np.ndarray
 ) -> int:
-    """Count the rigid rotations of the atoms that are zero modes of `h`.
-
-    `h` is the mass-weighted Hessian of every atom, with the translations already
-    removed, and `positions` are the atoms as one body (not split by a periodic
-    boundary). In a periodic crystal a rotation strains the cell and none is
-    counted; an isolated body (a cluster in vacuum) has three, a linear one two.
-    """
+    """Count the rotations of the unsplit body `positions` that are zero modes of h."""
+    # h has no translations left. In a periodic crystal a rotation strains the cell;
+    # an isolated body (a cluster in vacuum) has three free rotations, a linear one two.
     centre = np.average(positions, axis=0, weights=np.square(sqrt_masses))
     arms = positions - centre
     rotations = np.column_stack(
@@ -89,11 +72,7 @@ def _free_rotations(
 
 
 def _classify(eigenvalues: np.ndarray, n_zero_modes: int) -> Spectrum:
-    """Count the modes of an ascending eigenvalue array.
-
-    The `n_zero_modes` non-negative eigenvalues closest to zero are dropped
-    before the zero and positive modes are counted.
-    """
+    """Count modes after dropping the `n_zero_modes` non-negative ones nearest zero."""
     eigenvalues = np.asarray(eigenvalues, dtype=float)
     negative = eigenvalues < -ZERO_MODE_TOL
     candidates = np.flatnonzero(~negative)
@@ -121,21 +100,12 @@ def spectrum(
 ) -> Result[Spectrum, ErrorInfo]:
     """Compute the mode spectrum of a mass-weighted Hessian.
 
-    Parameters
-    ----------
-    h : np.ndarray
-        Symmetric mass-weighted Hessian, shape (3n, 3n), in eV / (amu A^2). It is
-        modified in place.
-    n_zero_modes : int
-        Number of zero modes to drop: 3 (the translations) when every atom of the
-        system is displaced, else 0.
-    sqrt_masses : np.ndarray, optional
-        Square root of the mass of each displaced atom, shape (n,). Required when
-        `n_zero_modes` is 3: the translations are then projected out of `h`.
-    positions : np.ndarray, optional
-        Positions of the displaced atoms as one body, shape (n, 3). When given
-        with `n_zero_modes` 3, rotations that are zero modes are detected: they
-        are not removed, so no prefactor is returned.
+    `h` is symmetric, shape (3n, 3n), in eV / (amu A^2), and is modified in place.
+    `n_zero_modes` is 3 (the translations) when every atom of the system is
+    displaced, else 0. With 3, the translations are projected out with
+    `sqrt_masses` (shape (n,), then required), and when `positions` (the displaced
+    atoms as one body, shape (n, 3)) are given, free rotations are detected. They
+    are not removed, so no prefactor is returned.
 
     Returns
     -------
@@ -185,21 +155,17 @@ def minimum_error(spec: Spectrum) -> Optional[ErrorInfo]:
 
 
 def vineyard_thz(min_spec: Spectrum, sad_spec: Spectrum) -> Result[float, ErrorInfo]:
-    r"""Compute the Vineyard prefactor of a minimum and a saddle.
+    """Compute the Vineyard prefactor of a minimum and a saddle.
 
-    It uses the following equation :
-    $$
-    \nu_{0} = \frac{\prod_{i=1}^{3n} \nu_{i}^{min}}{\prod_{i=1}^{3n-1} \nu_{i}^{saddle}}
-    $$
-
-    Both spectra must come from the same displaced atoms and have passed
-    `minimum_error` and `saddle_error`.
+    nu0 is the product of the minimum's mode frequencies over the product of the
+    saddle's real ones. Both spectra must come from the same displaced atoms and
+    have passed `minimum_error` and `saddle_error`.
 
     Returns
     -------
     Result[float, ErrorInfo]
-        `Ok` with nu0 in THz (ps^-1), or `Err` (`NONFINITE_PREFACTOR`) when the value is
-        not finite and positive.
+        `Ok` with nu0 in THz (ps^-1), or `Err` (`NONFINITE_PREFACTOR`) when it is not
+        finite and positive.
 
     """
     with np.errstate(over="ignore", under="ignore"):
