@@ -300,20 +300,22 @@ class ReferenceEventTable:
 
                 # the backward event is not the forward one
                 else:
-                    # to the atomic environment of the forward event
-                    if self.is_new_event(dfevent=dfevent_backward):
-                        # backward is also new
-                        dfevent = pd.concat(
-                            [
-                                dfevent_forward.to_frame().T,
-                                dfevent_backward.to_frame().T,
-                            ],
-                            ignore_index=True,
-                        )
-                        return Ok(dfevent)  # return foward and backward event
-                    else:
-                        # backard is already known
-                        return Ok(dfevent_forward.to_frame().T)  # return only forward
+                    backward_ref = self._matching_idx_ref(dfevent_backward)
+                    if backward_ref is not None:
+                        # backward is already known: store the forward row
+                        # alone, linked to the stored backward row
+                        dfevent_forward["idx_backward"] = backward_ref
+                        return Ok(dfevent_forward.to_frame().T)
+
+                    # backward is also new: return forward and backward event
+                    dfevent = pd.concat(
+                        [
+                            dfevent_forward.to_frame().T,
+                            dfevent_backward.to_frame().T,
+                        ],
+                        ignore_index=True,
+                    )
+                    return Ok(dfevent)
 
             else:
                 return Err(
@@ -338,17 +340,21 @@ class ReferenceEventTable:
             if the event is in the table.
 
         """
+        return self._matching_idx_ref(dfevent) is None
+
+    def _matching_idx_ref(self, dfevent: pd.Series) -> int | None:
+        """Return the ``idx_ref`` of the first stored row the event matches, or None."""
         # Only select rows with same event_id as dfenvent :
         subset = self.table[self.table["event_id"] == dfevent["event_id"]]
         if len(subset) == 0:
-            return True
+            return None
 
         # if same  id, chekc if same dE
         tol = 0.25
         dE = dfevent["energy_barrier"]
         subset = subset[(subset["energy_barrier"] - dE).abs() <= tol]
         if len(subset) == 0:
-            return True
+            return None
 
         # if all same, check PSR  saddle_initial
         event_saddle = dfevent["saddle_positions"]
@@ -412,8 +418,8 @@ class ReferenceEventTable:
             if not result.is_ok():  # no match, or matching score > thr
                 continue
 
-            return False
-        return True
+            return int(ev["idx_ref"])
+        return None
 
     def get_valid_events(
         self, results_is_valid_event: list[Result[pd.Series, ErrorInfo]]
@@ -433,20 +439,20 @@ class ReferenceEventTable:
         """
         return [e.ok_value() for e in results_is_valid_event if e.is_ok()]
 
-    def add(self, dfevent: pd.Series) -> None:
-        """Add on event series to the table.
+    def add(self, dfevent: pd.DataFrame) -> None:
+        """Add the validated event rows to the reference table.
 
         Parameters
         ----------
-        dfevent : pd.Series
-            The event series.
+        dfevent : pd.DataFrame
+            The forward row and, if new and distinct, its backward row.
 
         """
-        # Check if only one or two events (if event is its own backard or not)
         ref = self.max_idx_ref()
         if len(dfevent) == 1:
             dfevent["idx_ref"] = ref
-            dfevent["idx_backward"] = ref
+            if dfevent.iloc[0].get("idx_backward", -1) == -1:
+                dfevent["idx_backward"] = ref
         else:
             dfevent.loc[0, "idx_ref"] = ref
             dfevent.loc[0, "idx_backward"] = ref + 1

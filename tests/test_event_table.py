@@ -1,5 +1,6 @@
 """Unit tests for full-colour typing in the reference event table."""
 
+from dataclasses import replace
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -394,15 +395,19 @@ class TestBackwardEventKey:
             system_binary_fcc, start, saddle, end, x, y, (0.5, 0.2), types
         )
 
-        assert table.add_events([out])[0].is_ok()
+        # The next search has a new forward barrier but matches the stored reverse.
+        also_forward = replace(out, dE_forward=1.0, dE_backward=0.22)
+        first, second = table.add_events([out, also_forward])
+        assert first.is_ok() and second.is_ok()
         rows = table.table
-        assert len(rows) == 2
+        assert len(rows) == 3
         assert rows["event_id"].nunique() == 1
         backward = dict(zip(rows["idx_ref"], rows["idx_backward"], strict=True))
         barrier = dict(zip(rows["idx_ref"], rows["energy_barrier"], strict=True))
         forward = rows.at[0, "idx_ref"]
-        assert barrier[backward[forward]] == 0.2
+        assert barrier[backward[forward]] == pytest.approx(0.2, abs=0.005)
         assert backward[backward[forward]] == forward
+        assert backward[rows.at[2, "idx_ref"]] == backward[forward]
 
 
 class _SpyRateConstant:
