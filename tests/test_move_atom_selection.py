@@ -5,10 +5,10 @@ boundary shows a raw displacement of about one box length. Picking the move atom
 from raw displacements discarded that atom and stored the event around a
 relaxing neighbour, a second description of a hop already in the table.
 
-The displacements are measured from the initial minimum of the oriented event.
-pARTn's first minimum may be the final one; measuring from it keyed a concerted
-event on the atom that moves most into the final state, so the same transition
-was stored under two atoms.
+Each minimum has its own move atom, measured from that minimum. pARTn's first
+minimum may be the final one; keying both directions of a concerted event on the
+atom that moves most from pARTn's first minimum stored the same transition under
+two atoms.
 """
 
 from __future__ import annotations
@@ -28,9 +28,7 @@ _HOPPER, _NEIGHBOUR, _ON_PLANE, _STILL = 0, 1, 2, 3
 _START_MOVER, _FINAL_MOVER = 0, 1
 
 
-def _results(
-    arrays: dict[str, np.ndarray], atom_map, positions, initial_is_min1: bool = True
-):
+def _results(arrays: dict[str, np.ndarray], atom_map, positions):
     """Call ``position_results_AV`` with pARTn's ``tau_*`` arrays."""
     return av.position_results_AV(
         atom_map,
@@ -39,7 +37,6 @@ def _results(
         arrays["tau_min1"],
         arrays["tau_min2"],
         arrays["tau_sad"],
-        initial_is_min1=initial_is_min1,
     )
 
 
@@ -83,9 +80,10 @@ def test_move_atom_is_the_atom_that_hops_across_the_boundary() -> None:
     atom_map = np.array([7, 3, 5, 1])
     positions = np.zeros((8, 3))
 
-    *_, index_move = _results(_boundary_hop(), atom_map, positions)
+    *_, index1_move, index2_move = _results(_boundary_hop(), atom_map, positions)
 
-    assert index_move == atom_map[_HOPPER]
+    assert index1_move == atom_map[_HOPPER]
+    assert index2_move == atom_map[_HOPPER]
 
 
 def test_move_atom_ignores_an_atom_rewrapped_onto_the_opposite_face() -> None:
@@ -94,24 +92,22 @@ def test_move_atom_ignores_an_atom_rewrapped_onto_the_opposite_face() -> None:
     arrays["tau_sad"][_HOPPER] = arrays["tau_min1"][_HOPPER]  # nobody hops
     atom_map = np.array([7, 3, 5, 1])
 
-    *_, index_move = _results(arrays, atom_map, np.zeros((8, 3)))
+    *_, index1_move, _ = _results(arrays, atom_map, np.zeros((8, 3)))
 
-    assert index_move == atom_map[_NEIGHBOUR]
+    assert index1_move == atom_map[_NEIGHBOUR]
 
 
-def test_active_volume_move_atom_is_picked_on_the_start_side() -> None:
-    """An active-volume event is keyed on the atom that moves most from its start.
+def test_active_volume_move_atom_is_picked_from_each_minimum() -> None:
+    """An active-volume event has one move atom per minimum, in pARTn's order.
 
     Gap: in a single-atom hop the same atom moves most on both sides of the
-    saddle, so the vacancy examples pass with the key picked on either side.
+    saddle, so the vacancy examples pass with one key for both minima.
     """
     atom_map = np.array([7, 3, 5])
 
-    *_, index_move = _results(
-        _concerted_move_found_from_the_end(),
-        atom_map,
-        np.zeros((8, 3)),
-        initial_is_min1=False,
+    *_, index1_move, index2_move = _results(
+        _concerted_move_found_from_the_end(), atom_map, np.zeros((8, 3))
     )
 
-    assert index_move == atom_map[_START_MOVER]
+    assert index1_move == atom_map[_FINAL_MOVER]
+    assert index2_move == atom_map[_START_MOVER]

@@ -35,6 +35,7 @@ def _build_trivial_series(config, system):
         saddle_positions=pos,
         min2_positions=pos,
         index_move=0,
+        index_move_backward=0,
         dE_forward=0.5,
         dE_backward=0.5,
         cell=system.cell,
@@ -181,6 +182,7 @@ class TestGreyDedupSpeciesGating:
             saddle_positions=pos,
             min2_positions=pos,
             index_move=0,
+            index_move_backward=0,
             dE_forward=0.5,
             dE_backward=0.5,
             cell=cell,
@@ -193,6 +195,7 @@ class TestGreyDedupSpeciesGating:
             saddle_positions=pos,
             min2_positions=pos,
             index_move=0,
+            index_move_backward=0,
             dE_forward=0.5,
             dE_backward=0.5,
             cell=cell,
@@ -243,6 +246,7 @@ class TestGreyDedupSpeciesGating:
             saddle_positions=pos,
             min2_positions=pos,
             index_move=0,
+            index_move_backward=0,
             dE_forward=0.5,
             dE_backward=0.5,
             cell=cell,
@@ -255,6 +259,7 @@ class TestGreyDedupSpeciesGating:
             saddle_positions=pos,
             min2_positions=pos,
             index_move=0,
+            index_move_backward=0,
             dE_forward=0.5,
             dE_backward=0.5,
             cell=cell,
@@ -320,10 +325,15 @@ class TestBackwardEventKey:
         saddle: np.ndarray,
         min2: np.ndarray,
         key: int,
+        key_backward: int,
         barriers: tuple[float, float],
         types: list[str],
     ) -> EventSearchOutput:
-        """Return a search output, centred on its key as the event search does."""
+        """Return a search output, centred on its key as the event search does.
+
+        ``key`` moves most from ``min1`` to the saddle and ``key_backward`` from
+        ``min2`` to the saddle, as the engine returns them.
+        """
         output = EventSearchOutput(
             central_atom_index=key,
             min1_positions=min1.copy(),
@@ -331,7 +341,8 @@ class TestBackwardEventKey:
             min2_positions=min2.copy(),
             dE_forward=barriers[0],
             dE_backward=barriers[1],
-            move_atom_index=key,
+            move1_atom_index=key,
+            move2_atom_index=key_backward,
             types=types,
         )
         return EventSearch(None, system, None, None)._center_event_positions(output)
@@ -350,10 +361,10 @@ class TestBackwardEventKey:
         table = ReferenceEventTable(config)
 
         from_start = self._search(
-            system_binary_fcc, start, saddle, end, x, (dEf, dEb), types
+            system_binary_fcc, start, saddle, end, x, y, (dEf, dEb), types
         )
         from_end = self._search(
-            system_binary_fcc, end, saddle, start, y, (dEb, dEf), types
+            system_binary_fcc, end, saddle, start, y, x, (dEb, dEf), types
         )
         first = table.add_events([from_start])[0]
         second = table.add_events([from_end])[0]
@@ -379,7 +390,9 @@ class TestBackwardEventKey:
         config.atomicenvironment.atom_coloring_mode = "full"
         start, saddle, end, x, y, types = self._shift(system_binary_fcc)
         table = ReferenceEventTable(config)
-        out = self._search(system_binary_fcc, start, saddle, end, x, (0.5, 0.2), types)
+        out = self._search(
+            system_binary_fcc, start, saddle, end, x, y, (0.5, 0.2), types
+        )
 
         assert table.add_events([out])[0].is_ok()
         rows = table.table
@@ -438,7 +451,8 @@ class TestAddEventsRateConstant:
             min2_positions=positions + 2.0,
             dE_forward=dE_forward,
             dE_backward=dE_backward,
-            move_atom_index=1,
+            move1_atom_index=1,
+            move2_atom_index=0,
         )
 
     @staticmethod
@@ -472,7 +486,10 @@ class TestAddEventsRateConstant:
     def test_one_call_with_a_request_per_added_row(
         self, config_system_single_type: object, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """One ``compute`` call; forward from min1, backward from min2, same saddle."""
+        """One ``compute`` call; forward from min1, backward from min2, same saddle.
+
+        Each request is centred on the key atom of its own direction.
+        """
         spy = _SpyRateConstant()
         table, (a, _, c) = self._add(config_system_single_type, monkeypatch, spy)
 
@@ -484,7 +501,7 @@ class TestAddEventsRateConstant:
         assert requests[2].initial_positions is c.min1_positions
         assert requests[0].saddle_positions is requests[1].saddle_positions
         assert requests[2].saddle_positions is c.saddle_positions
-        assert all(r.central_atom == 1 for r in requests)
+        assert [r.central_atom for r in requests] == [1, 0, 1]
 
         assert list(table.table["k"]) == pytest.approx([1.0, 2.0, 5.0])
         assert list(table.table["k_pref"]) == pytest.approx([10.0, 10.0, 10.0])

@@ -594,16 +594,19 @@ class LammpsEngine(Engine):
                         artn.extract("tau_sad")
                     )
                     if use_av:
-                        min1positions, min2positions, saddlepositions, index_move = (
-                            position_results_AV(
-                                atom_map,
-                                positions,
-                                cell,
-                                min1positions,
-                                min2positions,
-                                saddlepositions,
-                                initial_is_min1=delr1 < delr2,
-                            )
+                        (
+                            min1positions,
+                            min2positions,
+                            saddlepositions,
+                            index1_move,
+                            index2_move,
+                        ) = position_results_AV(
+                            atom_map,
+                            positions,
+                            cell,
+                            min1positions,
+                            min2positions,
+                            saddlepositions,
                         )
                     else:
                         # minimum image: pARTn returns wrapped coordinates and
@@ -615,17 +618,19 @@ class LammpsEngine(Engine):
                         box = self._positions_from_lammps(
                             np.array([[lx, 0, 0], [xy, ly, 0], [xz, yz, lz]])
                         )
-                        # measure from the initial minimum, the one closer to
-                        # the starting configuration, as the event is oriented
-                        # below; pARTn's first minimum may be the final one
-                        initialpositions = (
-                            min1positions if delr1 < delr2 else min2positions
-                        )
                         _, dist = find_mic(
-                            initialpositions - saddlepositions, box, pbc=periodicity
+                            min1positions - saddlepositions, box, pbc=periodicity
                         )
-                        index_move = np.argmax(dist)
+                        index1_move = np.argmax(dist)
+                        _, dist = find_mic(
+                            min2positions - saddlepositions, box, pbc=periodicity
+                        )
+                        index2_move = np.argmax(dist)
 
+                    # Each direction of the event is keyed on the atom that moves
+                    # the most from its own initial minimum. The event is oriented
+                    # from the minimum closer to the starting configuration, which
+                    # pARTn may return second: the two keys swap with the minima.
                     if delr1 < delr2:
                         return Ok(
                             EventSearchOutput(
@@ -635,7 +640,8 @@ class LammpsEngine(Engine):
                                 min1_positions=min1positions,
                                 saddle_positions=saddlepositions,
                                 min2_positions=min2positions,
-                                move_atom_index=index_move,
+                                move1_atom_index=index1_move,
+                                move2_atom_index=index2_move,
                                 types=types,
                             )
                         )
@@ -648,7 +654,8 @@ class LammpsEngine(Engine):
                                 min1_positions=min2positions,
                                 saddle_positions=saddlepositions,
                                 min2_positions=min1positions,
-                                move_atom_index=index_move,
+                                move1_atom_index=index2_move,
+                                move2_atom_index=index1_move,
                                 types=types,
                             )
                         )

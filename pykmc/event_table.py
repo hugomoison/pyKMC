@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pandas as pd
-from ase.geometry import find_mic
 from .rate_constant import RateConstant, RateRequest
 from .config import Config
 import numpy as np
@@ -119,7 +118,8 @@ class ReferenceEventTable:
                 min1_positions=ev.min1_positions,
                 saddle_positions=ev.saddle_positions,
                 min2_positions=ev.min2_positions,
-                move_atom_idx=ev.move_atom_index,
+                move1_atom_idx=ev.move1_atom_index,
+                move2_atom_idx=ev.move2_atom_index,
                 dE_forward=ev.dE_forward,
                 dE_backward=ev.dE_backward,
                 cell=ev.cell,
@@ -137,7 +137,7 @@ class ReferenceEventTable:
                         dE=ev.dE_forward,
                         initial_positions=ev.min1_positions,
                         saddle_positions=ev.saddle_positions,
-                        central_atom=ev.move_atom_index,
+                        central_atom=ev.move1_atom_index,
                     )
                 )
                 rows.append(added_rows[0])
@@ -149,7 +149,7 @@ class ReferenceEventTable:
                             dE=ev.dE_backward,
                             initial_positions=ev.min2_positions,
                             saddle_positions=ev.saddle_positions,
-                            central_atom=ev.move_atom_index,
+                            central_atom=ev.move2_atom_index,
                         )
                     )
                     rows.append(added_rows[1])
@@ -180,7 +180,8 @@ class ReferenceEventTable:
         min1_positions: np.ndarray,
         saddle_positions: np.ndarray,
         min2_positions: np.ndarray,
-        move_atom_idx: int,
+        move1_atom_idx: int,
+        move2_atom_idx: int,
         dE_forward: float,
         dE_backward: float,
         cell: np.ndarray,
@@ -196,8 +197,12 @@ class ReferenceEventTable:
             event's positions of the saddle point.
         min2_positions : np.ndarray
             event's positions of the second minimum.
-        move_atom_idx : int
-            index of the atom that move the most during the event.
+        move1_atom_idx : int
+            index of the atom that moves the most from the first minimum to the
+            saddle, the key of the forward event.
+        move2_atom_idx : int
+            index of the atom that moves the most from the second minimum to the
+            saddle, the key of the backward event.
         dE_forward : float
             Energy barrier of the foward event.
         dE_backward : float
@@ -273,7 +278,8 @@ class ReferenceEventTable:
                 min1_positions=min1_positions,
                 saddle_positions=saddle_positions,
                 min2_positions=min2_positions,
-                index_move=move_atom_idx,
+                index_move=move1_atom_idx,
+                index_move_backward=move2_atom_idx,
                 dE_forward=dE_forward,
                 dE_backward=dE_backward,
                 cell=cell,
@@ -471,6 +477,7 @@ class ReferenceEventTable:
         saddle_positions: np.ndarray,
         min2_positions: np.ndarray,
         index_move: int,
+        index_move_backward: int,
         dE_forward: float,
         dE_backward: float,
         cell: np.ndarray,
@@ -488,8 +495,12 @@ class ReferenceEventTable:
             event's positions of the second minimum.
         index_move : int
             index of the atom that moves the most from the first minimum to the
-            saddle, the key of the forward event. The backward event is keyed on
-            the atom that moves the most from the second minimum to the saddle.
+            saddle, the key of the forward event.
+        index_move_backward : int
+            index of the atom that moves the most from the second minimum to the
+            saddle, the key of the backward event: the atom a search started from
+            the second minimum keys the transition on, so that the same transition
+            found later from that end has the same event_id and is known.
         dE_forward : float
             Energy barrier of the foward event.
         dE_backward : float
@@ -513,12 +524,6 @@ class ReferenceEventTable:
         full = self.config.atomicenvironment.atom_coloring_mode == "full"
         # Only use element types for graph/symmetry computation in full coloring mode
         graph_types = types if full else None
-
-        # Key the backward event as a search started from the second minimum keys
-        # it, so that the same transition found later from that end has the same
-        # event_id and is known. Minimum image, as the positions are wrapped.
-        _, dist = find_mic(min2_positions - saddle_positions, cell, pbc=True)
-        index_move_backward = np.argmax(dist)
 
         # compute neighbors list for initial, saddle and final positions -> to compute graphs
         min1system = System()
