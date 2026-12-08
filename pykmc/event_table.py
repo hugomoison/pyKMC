@@ -1073,7 +1073,10 @@ class ActiveEventTable:
                         min2_comp = min2_comp[pd.Index(ids_comp).get_indexer(ids_ref)]
                 delr_sad = compute_delr(sad_ref, sad_comp, cell)
                 delr_min2 = compute_delr(min2_ref, min2_comp, cell)
-                if delr_sad < self.config.psr.matching_score_thr and delr_min2 < self.config.psr.matching_score_thr:
+                if (
+                    delr_sad < self.config.psr.matching_score_thr
+                    and delr_min2 < self.config.psr.matching_score_thr
+                ):
                     # print('Removing event with delr',delr)
                     duplicates.append(jdx)
 
