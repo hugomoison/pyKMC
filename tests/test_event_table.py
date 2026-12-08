@@ -443,7 +443,7 @@ class TestAddEventsRateConstant:
 
     @staticmethod
     def _event(dE_forward: float, dE_backward: float) -> EventSearchOutput:
-        positions = np.zeros((2, 3))
+        positions = np.zeros((3, 3))
         return EventSearchOutput(
             central_atom_index=0,
             min1_positions=positions,
@@ -452,7 +452,7 @@ class TestAddEventsRateConstant:
             dE_forward=dE_forward,
             dE_backward=dE_backward,
             move1_atom_index=1,
-            move2_atom_index=0,
+            move2_atom_index=2,
         )
 
     @staticmethod
@@ -501,7 +501,7 @@ class TestAddEventsRateConstant:
         assert requests[2].initial_positions is c.min1_positions
         assert requests[0].saddle_positions is requests[1].saddle_positions
         assert requests[2].saddle_positions is c.saddle_positions
-        assert [r.central_atom for r in requests] == [1, 0, 1]
+        assert [r.central_atom for r in requests] == [1, 2, 1]
 
         assert list(table.table["k"]) == pytest.approx([1.0, 2.0, 5.0])
         assert list(table.table["k_pref"]) == pytest.approx([10.0, 10.0, 10.0])

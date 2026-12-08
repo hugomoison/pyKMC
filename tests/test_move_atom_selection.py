@@ -56,6 +56,7 @@ def _boundary_hop() -> dict[str, np.ndarray]:
     saddle[_ON_PLANE] = [10.0, 5.0, 5.0]  # same site, written as x = L
     min2 = saddle.copy()
     min2[_HOPPER] = [5.0, 1.6, 5.0]
+    min2[_ON_PLANE] = [0.0, 5.0, 5.0]  # same site, written as x = 0 again
     return {"tau_min1": min1, "tau_sad": saddle, "tau_min2": min2}
 
 
