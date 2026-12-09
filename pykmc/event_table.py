@@ -76,9 +76,8 @@ class ReferenceEventTable:
     ----------
     config : Config
         The atomic simulations configuration.
-    rate_constant : RateConstant, optional
-        Computes the rate constant of new events. Default: built from
-        `[RateConstant]` of the configuration.
+    rate_constant : RateConstant
+        Computes the rate constant of new events.
     loggers : LogKMC, optional
         The simulation loggers. Default: nothing is logged.
 
@@ -87,14 +86,10 @@ class ReferenceEventTable:
     def __init__(
         self,
         config: Config,
-        rate_constant: RateConstant = None,
+        rate_constant: RateConstant,
         loggers: LogKMC = None,
     ) -> None:
         self.config = config
-        if rate_constant is None:
-            rate_constant = RateConstant.create(
-                config.rateconstant.style, config=config.rateconstant
-            )
         self.rate_constant = rate_constant
         self.loggers = loggers
         self._initialize_table()
@@ -777,26 +772,21 @@ class ActiveEventTable:
     ----------
     config : Config
         The atomic simulations configuration.
+    rate_constant : RateConstant
+        Computes the rate constant of new events.
     event_dataframe : pd.DataFrame, optional
         An table with active event use to initialize the table. by default 'None'.
-    rate_constant : RateConstant, optional
-        Computes the rate constant of new events. Default: built from
-        `[RateConstant]` of the configuration.
 
     """
 
     def __init__(
         self,
         config: Config,
+        rate_constant: RateConstant,
         event_dataframe: pd.DataFrame = None,
         recycler: "Recycling | None" = None,
-        rate_constant: RateConstant = None,
     ):
         self.config = config
-        if rate_constant is None:
-            rate_constant = RateConstant.create(
-                config.rateconstant.style, config=config.rateconstant
-            )
         self.rate_constant = rate_constant
         # Optional recycling plugin. If attached, `prune_for_recycling` keeps
         # the rows the recycler selects between KMC steps. If None, the table

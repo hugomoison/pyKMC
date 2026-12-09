@@ -29,6 +29,7 @@ from ..test_kmc_step_logging import (
     _FakeRefinement,
     _RecordingLoggers,
 )
+from ..conftest import make_rate_constant
 from .conftest import row
 
 
@@ -86,7 +87,8 @@ def test_run_evicts_recycled_orphan_after_prune(
     sim.manager = _FakeManager()
     sim.loggers = _RecordingLoggers()
     sim.visited_environments = set()
-    sim.reference_table = ReferenceEventTable(config)
+    sim.rate_constant = make_rate_constant(config)
+    sim.reference_table = ReferenceEventTable(config, sim.rate_constant)
     sim.reference_table.table = pd.DataFrame(
         [
             _ref_row(0, 1, "topo0"),

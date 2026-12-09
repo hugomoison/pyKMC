@@ -14,7 +14,6 @@ import numpy as np
 from pykmc._core.result import Err, ErrorInfo, Ok, Result
 from pykmc.region import Region
 
-from ...result import RateConstantOutput
 from ..base import RateConstantStrategy
 from .errors import PrefactorError
 from .region import build_region, frozen_overlap, wrapped_on_open_axis
@@ -27,22 +26,22 @@ if TYPE_CHECKING:
     from pykmc.manager import Manager
     from pykmc.system import System
 
-    from ...rate_constant import RateRequest
+    from ...request import RateRequest
 
 
 class HTSTConfig(Protocol):
     """Configuration required by `HTSTStrategy`."""
 
     k0: float  # ps^-1
-    T: float  # K
     rmov: float  # A
     rbuff: Optional[float]  # A
     fd_step: float  # A
 
 
 class HTSTStrategy(RateConstantStrategy):
-    r"""Rate constant with a prefactor `nu0` per event, and `k0` for events without one.
+    r"""Prefactor `nu0` per event, and `k0` for events without one.
 
+    `RateConstant` multiplies it by the Boltzmann factor,
     $$
     k = \nu_{0} \, e^{-\frac{dE}{k_{b}T}}
     $$
@@ -86,7 +85,7 @@ class HTSTStrategy(RateConstantStrategy):
         manager : Manager
             The engine session pool: every session checks its own LAMMPS.
         system : System
-            The simulated system. It is kept: `compute` reads its cell, its
+            The simulated system. It is kept: `compute_prefactors` reads its cell, its
             species and its current positions.
         loggers : LogKMC
             The simulation loggers.
@@ -162,21 +161,10 @@ class HTSTStrategy(RateConstantStrategy):
                 "found on and is reused by the events on other species.",
             )
 
-    def prefactor(self) -> float:
-        """Return `[RateConstant] k0`, the prefactor of an event without a `nu0`.
-
-        Returns
-        -------
-        float
-            `k0` (ps^-1).
-
-        """
-        return self.config.k0
-
-    def compute(
+    def compute_prefactors(
         self, requests: list[RateRequest]
-    ) -> list[Result[RateConstantOutput, ErrorInfo]]:
-        """Compute the rate constants of several events in one call.
+    ) -> list[Result[float, ErrorInfo]]:
+        """Compute the prefactors of several events in one call.
 
         A request with a prefactor uses it. A request with its geometry (initial
         and saddle positions) gets its own nu0; requests sharing the same
@@ -192,10 +180,10 @@ class HTSTStrategy(RateConstantStrategy):
 
         Returns
         -------
-        list[Result[RateConstantOutput, ErrorInfo]]
-            One result per request, in the same order: `Ok` with the rate
-            constant and its prefactor, or `Err` with the reason there is no nu0
-            and a backup computed with `k0`.
+        list[Result[float, ErrorInfo]]
+            One result per request, in the same order: `Ok` with the prefactor
+            (ps^-1), or `Err` with the reason there is no nu0 and `k0` in
+            `variables["backup_prefactor"]`.
 
         Notes
         -----
@@ -207,9 +195,9 @@ class HTSTStrategy(RateConstantStrategy):
         events: dict[int, list[int]] = {}  # saddle array -> its requests
         for i, request in enumerate(requests):
             if request.prefactor is not None:
-                results[i] = self._ok(request, request.prefactor)
+                results[i] = Ok(request.prefactor)
             elif request.initial_positions is None or request.saddle_positions is None:
-                results[i] = self._ok(request, self.config.k0)
+                results[i] = Ok(self.config.k0)
             else:
                 events.setdefault(id(request.saddle_positions), []).append(i)
         if not events:
@@ -228,15 +216,10 @@ class HTSTStrategy(RateConstantStrategy):
             )
         return results
 
-    def _ok(self, request: RateRequest, prefactor: float) -> Ok[RateConstantOutput]:
-        """Return the rate constant of `request` with a known prefactor."""
-        k = prefactor * self._boltzmann_factor(request.dE)
-        return Ok(RateConstantOutput(k=k, prefactor=prefactor))
-
     def _result(
         self, request: RateRequest, outcome: Result[float, ErrorInfo]
-    ) -> Result[RateConstantOutput, ErrorInfo]:
-        """Turn the result of a Hessian job into the rate constant of one request.
+    ) -> Result[float, ErrorInfo]:
+        """Turn the result of a Hessian job into the prefactor of one request.
 
         Parameters
         ----------
@@ -247,9 +230,9 @@ class HTSTStrategy(RateConstantStrategy):
 
         Returns
         -------
-        Result[RateConstantOutput, ErrorInfo]
-            `Ok` with the rate constant computed with nu0, or `Err` with the
-            reason and a backup computed with `k0`.
+        Result[float, ErrorInfo]
+            `Ok` with nu0 (ps^-1), or `Err` with the reason and `k0` in
+            `variables["backup_prefactor"]`.
 
         """
         if isinstance(outcome, Ok):
@@ -263,7 +246,7 @@ class HTSTStrategy(RateConstantStrategy):
                         f"(atom {request.central_atom}, barrier {request.dE:.4f} "
                         "eV); used as computed",
                     )
-                return self._ok(request, float(nu0))
+                return Ok(float(nu0))
             error = ErrorInfo(
                 type=PrefactorError.NONFINITE_PREFACTOR,
                 message="nu0 is not a finite positive number "
@@ -271,10 +254,11 @@ class HTSTStrategy(RateConstantStrategy):
             )
         else:
             error = outcome.err_value()
-        backup = self._ok(request, self.config.k0).ok_value()
         return Err(
             ErrorInfo(
-                type=error.type, message=error.message, variables={"backup": backup}
+                type=error.type,
+                message=error.message,
+                variables={"backup_prefactor": self.config.k0},
             )
         )
 

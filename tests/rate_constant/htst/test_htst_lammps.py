@@ -134,7 +134,9 @@ def test_reference_event_gets_its_nu0(tmp_path, monkeypatch) -> None:
         )
     )
     config = Config.from_ini_file(str(input_file))
-    rate_constant = RateConstant.create("htst", config=config.rateconstant)
+    rate_constant = RateConstant.create(
+        "htst", T=config.rateconstant.T, config=config.rateconstant
+    )
     assert rate_constant.engine_extensions == (HTSTLammpsExtension,)
     engine = Engine.create("lammps", config=config.lammps, comm=MPI.COMM_SELF)
     for extension in rate_constant.engine_extensions:

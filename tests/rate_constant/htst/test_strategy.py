@@ -102,7 +102,9 @@ def _set_up(
         atomicenvironment=SimpleNamespace(atom_coloring_mode="full"),
         frozen_atoms=None if frozen is None else RegionConfig(indices=frozen),
     )
-    rate_constant = RateConstant.create("htst", config=config.rateconstant)
+    rate_constant = RateConstant.create(
+        "htst", T=config.rateconstant.T, config=config.rateconstant
+    )
     manager, loggers = _Manager(nu0s), _Loggers()
     system = _vacancy_hop()[0]
     system.pbc = np.array(pbc)
@@ -132,8 +134,8 @@ def _event(dE_forward: float = 0.5, dE_backward: float = 0.7) -> list[RateReques
 def test_htst_without_geometry_equals_constant() -> None:
     """A known prefactor is used; a barrier alone gets k0. No setup is needed."""
     config = RateConstantConfig(style="htst", k0=10.0, T=500.0)
-    htst = RateConstant.create("htst", config=config)
-    constant = RateConstant.create("constant", config=config)
+    htst = RateConstant.create("htst", T=config.T, config=config)
+    constant = RateConstant.create("constant", T=config.T, config=config)
     requests = [RateRequest(dE=0.5), RateRequest(dE=1.2, prefactor=22.0)]
 
     results = htst.compute(requests)
@@ -143,13 +145,12 @@ def test_htst_without_geometry_equals_constant() -> None:
         assert result.ok_value() == expected.ok_value()
     assert results[0].ok_value().prefactor == config.k0
     assert results[1].ok_value().prefactor == 22.0
-    assert htst.compute_rate(0.5) == constant.compute_rate(0.5)
     assert htst.compute([]) == []
 
 
 def test_htst_before_setup_fails_to_the_k0_backup() -> None:
     config = RateConstantConfig(style="htst", k0=10.0, T=300.0)
-    rate_constant = RateConstant.create("htst", config=config)
+    rate_constant = RateConstant.create("htst", T=config.T, config=config)
 
     results = rate_constant.compute(_event())
 
@@ -159,12 +160,14 @@ def test_htst_before_setup_fails_to_the_k0_backup() -> None:
         assert error.type == PrefactorError.ENGINE_FAILURE
         assert "setup was not called" in error.message
         assert error.variables["backup"].prefactor == config.k0
-        assert error.variables["backup"].k == rate_constant.compute_rate(request.dE)
+        assert error.variables["backup"].k == config.k0 * math.exp(
+            -request.dE / (constants.KB * config.T)
+        )
 
 
 def test_constant_strategy_needs_no_setup() -> None:
     config = RateConstantConfig(style="constant", k0=10.0, T=300.0)
-    rate_constant = RateConstant.create("constant", config=config)
+    rate_constant = RateConstant.create("constant", T=config.T, config=config)
 
     assert rate_constant.engine_extensions == ()
     rate_constant.setup(None, None, None, None)  # type: ignore[arg-type]
@@ -230,7 +233,9 @@ def test_htst_frozen_atom_among_the_displaced_uses_the_backup() -> None:
         assert error.type == PrefactorError.FROZEN_OVERLAP
         assert error.message.startswith("the frozen region overlapped")
         assert error.variables["backup"].prefactor == 10.0
-        assert error.variables["backup"].k == rate_constant.compute_rate(request.dE)
+        assert error.variables["backup"].k == 10.0 * math.exp(
+            -request.dE / (constants.KB * 300.0)
+        )
     infos = [message for level, message in loggers.lines if level == "info"]
     assert "HTST: nu0 computed for 0 of 2 new event directions" in infos
 
