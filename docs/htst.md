@@ -33,7 +33,8 @@ reports frequencies in and the unit of `k0`. `k0` is in ps⁻¹: `k0 = 10` is $1
 computed, and a `k0` above 1000 ps⁻¹ is refused at startup: a value typed in Hz by mistake
 would make every such event dominate the simulation.
 
-**Requirements.** LAMMPS built with the PHONON package, and an orthogonal simulation cell.
+**Requirements.** LAMMPS built with the PHONON package, and an orthogonal simulation cell
+that is periodic in every direction.
 
 ## Quick start
 
@@ -200,7 +201,7 @@ A run that could never compute a prefactor stops at startup. The reason is writt
 | `k0` is zero, negative or not a number | give a positive `k0` |
 | `rmov`, `rbuff` or `fd_step` is not a positive, finite number (under any `style`) | give a positive number |
 | `free_radius` or `shell_width`, the earlier names of `rmov` and `rbuff` (under any `style`) | rename the key |
-| A removed key of the `SK_HTST_backend` branch (`premin`, `nu0_zone_radius`, `require_one_negative_mode`, `nu0_min_THz`, `nu0_max_THz`), or `style = rpa` (under any `style`) | remove the key, or use `style = htst` for `rpa` (it computed the same prefactor); `DEPRECATED.md` on that branch maps every old setting |
+| A key of an earlier version of this style (`premin`, `nu0_zone_radius`, `require_one_negative_mode`, `nu0_min_THz`, `nu0_max_THz`), or `style = rpa` (under any `style`) | remove the key, or use `style = htst` for `rpa` (it computed the same prefactor) |
 | Non-orthogonal cell | use an orthogonal cell, or `style = constant` |
 | A direction of the cell is not periodic | use a periodic cell with a vacuum gap, or `style = constant` |
 | `hessian_dir` cannot be created or written | give a writable directory |
@@ -231,9 +232,8 @@ WARNING : Rate constant compute failed on reference event 12 (minimum has 1 nega
 | `PrefactorError.UNSTABLE_MINIMUM` | the minimum has a negative mode |
 | `PrefactorError.NONFINITE_PREFACTOR` | $\nu_0$ is not a finite positive number (a zero mode, such as the rotations of an isolated body, or non-finite Hessian entries) |
 | `PrefactorError.FROZEN_OVERLAP` | a frozen atom is among the displaced atoms (see [Frozen atoms](#frozen-atoms)) |
-| `PrefactorError.WRAPPED_OPEN_AXIS` | the event geometry was wrapped across a non-periodic direction |
 | `PrefactorError.NO_FROZEN_BOUNDARY` | every atom present is displaced, but the region is not the whole system |
-| `PrefactorError.ENGINE_FAILURE` | the calculation failed (a LAMMPS error, atoms lost outside a non-periodic boundary, an incomplete Hessian file, or a job that could not be sent or collected); the message gives the error |
+| `PrefactorError.ENGINE_FAILURE` | the calculation failed (a LAMMPS error, an incomplete Hessian file, or a job that could not be sent or collected); the message gives the error |
 
 The reference table stores the prefactor of each event in `k_pref` (ps⁻¹, i.e. THz): its
 $\nu_0$, or `k0` when the calculation failed.

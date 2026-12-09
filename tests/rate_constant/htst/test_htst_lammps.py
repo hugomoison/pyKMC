@@ -170,7 +170,9 @@ def test_reference_event_gets_its_nu0(tmp_path, monkeypatch) -> None:
     assert isinstance(result, Ok), loggers.lines
     output = result.ok_value()
     assert abs(output.prefactor - 22.0389) <= 1e-4
-    assert output.k == output.prefactor * math.exp(-dE / (constants.KB * 300.0))
+    assert output.k == pytest.approx(
+        output.prefactor * math.exp(-dE / (constants.KB * 300.0))
+    )
     assert not [message for level, message in loggers.lines if level != "info"]
 
     # No scratch file is left, and the scratch engine wrote no log.

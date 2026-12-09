@@ -209,7 +209,7 @@ def test_htst_compute_submits_one_job_per_saddle(active_volume: bool) -> None:
     assert [output.prefactor for output in outputs] == [22.0, 5.0, 2000.0]
     for request, output in zip([forward, known, backward], outputs, strict=True):
         boltzmann = math.exp(-request.dE / (constants.KB * 300.0))
-        assert output.k == output.prefactor * boltzmann
+        assert output.k == pytest.approx(output.prefactor * boltzmann)
     warnings = [message for level, message in loggers.lines if level == "warning"]
     assert any("nu0 = 2000 THz is outside 0.1-1000 THz" in m for m in warnings)
     infos = [message for level, message in loggers.lines if level == "info"]
