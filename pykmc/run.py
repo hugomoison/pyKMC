@@ -34,7 +34,7 @@ def main() -> None:
     # KMC
     # Every rank asks the rate constant for the engine extensions it needs.
     engine_extensions = RateConstant.create(
-        config.rateconstant.style, config=config.rateconstant
+        config.rateconstant.style, T=config.rateconstant.T, config=config.rateconstant
     ).engine_extensions
     factory = EngineManagerFactory(
         engine_style=config.control.engine,
