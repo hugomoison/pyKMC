@@ -506,7 +506,6 @@ class LammpsEngine(Engine):
         devnull = os.open(os.devnull, os.O_WRONLY)
         os.dup2(devnull, 1)
 
-        print("Central Atom", central_atom_idx)
         if use_av:
             atom_map, central_lammps_id = partn_search_AV(
                 self, central_atom_idx, positions, cell, types, rmov, rbuff

@@ -90,7 +90,6 @@ class EventSearchOutput:
     dE_backward: float
     move1_atom_index: int
     move2_atom_index: int
-    # map: np.ndarray
     cell: Optional[np.ndarray] = None
     types: Optional[list] = None
 
