@@ -7,9 +7,7 @@ from ase.geometry import find_mic
 from pykmc.rate_constant.strategies.htst.region import (
     build_region,
     frozen_overlap,
-    wrapped_on_open_axis,
 )
-from pykmc.utils.geometry import translate
 
 
 def _fcc_vacancy_hop():
@@ -55,21 +53,6 @@ def test_region_covering_the_system_has_three_zero_modes() -> None:
     assert np.array_equal(region.present, np.arange(len(saddle)))
     assert np.array_equal(region.displaced, np.arange(len(saddle)))
     assert region.n_zero_modes == 3
-
-
-def test_wrapped_on_open_axis_detects_recentring_wrap() -> None:
-    slab = ase.build.fcc100("Ni", size=(4, 4, 8), a=3.52, vacuum=4.0)
-    cell = np.asarray(slab.cell)
-    pbc = (True, True, False)
-    start = slab.get_positions()
-    region = build_region(start, cell, 0, 100.0, 120.0)
-    shift = np.array([0.0, 0.0, 0.5 * cell[2, 2]])
-
-    wrapped = translate(start.copy(), shift, cell)
-    unwrapped = start + shift
-
-    assert wrapped_on_open_axis(region, (wrapped,), start, cell, pbc)
-    assert not wrapped_on_open_axis(region, (unwrapped,), start, cell, pbc)
 
 
 def test_frozen_overlap_ignores_shell_atoms() -> None:

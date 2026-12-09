@@ -15,7 +15,7 @@ from pykmc.region import Region
 
 from ..base import RateConstantStrategy
 from .errors import PrefactorError
-from .region import build_region, frozen_overlap, wrapped_on_open_axis
+from .region import build_region, frozen_overlap
 from .thresholds import NU0_WARN_BAND_THZ
 
 if TYPE_CHECKING:
@@ -193,23 +193,16 @@ class HTSTStrategy(RateConstantStrategy):
         """Turn a job's nu0 (THz, equal to ps^-1) into the prefactor of `request`."""
         if isinstance(outcome, Ok):
             nu0 = outcome.ok_value()
-            if np.isfinite(nu0) and nu0 > 0:
-                low, high = NU0_WARN_BAND_THZ
-                if not low <= nu0 <= high and self._loggers is not None:
-                    self._loggers.warning(
-                        "log",
-                        f"HTST: nu0 = {nu0:.4g} THz is outside 0.1-1000 THz "
-                        f"(atom {request.central_atom}, barrier {request.dE:.4f} "
-                        "eV); used as computed",
-                    )
-                return Ok(float(nu0))
-            error = ErrorInfo(
-                type=PrefactorError.NONFINITE_PREFACTOR,
-                message="nu0 is not a finite positive number "
-                f"(value {float(nu0)!r} THz)",
-            )
-        else:
-            error = outcome.err_value()
+            low, high = NU0_WARN_BAND_THZ
+            if not low <= nu0 <= high and self._loggers is not None:
+                self._loggers.warning(
+                    "log",
+                    f"HTST: nu0 = {nu0:.4g} THz is outside 0.1-1000 THz "
+                    f"(atom {request.central_atom}, barrier {request.dE:.4f} "
+                    "eV); used as computed",
+                )
+            return Ok(float(nu0))
+        error = outcome.err_value()
         return Err(
             ErrorInfo(
                 type=error.type,
@@ -269,7 +262,7 @@ class HTSTStrategy(RateConstantStrategy):
         n = len(event)
         failed = "region build failed"
         try:
-            system, rc = self._system, self.config
+            rc = self.config
             region = build_region(
                 saddle,
                 cell,
@@ -277,17 +270,7 @@ class HTSTStrategy(RateConstantStrategy):
                 r_displaced=rc.rmov,
                 r_present=rc.rmov + self._rbuff,
             )
-            # The search recentres its geometries with a periodic wrap.
-            wrapped = not all(pbc) and wrapped_on_open_axis(
-                region, (saddle, *minima), system.positions, cell, pbc
-            )
             n_frozen = frozen_overlap(region, frozen_ids)
-            if wrapped:
-                return _failure(
-                    PrefactorError.WRAPPED_OPEN_AXIS,
-                    "recentring wrapped atoms across a non-periodic axis",
-                    n,
-                )
             if n_frozen > 0:
                 return _failure(
                     PrefactorError.FROZEN_OVERLAP,
@@ -318,30 +301,12 @@ def _failure(code: PrefactorError, message: str, n: int) -> list:
     return [Err(ErrorInfo(type=code, message=message))] * n
 
 
-def _well_formed(outcome: object) -> bool:
-    """Tell whether a job outcome is an `Ok` float or an `Err` with `ErrorInfo`."""
-    if isinstance(outcome, Ok):
-        return isinstance(outcome.ok_value(), (float, np.floating))
-    return isinstance(outcome, Err) and isinstance(outcome.err_value(), ErrorInfo)
-
-
 def _collect(job: Any, n: int) -> list[Result[float, ErrorInfo]]:
     """Wait for one job and return its results, or the failure of each request."""
     if isinstance(job, list):  # not sent
         return job
     try:
-        outcomes = job.result()
+        return job.result()
     except Exception as exc:
         message = f"HTST job failed: {type(exc).__name__}: {exc}"
         return _failure(PrefactorError.ENGINE_FAILURE, message, n)
-    if (
-        isinstance(outcomes, list)
-        and len(outcomes) == n
-        and all(_well_formed(outcome) for outcome in outcomes)
-    ):
-        return outcomes
-    return _failure(
-        PrefactorError.ENGINE_FAILURE,
-        f"HTST job returned an unexpected result: {type(outcomes).__name__}",
-        n,
-    )

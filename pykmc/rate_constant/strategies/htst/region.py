@@ -1,7 +1,6 @@
 """Atoms present and displaced in an HTST Hessian calculation."""
 
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
 
@@ -49,33 +48,6 @@ def build_region(
     return HessianRegion(
         present, displaced, 3 if displaced.size == len(positions) else 0
     )
-
-
-def wrapped_on_open_axis(
-    region: HessianRegion,
-    geometries: Any,
-    start_positions: np.ndarray,
-    cell: np.ndarray,
-    pbc: Any,
-) -> bool:
-    """Tell whether a geometry was wrapped across a non-periodic axis.
-
-    The full-size `geometries` of a reference event (saddle and minima) are
-    recentred with a periodic wrap on every axis. Along a non-periodic axis, the
-    wrapped present atoms sit one cell length away from the others, compared with
-    `start_positions` (N, 3), the system the event was searched from.
-    """
-    cell = np.asarray(cell)
-    for axis in range(3):
-        if pbc[axis]:
-            continue
-        for geometry in geometries:
-            shift = (
-                geometry[region.present, axis] - start_positions[region.present, axis]
-            )
-            if shift.max() - shift.min() > cell[axis, axis] / 2:
-                return True
-    return False
 
 
 def frozen_overlap(region: HessianRegion, frozen_ids: np.ndarray) -> int:

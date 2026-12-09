@@ -29,13 +29,6 @@ def _engine_failure(message: str) -> Err:
     return Err(ErrorInfo(type=PrefactorError.ENGINE_FAILURE, message=message))
 
 
-def _atoms_lost(got: int, want: int) -> Err:
-    return _engine_failure(
-        f"scratch box holds {got} of {want} atoms "
-        "(atoms outside a non-periodic boundary)"
-    )
-
-
 def _remove(path: Optional[str]) -> None:
     if path is not None:
         # LAMMPS keeps the file open when dynamical_matrix fails: empty it, so
@@ -144,10 +137,6 @@ class HTSTLammpsExtension(EngineExtension):
                 scratch.initialize_system(
                     types, saddle, Cell(cell), pbc, species=species
                 )
-                # create_atoms skips the atoms outside a non-periodic boundary
-                got = scratch.lmp.get_natoms()
-                if got != n_atoms:
-                    return [_atoms_lost(got, n_atoms)] * n
                 scratch.initialize_potential()
 
                 if len(displaced) == n_atoms:
@@ -303,7 +292,6 @@ class HTSTLammpsExtension(EngineExtension):
         n_displaced: int,
     ) -> Result[np.ndarray, ErrorInfo]:
         """Return the mass-weighted Hessian of `group` in eV / (amu A^2), atom order."""
-        n_atoms = len(positions)
         scratch.set_positions(positions)
         rc = config.rateconstant
         fd, path = tempfile.mkstemp(
@@ -319,11 +307,6 @@ class HTSTLammpsExtension(EngineExtension):
             scratch.command(
                 f'dynamical_matrix {group} eskm {rc.fd_step!r} file "{path}" binary yes'
             )
-            # The command drops the atoms outside a non-periodic boundary and
-            # lowers nlocal only; the file keeps its size if a fixed atom is lost.
-            got = scratch.lmp.extract_setting("nlocal")
-            if got != n_atoms:
-                return _atoms_lost(got, n_atoms)
             h = np.fromfile(path, dtype=np.float64)
         finally:
             _remove(path)

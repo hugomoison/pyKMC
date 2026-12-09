@@ -14,4 +14,3 @@ class PrefactorError(ErrorCode):
     UNSTABLE_MINIMUM = auto()
     NONFINITE_PREFACTOR = auto()
     FROZEN_OVERLAP = auto()
-    WRAPPED_OPEN_AXIS = auto()
