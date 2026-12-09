@@ -359,7 +359,7 @@ class TestBackwardEventKey:
         config = config_system_single_type
         config.atomicenvironment.atom_coloring_mode = "full"
         start, saddle, end, x, y, types, (dEf, dEb) = self._concerted(system_binary_fcc)
-        table = ReferenceEventTable(config)
+        table = ReferenceEventTable(config, make_rate_constant(config))
 
         from_start = self._search(
             system_binary_fcc, start, saddle, end, x, y, (dEf, dEb), types
@@ -390,7 +390,7 @@ class TestBackwardEventKey:
         config = config_system_single_type
         config.atomicenvironment.atom_coloring_mode = "full"
         start, saddle, end, x, y, types = self._shift(system_binary_fcc)
-        table = ReferenceEventTable(config)
+        table = ReferenceEventTable(config, make_rate_constant(config))
         out = self._search(
             system_binary_fcc, start, saddle, end, x, y, (0.5, 0.2), types
         )
