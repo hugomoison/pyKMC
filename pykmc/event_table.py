@@ -729,7 +729,13 @@ class ReferenceEventTable:
             )
 
     def remove(self, idx_refs: list[int]) -> set[int]:
-        """Remove events with ind == idx_ref as well as its backward event
+        """Remove the events with ``idx_ref`` in ``idx_refs`` and their backward events.
+
+        Several forward rows can share one backward row: a new forward row whose
+        backward event is already known is linked to the stored row (see
+        :meth:`is_valid_new_event`). A backward row is therefore removed with its
+        forward row only if no remaining row still uses it, and the links of the
+        remaining rows are repaired.
 
         Parameters
         ----------
@@ -739,30 +745,57 @@ class ReferenceEventTable:
         Returns
         -------
         set[int]
-            The ``idx_ref`` values actually deleted: the requested ones together
-            with their backward siblings. The caller uses it to evict active rows
-            orphaned by the purge (see :meth:`ActiveEventTable.drop_orphans`).
+            The ``idx_ref`` values actually deleted. The caller uses it to evict
+            active rows orphaned by the purge (see :meth:`ActiveEventTable.drop_orphans`).
 
         """
-
-        idx_refs = set(idx_refs)  # make a set if there are doublons
-
-        backward_refs = set(
-            self.table.loc[self.table["idx_ref"].isin(idx_refs), "idx_backward"].astype(
-                int
+        # backward[row] = the row of its backward event, e.g. {10: 11, 11: 10, 20: 11}
+        backward = dict(
+            zip(
+                self.table["idx_ref"].astype(int),
+                self.table["idx_backward"].astype(int),
+                strict=True,
             )
-        )  # find set idx backwards
+        )
+        # used_by[row] = rows that have this row as backward event, e.g. {11: {10, 20}, 10: {11}}
+        # (a row that is its own backward event is left out)
+        used_by = {}
+        for ref, bwd in backward.items():
+            if ref != bwd:
+                used_by.setdefault(bwd, set()).add(ref)
 
-        all_refs = idx_refs | backward_refs  # all ref to remove
+        to_remove = {int(i) for i in idx_refs} & backward.keys()
+
+        # Step 1: remove each event's backward row too, unless another event
+        # that stays in the table also uses it as its backward event.
+        for ref in list(to_remove):
+            bwd = backward[ref]
+            still_used = used_by.get(bwd, set()) - to_remove
+            if not still_used:
+                to_remove.add(bwd)
+
+        # Step 2: a row that stays but whose backward row was removed must be fixed:
+        # - if another row that stays uses it as its backward event, link to that row;
+        # - otherwise it has no backward event left, so remove it too.
+        relink = {}
+        for ref, bwd in backward.items():
+            if ref in to_remove or bwd not in to_remove:
+                continue  # row removed, or its backward row is still there: nothing to fix
+            candidates = used_by.get(ref, set()) - to_remove
+            if candidates:
+                relink[ref] = min(candidates)
+            else:
+                to_remove.add(ref)
 
         # Only refs that were actually present count as removed.
         removed = set(
-            self.table.loc[self.table["idx_ref"].isin(all_refs), "idx_ref"].astype(int)
+            self.table.loc[self.table["idx_ref"].isin(to_remove), "idx_ref"].astype(int)
         )
-
-        self.table = self.table[~self.table["idx_ref"].isin(all_refs)].reset_index(
+        self.table = self.table[~self.table["idx_ref"].isin(to_remove)].reset_index(
             drop=True
-        )  # keep event not (~) in all refs
+        )
+        for ref, new_bwd in relink.items():
+            self.table.loc[self.table["idx_ref"] == ref, "idx_backward"] = new_bwd
 
         return removed
 
