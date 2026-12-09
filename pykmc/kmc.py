@@ -225,9 +225,13 @@ class KMC:
             ##=>Check if the event is valid, ie if not already present and has a valid energy barrier if yes add it to the reference table
             search_results = event_search.get_successes_results()
             if self.inactive_ae is not None:
+                # discard events whose forward or backward key atom is inactive
                 inactive_set = set(self.inactive_ae.get_atoms_with_id("in"))
                 search_results = [
-                    r for r in search_results if r.move1_atom_index not in inactive_set
+                    r
+                    for r in search_results
+                    if r.move1_atom_index not in inactive_set
+                    and r.move2_atom_index not in inactive_set
                 ]
             results_is_valid_events = self.add_reference_events(search_results)
 

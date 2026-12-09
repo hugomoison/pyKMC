@@ -973,7 +973,8 @@ class Config(BaseModel):
         default=None,
         description="Atoms on which no event search can be centered. "
         "Applies both at search time (central atom selection) and at result time "
-        "(events where the most-displaced atom is inactive are discarded).",
+        "(events whose forward or backward key atom, the atom that moves the most "
+        "from the initial or the final state to the saddle, is inactive are discarded).",
     )
 
     frozen_atoms: Optional[RegionConfig] = Field(
