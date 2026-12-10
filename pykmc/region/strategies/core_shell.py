@@ -7,6 +7,7 @@ from typing import Protocol, Sequence
 
 import numpy as np
 
+from ..labels import Label
 from .sphere import Sphere, SphereParams
 
 
@@ -52,10 +53,10 @@ class CoreShellParams:
 class CoreShell(Sphere):
     """Sphere of radius ``core_radius + shell_thickness``, split into two layers.
 
-    As a shape, it contains the whole sphere. :meth:`partition` also tells the
-    core (``d <= core_radius``) from the shell
-    (``core_radius < d <= core_radius + shell_thickness``), from a single
-    distance computation.
+    As a shape, it contains the whole sphere. :meth:`labels` also tells the
+    core (``d <= core_radius``, ``Label.CORE``) from the shell
+    (``core_radius < d <= core_radius + shell_thickness``, ``Label.SHELL``),
+    from a single distance computation.
 
     Unlike ``shell``, which selects only the layer, ``core_shell`` selects the
     whole sphere. Used for active volumes: the core holds the movable atoms and
@@ -94,28 +95,17 @@ class CoreShell(Sphere):
         """Return True for positions in the core or the shell."""
         return self.distances(positions, cell) <= self.outer_radius
 
-    def partition(
+    def labels(
         self, positions: np.ndarray, cell: np.ndarray | None = None
-    ) -> tuple[np.ndarray, np.ndarray]:
-        """Return which positions lie in the core and which in the shell.
+    ) -> np.ndarray:
+        """Return ``CORE`` in the core, ``SHELL`` in the shell, ``OUTSIDE`` elsewhere.
 
-        Parameters
-        ----------
-        positions : np.ndarray, shape (N, 3)
-            Cartesian positions.
-        cell : np.ndarray, shape (3, 3), optional
-            Simulation cell. When given, the minimum image distance is used.
-
-        Returns
-        -------
-        core : np.ndarray, shape (N,)
-            Boolean mask, True for ``d <= core_radius``.
-        shell : np.ndarray, shape (N,)
-            Boolean mask, True for ``core_radius < d <= outer_radius``. The
-            union of `core` and `shell` is :meth:`contains`.
-
+        The core is ``d <= core_radius`` and the shell
+        ``core_radius < d <= outer_radius``, from a single distance
+        computation.
         """
         dists = self.distances(positions, cell)
-        core = dists <= self.config.core_radius
-        shell = ~core & (dists <= self.outer_radius)
-        return core, shell
+        labels = np.full(len(dists), Label.OUTSIDE, dtype=np.int8)
+        labels[dists <= self.outer_radius] = Label.SHELL
+        labels[dists <= self.config.core_radius] = Label.CORE
+        return labels
