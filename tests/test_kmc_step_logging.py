@@ -10,17 +10,22 @@ prune placed before the log raises ``KeyError`` on the first executed step.
 The test drives one real ``KMC.run`` step with the engine-, search- and
 refinement-stages stubbed out, and asserts the step line was written from the
 still-live row and that the prune still ran afterwards.
+
+A second test checks that a step where no event can be executed still writes
+its pykmc.info block, with the refinement failures, before the run closes.
 """
 
+import sys
 from types import SimpleNamespace
 from typing import Any, Optional
 
 import numpy as np
 import pytest
+import yaml
 
 import pykmc.kmc as kmc_module
 from pykmc.kmc import KMC
-from pykmc.result import EventRefinementOutput
+from pykmc.result import Err, ErrorInfo, ErrorType, EventRefinementOutput
 
 from .conftest import make_rate_constant
 
@@ -58,9 +63,12 @@ class _RecordingLoggers:
 
     def __init__(self) -> None:
         self.step_lines: list[dict[str, Any]] = []
+        self.info_blocks: list[str] = []
 
-    def info(self, *args: Any, **kwargs: Any) -> None:
-        """Swallow info messages."""
+    def info(self, name: str, msg: Any = "", *args: Any, **kwargs: Any) -> None:
+        """Record pykmc.info blocks, swallow other info messages."""
+        if name == "info":
+            self.info_blocks.append(msg)
 
     def error(self, *args: Any, **kwargs: Any) -> None:
         """Swallow error messages."""
@@ -129,13 +137,54 @@ class _FakeEventSearch:
 class _FakeRefinement:
     """Refinement output carrying one pre-built successful event."""
 
-    def __init__(self, outputs: list[EventRefinementOutput]) -> None:
+    def __init__(
+        self, outputs: list[EventRefinementOutput], results: list[Any] = ()
+    ) -> None:
         self._outputs = outputs
-        self.results: list[Any] = []
+        self.results = list(results)
+        self.n_partn_jobs = len(self.results)
+        self.e_thr = 0.1
 
     def get_successes_results(self) -> list[EventRefinementOutput]:
         """Return the canned refined events."""
         return self._outputs
+
+
+def _one_step_kmc(
+    config: Any,
+    system: Any,
+    reference_table: Any,
+    visited_environments: Any,
+    refinement: _FakeRefinement,
+    monkeypatch: pytest.MonkeyPatch,
+) -> KMC:
+    """One-step KMC with every stage before the reconstruction stubbed."""
+    config.control.n_steps = 1
+    config.control.basin = False
+    config.control.recycle = False
+
+    sim = KMC(config)
+    sim.system = system
+    sim.manager = _FakeManager()
+    sim.loggers = _RecordingLoggers()
+    sim.rate_constant = make_rate_constant(config)
+    sim.reference_table = reference_table
+    sim.visited_environments = visited_environments
+    # The fake table predates the idx_ref and k_pref columns add_events reads.
+    reference = reference_table.table
+    reference["idx_ref"] = reference.index
+    reference["k_pref"] = config.rateconstant.k0
+
+    monkeypatch.setattr(sim, "minimize_system", lambda: None)
+    monkeypatch.setattr(sim, "execute_event_searches", lambda atoms: _FakeEventSearch())
+    monkeypatch.setattr(sim, "add_reference_events", lambda results: [])
+    monkeypatch.setattr(
+        sim, "execute_refinements", lambda subset, existing_pairs=None: refinement
+    )
+    monkeypatch.setattr(sim, "_save", lambda: None)
+    monkeypatch.setattr(sim, "_append_snapshot_to_trajectory", lambda: None)
+    monkeypatch.setattr(sim, "_save_restart_file", lambda *args: None)
+    return sim
 
 
 def test_step_log_reads_executed_row_before_prune(
@@ -147,23 +196,6 @@ def test_step_log_reads_executed_row_before_prune(
     tmp_path: Any,
 ) -> None:
     """One executed step must log the event's row, then prune the table."""
-    config = config_Cu
-    config.control.n_steps = 1
-    config.control.basin = False
-    config.control.recycle = False
-
-    sim = KMC(config)
-    sim.system = system_Cu
-    sim.manager = _FakeManager()
-    sim.loggers = _RecordingLoggers()
-    sim.rate_constant = make_rate_constant(config)
-    sim.reference_table = reference_table_Cu_fake
-    sim.visited_environments = visited_environments_Cu
-    # The fake table predates the idx_ref and k_pref columns add_events reads.
-    reference = reference_table_Cu_fake.table
-    reference["idx_ref"] = reference.index
-    reference["k_pref"] = config.rateconstant.k0
-
     ref_idx = int(reference_table_Cu_fake.table.index[0])
     positions = np.array(system_Cu.positions, copy=True)
     refined_event = EventRefinementOutput(
@@ -179,22 +211,19 @@ def test_step_log_reads_executed_row_before_prune(
         min2_positions=positions.copy(), min2_etot=-1.0
     )
 
-    monkeypatch.setattr(sim, "minimize_system", lambda: None)
-    monkeypatch.setattr(sim, "execute_event_searches", lambda atoms: _FakeEventSearch())
-    monkeypatch.setattr(sim, "add_reference_events", lambda results: [])
-    monkeypatch.setattr(
-        sim,
-        "execute_refinements",
-        lambda subset, existing_pairs=None: _FakeRefinement([refined_event]),
+    sim = _one_step_kmc(
+        config_Cu,
+        system_Cu,
+        reference_table_Cu_fake,
+        visited_environments_Cu,
+        _FakeRefinement([refined_event]),
+        monkeypatch,
     )
     monkeypatch.setattr(
         sim,
         "reconstruction",
         lambda table: (_FakeOkResult(reconstruction_output), 1.0, 1.0, 0, [], []),
     )
-    monkeypatch.setattr(sim, "_save", lambda: None)
-    monkeypatch.setattr(sim, "_append_snapshot_to_trajectory", lambda: None)
-    monkeypatch.setattr(sim, "_save_restart_file", lambda *args: None)
     monkeypatch.setattr(sim, "_close", lambda: None)
     monkeypatch.setattr(
         kmc_module,
@@ -216,3 +245,50 @@ def test_step_log_reads_executed_row_before_prune(
     # The prune still ran after the log: with no recycler attached the
     # persistent active table is cleared for the next step.
     assert len(sim.active_table.table) == 0
+
+
+def test_step_info_written_when_no_event_can_be_executed(
+    config_Cu: Any,
+    system_Cu: Any,
+    reference_table_Cu_fake: Any,
+    visited_environments_Cu: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Any,
+) -> None:
+    """The last step's pykmc.info block, with its failures, is written before exit."""
+    failure = Err(
+        ErrorInfo(
+            type=ErrorType.EVENT_NOT_FOUND,
+            message="no event found",
+            details=(-10, "step limit"),
+            variables={"n_ref_event": 3, "central_atom": 4, "sym": 0},
+        )
+    )
+    sim = _one_step_kmc(
+        config_Cu,
+        system_Cu,
+        reference_table_Cu_fake,
+        visited_environments_Cu,
+        _FakeRefinement([], results=[failure]),
+        monkeypatch,
+    )
+    monkeypatch.setattr(sim, "_close", sys.exit)
+
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit):
+        sim.run()
+
+    (block,) = sim.loggers.info_blocks
+    info = yaml.safe_load(block)
+    assert info["step"] == 1
+    assert info["refinements_info"]["failures"] == [
+        {
+            "type": "EVENT_NOT_FOUND",
+            "ref_event": 3,
+            "central_atom": 4,
+            "sym": 0,
+            "partn_code": -10,
+            "partn_message": "step limit",
+        }
+    ]
+    assert sim.loggers.step_lines == []

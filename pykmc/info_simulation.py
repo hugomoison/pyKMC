@@ -12,6 +12,7 @@ from .result import (
     EventRefinementOutput,
     EventsInfo,
 )
+from ._core.result import ErrorCode
 from .psr import PSRError
 from typing import TYPE_CHECKING
 import numpy as np
@@ -135,6 +136,8 @@ def info_is_valid_reference_events(
 
 def info_refinements(
     results_refinements: list[Result[EventRefinementOutput, ErrorType]],
+    n_partn_jobs: int,
+    e_thr: float,
 ) -> RefinementsInfo:
     """Construct the dataclass containing information on the refinements procedure.
 
@@ -142,6 +145,10 @@ def info_refinements(
     ----------
     results_refinements : list[Result[EventRefinementOutput, ErrorType]]
         list of results from the refinement procedure.
+    n_partn_jobs : int
+        number of refinements sent to pARTn.
+    e_thr : float
+        barrier threshold (eV) above which events were not refined.
 
     Returns
     -------
@@ -151,6 +158,8 @@ def info_refinements(
     """
     n_attempts = len(results_refinements)
     n_successes = 0
+    n_generic = 0
+    failures = []
     n_fails = {
         "no_match_found": {"n": 0, "ref_event": []},
         "matching_score_>_matching_threshold": {
@@ -165,6 +174,8 @@ def info_refinements(
     for res in results_refinements:
         if res.is_ok():
             n_successes += 1
+            if res.ok_value().refined == "F":
+                n_generic += 1
         else:
             match res.err_value().type:
                 case PSRError.NO_MATCH_FOUND:
@@ -183,11 +194,46 @@ def info_refinements(
                 case ErrorType.REFINEMENT_INVALID_ENERGY_BARRIER:
                     n_fails["invalid_dE"]["n"] += 1
                 case ErrorType.REFINEMENT_INVALID_MINIMA:
-                    n_fails["invalid_min"]["n"] += 1
+                    n_fails["invalid_minima"]["n"] += 1
                 case ErrorType.EVENT_NOT_FOUND:
                     n_fails["event_not_found"]["n"] += 1
+            failures.append(info_refinement_failure(res.err_value()))
 
-    return RefinementsInfo(n_attempts, n_successes, n_fails)
+    return RefinementsInfo(
+        n_attempts, n_successes, n_fails, n_partn_jobs, n_generic, e_thr, failures
+    )
+
+
+def info_refinement_failure(err: ErrorInfo) -> dict:
+    """Describe one failed refinement attempt for pykmc.info.
+
+    Parameters
+    ----------
+    err : ErrorInfo
+        the error of the failed attempt.
+
+    Returns
+    -------
+    dict
+        the error type and the attempt's details. Missing details are None
+        and are not written.
+
+    """
+    variables = err.variables or {}
+    failure = {
+        # migrated modules are named by .key (docs/dev_results.md)
+        "type": err.type.key if isinstance(err.type, ErrorCode) else err.type.name,
+        "ref_event": variables.get("n_ref_event"),
+        "central_atom": variables.get("central_atom"),
+        "sym": variables.get("sym"),
+        "dE_reference": variables.get("dE_reference"),
+        "dE_refined": variables.get("dE_refined"),
+        "matching_score": variables.get("matching_score"),
+    }
+    if err.type == ErrorType.EVENT_NOT_FOUND and isinstance(err.details, tuple):
+        # last pARTn attempt; code 0: converged, but delr_sad >= r_delr_sad_thr
+        failure["partn_code"], failure["partn_message"] = err.details
+    return failure
 
 
 def info_active_events(system_types, reference_table, active_table) -> EventsInfo:
