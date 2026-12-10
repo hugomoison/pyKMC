@@ -1,5 +1,6 @@
 """Unit tests for full-colour typing in the reference event table."""
 
+from dataclasses import replace
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -8,6 +9,7 @@ import pytest
 
 from pykmc import NeighborsList, constants
 from pykmc.event_table import ActiveEventTable, ReferenceEventTable
+from pykmc.eventsearch import EventSearch
 from pykmc.rate_constant import RateConstantError, RateConstantOutput, RateRequest
 from pykmc.result import (
     Err,
@@ -34,6 +36,7 @@ def _build_trivial_series(config, system):
         saddle_positions=pos,
         min2_positions=pos,
         index_move=0,
+        index_move_backward=0,
         dE_forward=0.5,
         dE_backward=0.5,
         cell=system.cell,
@@ -180,6 +183,7 @@ class TestGreyDedupSpeciesGating:
             saddle_positions=pos,
             min2_positions=pos,
             index_move=0,
+            index_move_backward=0,
             dE_forward=0.5,
             dE_backward=0.5,
             cell=cell,
@@ -192,6 +196,7 @@ class TestGreyDedupSpeciesGating:
             saddle_positions=pos,
             min2_positions=pos,
             index_move=0,
+            index_move_backward=0,
             dE_forward=0.5,
             dE_backward=0.5,
             cell=cell,
@@ -242,6 +247,7 @@ class TestGreyDedupSpeciesGating:
             saddle_positions=pos,
             min2_positions=pos,
             index_move=0,
+            index_move_backward=0,
             dE_forward=0.5,
             dE_backward=0.5,
             cell=cell,
@@ -254,6 +260,7 @@ class TestGreyDedupSpeciesGating:
             saddle_positions=pos,
             min2_positions=pos,
             index_move=0,
+            index_move_backward=0,
             dE_forward=0.5,
             dE_backward=0.5,
             cell=cell,
@@ -266,6 +273,141 @@ class TestGreyDedupSpeciesGating:
 
         # Sanity control: the byte-identical event IS recognised as a duplicate.
         assert table.is_new_event(fwd) is False
+
+
+class TestBackwardEventKey:
+    """Each row of a search is keyed on the top mover from its own initial minimum.
+
+    A search from state A stores the forward row A -> B and the backward row
+    B -> A. A later search from B keys the transition on the atom that moves most
+    from B to the saddle; the stored backward row must have that key too, or the
+    transition is stored again under another event_id and counted twice.
+    """
+
+    @staticmethod
+    def _concerted(system: object) -> tuple:
+        """Two atoms move together: x moves most from A, y moves most from B."""
+        start = system.positions.copy()
+        x = int(np.argmin(np.linalg.norm(start - [7.04, 7.04, 7.04], axis=1)))
+        y = int(np.argmin(np.linalg.norm(start - [8.80, 7.04, 8.80], axis=1)))
+        d = np.array([1.0, 0.0, 1.0]) / np.sqrt(2)
+        saddle = start.copy()
+        saddle[x] += 0.6 * d
+        saddle[y] += 0.25 * d
+        end = saddle.copy()
+        end[x] += 0.2 * d
+        end[y] += 0.9 * d
+        return start, saddle, end, x, y, list(system.types), (0.5, 0.4)
+
+    @staticmethod
+    def _shift(system: object) -> tuple:
+        """Atoms x and y move one site each into a vacancy: same event_id at both ends."""
+        vacancy = int(
+            np.argmin(np.linalg.norm(system.positions - [7.04, 7.04, 7.04], axis=1))
+        )
+        site = system.positions[vacancy]
+        start = np.delete(system.positions, vacancy, axis=0)
+        types = list(np.delete(system.types, vacancy))
+        x = int(np.argmin(np.linalg.norm(start - [5.28, 5.28, 7.04], axis=1)))
+        y = int(np.argmin(np.linalg.norm(start - [3.52, 3.52, 7.04], axis=1)))
+        step = site - start[x]
+        saddle = start.copy()
+        saddle[x] += 0.7 * step
+        saddle[y] += 0.3 * step
+        end = start.copy()
+        end[x] += step
+        end[y] += step
+        return start, saddle, end, x, y, types
+
+    @staticmethod
+    def _search(
+        system: object,
+        min1: np.ndarray,
+        saddle: np.ndarray,
+        min2: np.ndarray,
+        key: int,
+        key_backward: int,
+        barriers: tuple[float, float],
+        types: list[str],
+    ) -> EventSearchOutput:
+        """Return a search output, centred on its key as the event search does.
+
+        ``key`` moves most from ``min1`` to the saddle and ``key_backward`` from
+        ``min2`` to the saddle, as the engine returns them.
+        """
+        output = EventSearchOutput(
+            central_atom_index=key,
+            min1_positions=min1.copy(),
+            saddle_positions=saddle.copy(),
+            min2_positions=min2.copy(),
+            dE_forward=barriers[0],
+            dE_backward=barriers[1],
+            move1_atom_index=key,
+            move2_atom_index=key_backward,
+            types=types,
+        )
+        return EventSearch(None, system, None, None)._center_event_positions(output)
+
+    def test_transition_found_from_both_ends_is_stored_once(
+        self, system_binary_fcc: object, config_system_single_type: object
+    ) -> None:
+        """A concerted transition found from both of its ends is stored once.
+
+        Gap: the vacancy examples are single-atom hops, keyed on the same atom from
+        both ends, so the second copy shows only for a concerted event.
+        """
+        config = config_system_single_type
+        config.atomicenvironment.atom_coloring_mode = "full"
+        start, saddle, end, x, y, types, (dEf, dEb) = self._concerted(system_binary_fcc)
+        table = ReferenceEventTable(config, make_rate_constant(config))
+
+        from_start = self._search(
+            system_binary_fcc, start, saddle, end, x, y, (dEf, dEb), types
+        )
+        from_end = self._search(
+            system_binary_fcc, end, saddle, start, y, x, (dEb, dEf), types
+        )
+        first = table.add_events([from_start])[0]
+        second = table.add_events([from_end])[0]
+
+        assert first.is_ok()
+        assert not second.is_ok()
+        assert second.err_value().type == ErrorType.EVENT_NOT_NEW
+        assert len(table.table) == 2
+
+    def test_same_topology_at_both_ends_keeps_the_backward_barrier(
+        self, system_binary_fcc: object, config_system_single_type: object
+    ) -> None:
+        """An event with one event_id at both ends keeps a backward barrier that differs.
+
+        Its barriers, 0.5 and 0.2 eV, are further apart than the 0.25 eV self-reverse
+        tolerance, so the backward row is stored too, and each row is the backward
+        event of the other.
+
+        Gap: no example run checks backward barriers; in the Cu vacancy example
+        events near 4.2 eV lost theirs unnoticed.
+        """
+        config = config_system_single_type
+        config.atomicenvironment.atom_coloring_mode = "full"
+        start, saddle, end, x, y, types = self._shift(system_binary_fcc)
+        table = ReferenceEventTable(config, make_rate_constant(config))
+        out = self._search(
+            system_binary_fcc, start, saddle, end, x, y, (0.5, 0.2), types
+        )
+
+        # The next search has a new forward barrier but matches the stored reverse.
+        also_forward = replace(out, dE_forward=1.0, dE_backward=0.22)
+        first, second = table.add_events([out, also_forward])
+        assert first.is_ok() and second.is_ok()
+        rows = table.table
+        assert len(rows) == 3
+        assert rows["event_id"].nunique() == 1
+        backward = dict(zip(rows["idx_ref"], rows["idx_backward"], strict=True))
+        barrier = dict(zip(rows["idx_ref"], rows["energy_barrier"], strict=True))
+        forward = rows.at[0, "idx_ref"]
+        assert barrier[backward[forward]] == pytest.approx(0.2, abs=0.005)
+        assert backward[backward[forward]] == forward
+        assert backward[rows.at[2, "idx_ref"]] == backward[forward]
 
 
 class _SpyRateConstant:
@@ -306,7 +448,7 @@ class TestAddEventsRateConstant:
 
     @staticmethod
     def _event(dE_forward: float, dE_backward: float) -> EventSearchOutput:
-        positions = np.zeros((2, 3))
+        positions = np.zeros((3, 3))
         return EventSearchOutput(
             central_atom_index=0,
             min1_positions=positions,
@@ -314,7 +456,8 @@ class TestAddEventsRateConstant:
             min2_positions=positions + 2.0,
             dE_forward=dE_forward,
             dE_backward=dE_backward,
-            move_atom_index=1,
+            move1_atom_index=1,
+            move2_atom_index=2,
         )
 
     @staticmethod
@@ -348,7 +491,10 @@ class TestAddEventsRateConstant:
     def test_one_call_with_a_request_per_added_row(
         self, config_system_single_type: object, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """One ``compute`` call; forward from min1, backward from min2, same saddle."""
+        """One ``compute`` call; forward from min1, backward from min2, same saddle.
+
+        Each request is centred on the key atom of its own direction.
+        """
         spy = _SpyRateConstant()
         table, (a, _, c) = self._add(config_system_single_type, monkeypatch, spy)
 
@@ -360,7 +506,7 @@ class TestAddEventsRateConstant:
         assert requests[2].initial_positions is c.min1_positions
         assert requests[0].saddle_positions is requests[1].saddle_positions
         assert requests[2].saddle_positions is c.saddle_positions
-        assert all(r.central_atom == 1 for r in requests)
+        assert [r.central_atom for r in requests] == [1, 2, 1]
 
         assert list(table.table["k"]) == pytest.approx([1.0, 2.0, 5.0])
         assert list(table.table["k_pref"]) == pytest.approx([10.0, 10.0, 10.0])

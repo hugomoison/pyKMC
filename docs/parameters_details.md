@@ -139,6 +139,10 @@
   <details><summary>Description</summary>
   Prevent highly asymmetric event to be added to the reference table.The con
   </details>
+- **`self_reverse_energy_thr`** : `float`, default = `0.25`
+  <details><summary>Description</summary>
+  An event with the same atomic environment ID at both ends is stored as its own backward event (one row) only if its forward and backward barriers differ by less than this value (in eV). Otherwise its backward event is stored as a second row.
+  </details>
 - **`refined_minimum_delr_thr`** : `float`, default = `0.1`
   <details><summary>Description</summary>
   Refinement is accepted only if the central atom moves less than this distance between the current position and the refined minimum.

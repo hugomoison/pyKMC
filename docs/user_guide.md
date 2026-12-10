@@ -185,6 +185,8 @@ The event is added to the reference table only if it satisfies all the following
 - $dE_{backward}$ > `emin_event` 
 - it is not highly asymmetric: the event is rejected if both $dE_{forward}$ > `energy_asymmetry` x `backward_emin_event` and $dE_{backward}$ < `backward_emin_event`. 
 
+An event whose initial and final atomic environments have the same ID is stored as its own backward event when its two barriers differ by less than `self_reverse_energy_thr` (default 0.25 eV). Otherwise its backward event is stored as a second reference event.
+
 Once a reference event is reused, it is refined to adapt to the current atomic configuration. The refinement is considered successful if:
 - The central atom moves less than `refined_minimum_delr_thr` between the current position and the refined minimum.
 - The difference in energy barriers between the generic and refined events is less than `refined_energy_thr`.

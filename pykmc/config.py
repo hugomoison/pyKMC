@@ -214,6 +214,10 @@ class EventSearchConfig(BaseModel):
         description="Prevent highly asymmetric event to be added to the reference table."
         "The con",
     )
+    self_reverse_energy_thr: float = Field(
+        default=0.25,
+        description="An event with the same atomic environment ID at both ends is stored as its own backward event (one row) only if its forward and backward barriers differ by less than this value (in eV). Otherwise its backward event is stored as a second row.",
+    )
     refined_minimum_delr_thr: float = Field(
         default=0.1,
         description="Refinement is accepted only if the central atom moves less than this distance between the current position and the refined minimum.",
@@ -1060,7 +1064,8 @@ class Config(BaseModel):
         default=None,
         description="Atoms on which no event search can be centered. "
         "Applies both at search time (central atom selection) and at result time "
-        "(events where the most-displaced atom is inactive are discarded).",
+        "(events whose forward or backward key atom, the atom that moves the most "
+        "from the initial or the final state to the saddle, is inactive are discarded).",
     )
 
     frozen_atoms: Optional[RegionConfig] = Field(
