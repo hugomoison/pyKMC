@@ -3740,6 +3740,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#pykmc.unwrap_relative_to" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unwrap_relative_to
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7263,13 +7274,26 @@ a refined row recycled from a previous step)</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="pykmc.EventSearchOutput.move_atom_index">move_atom_index</span></code></td>
+            <td><code><span title="pykmc.EventSearchOutput.move1_atom_index">move1_atom_index</span></code></td>
             <td>
                   <code><span title="int">int</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Index of the atom that moved the most during the transition.</p>
+                <p>Index of the atom that moves the most from the initial state to the
+saddle point, the key of the forward event.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="pykmc.EventSearchOutput.move2_atom_index">move2_atom_index</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Index of the atom that moves the most from the final state to the
+saddle point, the key of the backward event.</p>
               </div>
             </td>
           </tr>
@@ -13228,7 +13252,7 @@ DataFrame if nothing is recyclable.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Add on event series to the table.</p>
+        <p>Add the validated event rows to the reference table.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -13247,11 +13271,11 @@ DataFrame if nothing is recyclable.</p>
                 <code>dfevent</code>
             </td>
             <td>
-                  <code><span title="pandas.Series">Series</span></code>
+                  <code><span title="pandas.DataFrame">DataFrame</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The event series.</p>
+                <p>The forward row and, if new and distinct, its backward row.</p>
               </div>
             </td>
             <td>
@@ -13599,12 +13623,13 @@ DataFrame if nothing is recyclable.</p>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">min1_positions</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">saddle_positions</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">min2_positions</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">move_atom_idx</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">dE_forward</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">dE_backward</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">cell</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">types</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">move1_atom_idx</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">move2_atom_idx</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">dE_forward</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">dE_backward</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">cell</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">types</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13673,14 +13698,32 @@ DataFrame if nothing is recyclable.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>move_atom_idx</code>
+                <code>move1_atom_idx</code>
             </td>
             <td>
                   <code><span title="int">int</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>index of the atom that move the most during the event.</p>
+                <p>index of the atom that moves the most from the first minimum to the
+saddle, the key of the forward event.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>move2_atom_idx</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>index of the atom that moves the most from the second minimum to the
+saddle, the key of the backward event.</p>
               </div>
             </td>
             <td>
@@ -13825,7 +13868,12 @@ DataFrame if nothing is recyclable.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Remove events with ind == idx_ref as well as its backward event</p>
+        <p>Remove the events with <code>idx_ref</code> in <code>idx_refs</code> and their backward events.</p>
+<p>Several forward rows can share one backward row: a new forward row whose
+backward event is already known is linked to the stored row (see
+:meth:<code>is_valid_new_event</code>). A backward row is therefore removed with its
+forward row only if no remaining row still uses it, and the links of the
+remaining rows are repaired.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -13874,9 +13922,8 @@ DataFrame if nothing is recyclable.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The <code>idx_ref</code> values actually deleted: the requested ones together
-with their backward siblings. The caller uses it to evict active rows
-orphaned by the purge (see :meth:<code>ActiveEventTable.drop_orphans</code>).</p>
+                <p>The <code>idx_ref</code> values actually deleted. The caller uses it to evict
+active rows orphaned by the purge (see :meth:<code>ActiveEventTable.drop_orphans</code>).</p>
               </div>
             </td>
           </tr>
@@ -16903,6 +16950,134 @@ geometric center of <code>initial_positions</code>.</p>
               <div class="doc-md-description">
                 <p>Arrays of corresponding atom index permutations for each symmetry. Shape: (M, N),
 where M is the number of unique symmetries and N the number of atoms.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="pykmc.unwrap_relative_to" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">unwrap_relative_to</span>
+
+
+</h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">unwrap_relative_to</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">positions</span><span class="p">,</span> <span class="n">reference_position</span><span class="p">,</span> <span class="n">cell</span><span class="p">,</span> <span class="n">pbc</span><span class="o">=</span><span class="kc">True</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Unwrap positions into the periodic image closest to a reference position.</p>
+<p>A single-snapshot, reference-relative unwrap (not the trajectory unwrap
+that reconstructs continuous paths across many frames). Thin wrapper
+around <code>ase.geometry.find_mic</code>, so it works for orthorhombic and
+triclinic cells alike.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>positions</code>
+            </td>
+            <td>
+                  <code><span title="numpy.ndarray">ndarray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shape (N, 3) positions to unwrap.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>reference_position</code>
+            </td>
+            <td>
+                  <code><span title="numpy.ndarray">ndarray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shape (3,) position each unwrapped position is placed closest to.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>cell</code>
+            </td>
+            <td>
+                  <code><span title="numpy.ndarray">ndarray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>3x3 simulation cell (row-wise lattice vectors).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pbc</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Periodic boundary conditions, forwarded to <code>find_mic</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="numpy.ndarray">ndarray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shape (N, 3) unwrapped positions.</p>
               </div>
             </td>
           </tr>

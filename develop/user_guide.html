@@ -1969,6 +1969,7 @@ If this ID corresponds to a "crystal" atom in the current system, that event wil
 <li><span class="arithmatex"><span class="MathJax_Preview">dE_{backward}</span><script type="math/tex">dE_{backward}</script></span> &gt; <code>emin_event</code> </li>
 <li>it is not highly asymmetric: the event is rejected if both <span class="arithmatex"><span class="MathJax_Preview">dE_{forward}</span><script type="math/tex">dE_{forward}</script></span> &gt; <code>energy_asymmetry</code> x <code>backward_emin_event</code> and <span class="arithmatex"><span class="MathJax_Preview">dE_{backward}</span><script type="math/tex">dE_{backward}</script></span> &lt; <code>backward_emin_event</code>. </li>
 </ul>
+<p>An event whose initial and final atomic environments have the same ID is stored as its own backward event when its two barriers differ by less than <code>self_reverse_energy_thr</code> (default 0.25 eV). Otherwise its backward event is stored as a second reference event.</p>
 <p>Once a reference event is reused, it is refined to adapt to the current atomic configuration. The refinement is considered successful if:
 - The central atom moves less than <code>refined_minimum_delr_thr</code> between the current position and the refined minimum.
 - The difference in energy barriers between the generic and refined events is less than <code>refined_energy_thr</code>.
