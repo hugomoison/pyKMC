@@ -12,6 +12,7 @@ from .result import (
     EventRefinementOutput,
     EventsInfo,
 )
+from .psr import PSRError
 from typing import TYPE_CHECKING
 import numpy as np
 
@@ -166,12 +167,12 @@ def info_refinements(
             n_successes += 1
         else:
             match res.err_value().type:
-                case ErrorType.PSR_NO_MATCH_FOUND:
+                case PSRError.NO_MATCH_FOUND:
                     n_fails["no_match_found"]["n"] += 1
                     n_fails["no_match_found"]["ref_event"].append(
                         res.err_value().variables["n_ref_event"]
                     )
-                case ErrorType.PSR_MATCHING_SCORE_ABOVE_ACCEPTANCE_THRESHOLD:
+                case PSRError.MATCHING_SCORE_ABOVE_ACCEPTANCE_THRESHOLD:
                     n_fails["matching_score_>_matching_threshold"]["n"] += 1
                     n_fails["matching_score_>_matching_threshold"]["ref_event"].append(
                         res.err_value().variables["n_ref_event"]
@@ -208,11 +209,17 @@ def info_active_events(system_types, reference_table, active_table) -> EventsInf
     mapping_energy = dict(zip(idx_ref, reference_table.table["energy_barrier"].values))
 
     # get info applying mapping
-    initial_topologies = np.array([mapping_event_id[ref] for ref in reference_events])
-    dra_i = np.array([mapping_dra[ref] for ref in reference_events])
-    backward_events = np.array([mapping_backward[ref] for ref in reference_events])
-    dE_backward = np.array([mapping_energy[ref] for ref in backward_events])
-    dra_f = np.array([mapping_dra[ref] for ref in backward_events])
+    # Defensive: KMC.run evicts active rows whose reference event was purged, so
+    # every key should be present. A missing one only blanks its own log line.
+    initial_topologies = np.array(
+        [mapping_event_id.get(ref) for ref in reference_events]
+    )
+    dra_i = np.array([mapping_dra.get(ref, np.nan) for ref in reference_events])
+    backward_events = np.array(
+        [mapping_backward.get(ref, -1) for ref in reference_events]
+    )
+    dE_backward = np.array([mapping_energy.get(ref, np.nan) for ref in backward_events])
+    dra_f = np.array([mapping_dra.get(ref, np.nan) for ref in backward_events])
 
     dE_asym = np.abs(dE_forward - dE_backward)
 

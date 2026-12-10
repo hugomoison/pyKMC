@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import numpy as np
-from .environments import cna, coordination, graph, identify_diamond, region
+from .environments import cna, coordination, graph, identify_diamond
 from .config import RegionConfig
+from .region import Region
 
 
 class AtomicEnvironment:
@@ -108,8 +109,32 @@ class AtomicEnvironment:
         positions: np.ndarray | None,
         atom_types: list[str] | None,
     ) -> list[str]:
-        """See :py:func:`.environments.region` for details."""
-        return region(r, positions, atom_types)
+        """Classify each atom as ``'in'`` or ``'out'`` of the region.
+
+        See :py:class:`pykmc.region.Region` for the selection rules.
+        ``side='outside'`` inverts sphere, shell and box shapes. For a plane,
+        ``side`` ('above'/'below') is read by the shape itself.
+        """
+        region = Region.create(
+            r.region_type,
+            config=r,
+            types=r.types,
+            indices=r.indices,
+            invert=r.side == "outside",
+        )
+        inside = set(region.compute(positions, atom_types).select("inside"))
+        return ["in" if i in inside else "out" for i in range(len(positions))]
+
+    def _expand_non_crystal_idx(
+        self, non_crystal_idx: list[int], neighbors_list: list[list[int]]
+    ) -> list[int]:
+        """Extend `non_crystal_idx` to its `self.neighbors_add`-th neighbour shell."""
+        for _i in range(self.neighbors_add):  # Do it recursively
+            tmp = []
+            for idx in non_crystal_idx:
+                tmp += neighbors_list[idx]
+            non_crystal_idx = list(set(non_crystal_idx + tmp))
+        return non_crystal_idx
 
     def compute_cna(self) -> list[str]:
         """See :py:func:`.environments.cna` for details on CNA computation."""
@@ -151,12 +176,9 @@ class AtomicEnvironment:
 
         # If radd_cna != None add neighbors of non crystal from cna
         if self.neighbors_add > 0:
-            tmp = []
-            for _i in range(self.neighbors_add):  # Do it recursively
-                for idx in non_crystal_idx:
-                    tmp += neighbors_list[idx]
-            non_crystal_idx += tmp
-            non_crystal_idx = list(set(non_crystal_idx))
+            non_crystal_idx = self._expand_non_crystal_idx(
+                non_crystal_idx, neighbors_list
+            )
         # Compute graph topo for all non cristalline atoms
         list_graphs_hash = graph(
             neighbors_list,
@@ -206,12 +228,9 @@ class AtomicEnvironment:
 
         # Optionally extend to the N-th neighbour shell of each non-crystal atom
         if self.neighbors_add > 0:
-            tmp = []
-            for _i in range(self.neighbors_add):  # Do it recursively
-                for idx in non_crystal_idx:
-                    tmp += neighbors_list[idx]
-            non_crystal_idx += tmp
-            non_crystal_idx = list(set(non_crystal_idx))
+            non_crystal_idx = self._expand_non_crystal_idx(
+                non_crystal_idx, neighbors_list
+            )
 
         # Compute graph topology only for the non-crystalline atoms
         list_graphs_hash = graph(
@@ -234,12 +253,9 @@ class AtomicEnvironment:
 
         # If radd_cna != None add neighbors of non crystal from cna
         if self.neighbors_add > 0:
-            tmp = []
-            for _i in range(self.neighbors_add):  # Do it recursively
-                for idx in non_crystal_idx:
-                    tmp += neighbors_list[idx]
-            non_crystal_idx += tmp
-            non_crystal_idx = list(set(non_crystal_idx))
+            non_crystal_idx = self._expand_non_crystal_idx(
+                non_crystal_idx, neighbors_list
+            )
         # Compute graph topo for all non cristalline atoms
         list_graphs_hash = graph(
             neighbors_list,

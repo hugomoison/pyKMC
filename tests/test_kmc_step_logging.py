@@ -22,6 +22,8 @@ import pykmc.kmc as kmc_module
 from pykmc.kmc import KMC
 from pykmc.result import EventRefinementOutput
 
+from .conftest import make_rate_constant
+
 
 class _FakeManager:
     """Engine-pool stand-in exposing the calls ``KMC.run`` makes."""
@@ -37,6 +39,9 @@ class _FakeManager:
 
     def set_all_positions(self, positions: Optional[np.ndarray] = None) -> None:
         """Pretend to broadcast positions to the engines."""
+
+    def broadcast(self, *args: Any, **kwargs: Any) -> None:
+        """Pretend to broadcast a call to the engines."""
 
     def close_all(self) -> None:
         """Pretend to shut the pool down."""
@@ -75,13 +80,15 @@ class _RecordingLoggers:
         step: int,
         delta_t: float,
         total_time: float,
-        num_reference_event: Any,
+        total_energy: Any,
         energy_barrier: Any,
+        num_reference_event: Any,
         k_event: Any,
         k_tot: Any,
-        total_energy: Any,
-        cpu_time: float,
-        wall_time: float,
+        disp_max: float,
+        disp_tot: float,
+        n_moved: int,
+        step_wall_time: float,
     ) -> None:
         """Record the step line exactly as ``KMC.run`` evaluated it."""
         self.step_lines.append(
@@ -149,8 +156,13 @@ def test_step_log_reads_executed_row_before_prune(
     sim.system = system_Cu
     sim.manager = _FakeManager()
     sim.loggers = _RecordingLoggers()
+    sim.rate_constant = make_rate_constant(config)
     sim.reference_table = reference_table_Cu_fake
     sim.visited_environments = visited_environments_Cu
+    # The fake table predates the idx_ref and k_pref columns add_events reads.
+    reference = reference_table_Cu_fake.table
+    reference["idx_ref"] = reference.index
+    reference["k_pref"] = config.rateconstant.k0
 
     ref_idx = int(reference_table_Cu_fake.table.index[0])
     positions = np.array(system_Cu.positions, copy=True)
@@ -187,7 +199,9 @@ def test_step_log_reads_executed_row_before_prune(
     monkeypatch.setattr(
         kmc_module,
         "info_active_events",
-        lambda *args, **kwargs: SimpleNamespace(output_msg=lambda: ""),
+        lambda *args, **kwargs: SimpleNamespace(
+            output_msg=lambda selected: (selected, "")
+        ),
     )
 
     monkeypatch.chdir(tmp_path)

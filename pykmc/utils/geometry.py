@@ -7,6 +7,8 @@ __all__ = [
     "compute_delr",
     "per_atom_displacement",
     "minimum_image_distance",
+    "minimum_image_vector",
+    "unwrap_relative_to",
 ]
 import ase.geometry
 import numpy as np
@@ -143,6 +145,40 @@ def per_atom_displacement(
     return np.linalg.norm(disp, axis=1)
 
 
+def unwrap_relative_to(
+    positions: np.ndarray,
+    reference_position: np.ndarray,
+    cell: np.ndarray,
+    pbc: bool = True,
+) -> np.ndarray:
+    """Unwrap positions into the periodic image closest to a reference position.
+
+    A single-snapshot, reference-relative unwrap (not the trajectory unwrap
+    that reconstructs continuous paths across many frames). Thin wrapper
+    around `ase.geometry.find_mic`, so it works for orthorhombic and
+    triclinic cells alike.
+
+    Parameters
+    ----------
+    positions : np.ndarray
+        Shape (N, 3) positions to unwrap.
+    reference_position : np.ndarray
+        Shape (3,) position each unwrapped position is placed closest to.
+    cell : np.ndarray
+        3x3 simulation cell (row-wise lattice vectors).
+    pbc : bool
+        Periodic boundary conditions, forwarded to `find_mic`.
+
+    Returns
+    -------
+    np.ndarray
+        Shape (N, 3) unwrapped positions.
+
+    """
+    vectors, _ = ase.geometry.find_mic(positions - reference_position, cell, pbc=pbc)
+    return reference_position + vectors
+
+
 def minimum_image_distance(
     position_a: np.ndarray,
     position_b: np.ndarray,
@@ -173,3 +209,35 @@ def minimum_image_distance(
     for i in range(3):
         dvec[i] -= cell_lengths[i] * np.round(dvec[i] / cell_lengths[i])
     return float(np.linalg.norm(dvec))
+
+
+def minimum_image_vector(
+    position_a: np.ndarray,
+    position_b: np.ndarray,
+    cell: np.ndarray,
+) -> np.ndarray:
+    """PBC minimum-image displacement vector position_b - position_a (orthorhombic).
+
+    Vector counterpart of `minimum_image_distance`: applies the same per-axis
+    minimum-image wrap to the separation vector and returns it unreduced.
+
+    Parameters
+    ----------
+    position_a : np.ndarray
+        Shape (3,) first position.
+    position_b : np.ndarray
+        Shape (3,) second position.
+    cell : np.ndarray
+        3x3 simulation cell (orthorhombic; row-wise lattice vectors).
+
+    Returns
+    -------
+    np.ndarray
+        Shape (3,) minimum-image displacement vector in Angstroms.
+
+    """
+    dvec = np.asarray(position_b, dtype=float) - np.asarray(position_a, dtype=float)
+    cell_lengths = np.linalg.norm(cell, axis=1)
+    for i in range(3):
+        dvec[i] -= cell_lengths[i] * np.round(dvec[i] / cell_lengths[i])
+    return dvec

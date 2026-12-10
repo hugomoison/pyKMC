@@ -1,7 +1,7 @@
 """Module implementing the Refinement class that deals with the event refinement procedure."""
 
 from .result import Result, EventRefinementOutput, ErrorInfo, ErrorType, Err, Ok
-from .point_set_registration import PointSetRegistration, check_match
+from .psr import PointSetRegistration
 from .utils import geometry
 from .config import Config
 from .system import System
@@ -123,10 +123,13 @@ class Refinement:
                 res.ok_value().saddle_positions = res.ok_value().saddle_positions[
                     ctx["neighbors"]
                 ]
+                # Keep the order the stored positions follow: the neighbors list is
+                # rebuilt every step, so a recycled event cannot re-derive it.
+                res.ok_value().neighbors = np.asarray(ctx["neighbors"], dtype=int)
                 # Now check if energy barrier consistent with generic one
                 # TODO partn should not return different things depending on AV or not. We get the total energy at the saddle point or dE, but not both.
                 # TODO and to be consistent, you should modify res.ok_value().E_saddle.
-                if self.config.control.active_volume == True:
+                if self.config.eventsearch.active_volume:
                     res.ok_value().dE_forward = res.ok_value().E_saddle
                 else:
                     res.ok_value().dE_forward = res.ok_value().E_saddle - total_energy
@@ -172,12 +175,43 @@ class Refinement:
         """
 
         ##=>PSR between generic event and at_idx environments
-        result_psr = PointSetRegistration(
-            self.config, self.system, dfevent, self.neighbors_list, at_idx
-        ).match()
+
+        # Build the point clouds PointSetRegistration needs: local neighborhood of
+        # at_idx in self.system (coords1/typ1) against the reference event's
+        # initial positions (coords2/typ2)
+        neighbor_list = self.neighbors_list.get_neighbors("rcut", at_idx)
+        coords1 = self.system.positions[neighbor_list]
+        coords2 = dfevent.at["initial_positions"]
+
+        if self.config.atomicenvironment.atom_coloring_mode == "full":
+            typ1 = list(np.array(self.system.types)[neighbor_list])
+            typ2 = list(dfevent.at["types"])
+        else:
+            # Grey alloy: all atoms treated identically -> species-blind IRA
+            # matching (a single shared dummy label, sized per structure).
+            typ1 = ["X"] * len(coords1)
+            typ2 = ["X"] * len(coords2)
+
+        # unwrap around the central atom (minimum-image convention, valid for
+        # orthorhombic and triclinic cells alike)
+        coords1 = geometry.unwrap_relative_to(
+            coords1, self.system.positions[at_idx], self.system.cell
+        )
 
         ##=>Check results if match or match < matching_score
-        result_psr = check_match(result_psr, self.config.psr.matching_score_thr)
+        result_psr = PointSetRegistration.create(
+            self.config.psr.style, config=self.config.ira
+        ).match_and_check(
+            len(coords1),
+            typ1,
+            coords1,
+            len(coords2),
+            typ2,
+            coords2,
+            self.config.psr.matching_score_thr,
+            candidate1=int(np.where(np.asarray(neighbor_list) == at_idx)[0][0]),
+            candidate2=int(dfevent.at["move_atom_idx"]),
+        )
         if not result_psr.is_ok():
             f = concurrent.futures.Future()
             f.set_result(result_psr)
@@ -257,7 +291,7 @@ class Refinement:
                                 central_atom_index=at_idx,
                                 saddle_positions=self.system.positions.copy(),
                                 E_saddle=dfevent["energy_barrier"]
-                                if self.config.control.active_volume
+                                if self.config.eventsearch.active_volume
                                 else total_energy + dfevent["energy_barrier"],
                                 refined="F",
                             )
@@ -269,7 +303,7 @@ class Refinement:
                     # TODO : when AV, partn_refine needs the minimum positions to compute the initial energy with AV
                     # TODO : but this is the third parameter here, and without AV, the third parameter is the saddle positions.
                     # TODO : and with AV, you only need to send saddle positions in the rcut, while without we send all saddle positions, this is just too confusing
-                    if self.config.control.active_volume == True:
+                    if self.config.eventsearch.active_volume:
                         # add a job to manager queue
                         f = self.manager.partn_refine(
                             config=self.config,
@@ -281,6 +315,8 @@ class Refinement:
                             saddle_positions=self.system.positions.copy()[
                                 neighbors.copy()
                             ],
+                            rmov=self.config.eventsearch.rmov,
+                            rbuff=self.config.eventsearch.rbuff,
                         )  # send copy not reference !
                     else:
                         # add a job to manager queue

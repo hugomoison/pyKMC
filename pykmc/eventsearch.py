@@ -49,11 +49,7 @@ class EventSearch:
                 len(central_atom_research_list)
             ),
         )
-        if self.config.control.active_volume == True:
-            if self.config.activevolume.ract <= self.config.atomicenvironment.rcut:
-                raise ValueError(
-                    "Active Volume radius is smaller than cutoff radius. Please increase ract or decrease rcut"
-                )
+        if self.config.eventsearch.active_volume:
             futures = [
                 self.manager.partn_search(
                     config=self.config,
@@ -61,6 +57,8 @@ class EventSearch:
                     positions=self.system.positions.copy(),
                     cell=self.system.cell.copy(),
                     types=self.system.types.copy(),
+                    rmov=self.config.eventsearch.rmov,
+                    rbuff=self.config.eventsearch.rbuff,
                 )
                 for atom in central_atom_research_list
             ]
@@ -111,7 +109,7 @@ class EventSearch:
         cell = self.system.cell
         ax, ay, az = cell[0][0], cell[1][1], cell[2][2]
         # displacement
-        move_atom_idx = event_search_output.move_atom_index
+        move_atom_idx = event_search_output.move1_atom_index
         dx, dy, dz = (
             ax / 2 - event_search_output.min1_positions[move_atom_idx][0],
             ay / 2 - event_search_output.min1_positions[move_atom_idx][1],

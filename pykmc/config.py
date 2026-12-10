@@ -9,15 +9,24 @@ from typing import Optional
 from pydantic import BaseModel, Field, model_validator, ValidationError, field_validator
 import configparser
 from typing import Any, Literal
-from dataclasses import dataclass
 
 
-@dataclass
-class PhysicalConstants:
-    """Store physical constants."""
+def parse_list(v):
+    """Shared ``mode="before"`` step of the list-valued fields.
 
-    kb = 8.6173303e-05  # eV.K^-1
-    h = 4.135667e-3  # eV.ps
+    ``"[a, b, c]"`` becomes ``["a", "b", "c"]`` (items stripped, empty items
+    dropped) and ``"none"`` (any case) becomes ``None``. Pydantic then converts
+    the items to the field's item type, e.g. ``"4"`` to ``4`` in a
+    ``list[int]``. Any other value is returned unchanged, so each field decides
+    what a string without brackets means.
+    """
+    if v is None or (isinstance(v, str) and v.strip().lower() == "none"):
+        return None
+    if isinstance(v, str):
+        s = v.strip()
+        if s.startswith("[") and s.endswith("]"):
+            return [x.strip() for x in s[1:-1].split(",") if x.strip()]
+    return v
 
 
 class ControlConfig(BaseModel):
@@ -89,17 +98,17 @@ class ControlConfig(BaseModel):
         default=1, description="Controls the level of detail in the simulation output."
     )
 
+    disp_thr: Optional[float] = Field(
+        default=0.05,
+        description="Angstroms. Atoms displaced by more than this between two KMC steps are counted as moved in the output file.",
+    )
+
     refine_thr: Optional[float] = Field(
         default=0.9999,
         description="Event constributing to this percent of ktot are refined.",
     )
 
     basin: Optional[bool] = Field(default=False, description="Basin mode")
-
-    active_volume: Optional[bool] = Field(
-        default=False,
-        description="Incorporate AV's into simulations, recommended for large systems",
-    )
 
     recycle: Optional[bool] = Field(
         default=False,
@@ -205,6 +214,10 @@ class EventSearchConfig(BaseModel):
         description="Prevent highly asymmetric event to be added to the reference table."
         "The con",
     )
+    self_reverse_energy_thr: float = Field(
+        default=0.25,
+        description="An event with the same atomic environment ID at both ends is stored as its own backward event (one row) only if its forward and backward barriers differ by less than this value (in eV). Otherwise its backward event is stored as a second row.",
+    )
     refined_minimum_delr_thr: float = Field(
         default=0.1,
         description="Refinement is accepted only if the central atom moves less than this distance between the current position and the refined minimum.",
@@ -218,6 +231,40 @@ class EventSearchConfig(BaseModel):
         default=0.5,
         description="delr threshold between one minima and the intial configuration to consider the event valid.",
     )
+
+    active_volume: bool = Field(
+        default=False,
+        description="Run event searches and refinements in an active volume around the "
+        "central atom instead of the full system. When True, `rmov` and `rbuff` are required.",
+    )
+
+    rmov: Optional[float] = Field(
+        default=None,
+        gt=0.0,
+        description="Active volume: radius (in Angstrom) of the movable atoms around the central atom. "
+        "Required when `active_volume` is True, ignored otherwise.",
+    )
+
+    rbuff: Optional[float] = Field(
+        default=None,
+        gt=0.0,
+        description="Active volume: thickness (in Angstrom) of the fixed buffer around the movable atoms. "
+        "The active volume radius is `rmov + rbuff`. Required when `active_volume` is True, ignored otherwise.",
+    )
+
+    @model_validator(mode="after")
+    def check_active_volume_radii(self) -> "EventSearchConfig":
+        """Ensure ``rmov`` and ``rbuff`` are set when ``active_volume`` is True."""
+        if self.active_volume:
+            missing = [
+                name for name in ("rmov", "rbuff") if getattr(self, name) is None
+            ]
+            if missing:
+                raise ValueError(
+                    "[EventSearch] active_volume = True requires "
+                    f"{' and '.join(missing)}."
+                )
+        return self
 
 
 class PartnConfig(BaseModel):
@@ -495,14 +542,9 @@ class PartnConfig(BaseModel):
     @field_validator("nperp_limitation", "r_nperp_limitation", mode="before")
     @classmethod
     def parse_list_of_ints(cls, v):
-        if v is None or (isinstance(v, str) and v.strip().lower() == "none"):
-            return None
-        if isinstance(v, str):
-            v = v.strip("[]")
-            try:
-                return [int(x.strip()) for x in v.split(",") if x.strip()]
-            except ValueError:
-                raise ValueError(f"Invalid list of integers: {v}")
+        v = parse_list(v)
+        if isinstance(v, str):  # also accepted without brackets: 4, 8, -1
+            v = [x.strip() for x in v.strip("[]").split(",") if x.strip()]
         return v
 
 
@@ -540,28 +582,15 @@ class PSRConfig(BaseModel):
     )
 
 
-class ActiveVolume(BaseModel):
-    """Active Volume Parameters"""
-
-    ract: float = Field(
-        default=6.0, description="Radius of entire active volume, spherical"
-    )
-
-    rmov: float = Field(
-        default=4.0, description="Radius of movable atoms in active volume, spherical"
-    )
-
-    AV_debug: bool = Field(
-        default=False,
-        description="Debug flag for active volume size checks",
-    )
-
-
 class LammpsConfig(BaseModel):
     """Lammps parameters."""
 
     pair_style: str = Field(default=..., description="Lammps pair_style command.")
-    pair_coeff: str = Field(default=..., description="Lammps pair_coeff command.")
+    pair_coeff: list[str] = Field(
+        default=...,
+        min_length=1,
+        description="Lammps pair_coeff command. Several commands are written as a list, one pair_coeff command per element, in order; e.g. with pair_style = hybrid/overlay eam/alloy zbl 1.0 2.0: [* * eam/alloy ./Cu01.eam.alloy Cu, 1 1 zbl 29.0 29.0]. A value without brackets is one command, kept as written.",
+    )
     min_style: Optional[str] = Field(
         default="cg", description="Lammps min_style command."
     )
@@ -577,6 +606,14 @@ class LammpsConfig(BaseModel):
         default=None,
         description="LAMMPS log verbosity. None inherits control.verbosity. 0 disables log file.",
     )
+
+    @field_validator("pair_coeff", mode="before")
+    @classmethod
+    def parse_pair_coeff(cls, v):
+        v = parse_list(v)
+        # Without brackets the value is one command, kept whole even if it
+        # contains a comma (e.g. in a file name).
+        return [v] if isinstance(v, str) else v
 
 
 class IraConfig(BaseModel):
@@ -638,15 +675,22 @@ class RegionConfig(BaseModel):
     """Selects atoms by type, index, or geometric region (union semantics).
 
     Used for ``inactive_atoms`` and ``frozen_atoms`` config sections.
-    Runtime geometric queries (e.g. ``contains(positions)``) live in
-    ``pykmc/region.py``.
+    The selection itself is done by :class:`pykmc.region.Region`.
     """
 
     region_type: Optional[Literal["sphere", "shell", "box", "plane"]] = Field(
         default=None, description="Shape of the geometric region."
     )
     center: Optional[list[float]] = Field(
-        default=None, description="Center [x, y, z] for sphere or shell regions."
+        default=None,
+        description="Fixed center [x, y, z] for sphere or shell regions. "
+        "Mutually exclusive with center_atom.",
+    )
+    center_atom: Optional[int] = Field(
+        default=None,
+        ge=0,
+        description="0-based index of the atom used as center for sphere or shell "
+        "regions; the region follows that atom. Mutually exclusive with center.",
     )
     radius: Optional[float] = Field(
         default=None, description="Outer radius for sphere or shell regions."
@@ -731,10 +775,13 @@ class RegionConfig(BaseModel):
             return self
         t = self.region_type
         if t in ("sphere", "shell"):
-            if self.center is None or self.radius is None:
+            if (self.center is None) == (self.center_atom is None):
                 raise ValueError(
-                    f"region_type='{t}' requires region_center and region_radius."
+                    f"region_type='{t}' requires exactly one of region_center "
+                    "and region_center_atom."
                 )
+            if self.radius is None:
+                raise ValueError(f"region_type='{t}' requires region_radius.")
             if t == "shell" and self.inner_radius is None:
                 raise ValueError("region_type='shell' requires region_inner_radius.")
             if self.side not in ("inside", "outside"):
@@ -794,6 +841,22 @@ class BiasConfig(BaseModel):
             "True: non-listed atoms always pass; only valid in filter mode."
         ),
     )
+    require_center: bool = Field(
+        default=False,
+        description=(
+            "Whether only the central atom of an event is tested against the bias predicate. "
+            "False (default): the predicate is satisfied by any atom of atom_indices found "
+            "in the event neighbourhood. Only meaningful when atom_indices is set."
+        ),
+    )
+    thr_boost: Optional[float] = Field(
+        default=None,
+        description=(
+            "Barrier cutoff in eV above which a desired event is excluded from the boost, "
+            "keeping its unmodified rate. None (default) disables the cutoff. "
+            "Only used in boost mode."
+        ),
+    )
     direction: Optional[list[float]] = Field(
         default=None, description="Direction vector [x, y, z] for 'direction' bias."
     )
@@ -807,13 +870,55 @@ class BiasConfig(BaseModel):
         default=0.0,
         description="Minimum projection onto the bias direction for acceptance.",
     )
-    topo_source: Optional[str] = Field(
-        default=None, description="Source topology ID for 'topo' bias (e.g. vacancy)."
-    )
-    topo_target: Optional[str] = Field(
+    atom_source_idx: Optional[int] = Field(
         default=None,
-        description="Target topology ID for 'topo' bias (e.g. interstitial).",
+        description=(
+            "Atom index for 'topo' bias. The topology ID of this atom at initialisation "
+            "is used as the source topology for the remainder of the simulation."
+        ),
     )
+    atom_target_idx: Optional[int] = Field(
+        default=None,
+        description=(
+            "Atom index for 'topo' bias (two-index mode). The topology ID of this atom "
+            "at initialisation is used as the target topology. When absent, direction mode "
+            "is active and a direction vector must be provided."
+        ),
+    )
+
+    @field_validator("direction", "target_point", mode="before")
+    @classmethod
+    def parse_float_list(cls, v):
+        if v is None or isinstance(v, list):
+            return v
+        if isinstance(v, str):
+            stripped = v.strip()
+            if stripped.lower() == "none" or stripped == "":
+                return None
+            stripped = stripped.strip("[]")
+            parts = [p for p in stripped.replace(",", " ").split() if p]
+            try:
+                return [float(x) for x in parts]
+            except ValueError:
+                raise ValueError(f"Invalid float list: {v!r}")
+        return v
+
+    @field_validator("atom_indices", mode="before")
+    @classmethod
+    def parse_int_list(cls, v):
+        if v is None or isinstance(v, list):
+            return v
+        if isinstance(v, str):
+            stripped = v.strip()
+            if stripped.lower() == "none" or stripped == "":
+                return None
+            stripped = stripped.strip("[]")
+            parts = [p for p in stripped.replace(",", " ").split() if p]
+            try:
+                return [int(x) for x in parts]
+            except ValueError:
+                raise ValueError(f"Invalid integer list: {v!r}")
+        return v
 
 
 class Config(BaseModel):
@@ -859,10 +964,6 @@ class Config(BaseModel):
         default_factory=ReconstructionConfig, description="Reconstruction parameters"
     )
 
-    activevolume: Optional[ActiveVolume] = Field(
-        default=None, description="Active volume parameters"
-    )
-
     eventrecycling: Optional[EventRecyclingConfig] = Field(
         default=None,
         description="Event recycling parameters. Required when control.recycle = True.",
@@ -872,7 +973,8 @@ class Config(BaseModel):
         default=None,
         description="Atoms on which no event search can be centered. "
         "Applies both at search time (central atom selection) and at result time "
-        "(events where the most-displaced atom is inactive are discarded).",
+        "(events whose forward or backward key atom, the atom that moves the most "
+        "from the initial or the final state to the saddle, is inactive are discarded).",
     )
 
     frozen_atoms: Optional[RegionConfig] = Field(
@@ -972,7 +1074,6 @@ class Config(BaseModel):
             ("eventsearch.style", "partn"): ["partn"],
             ("psr.style", "ira"): ["ira"],
             ("control.basin", True): ["basin"],
-            ("control.active_volume", True): ["activevolume"],
             ("control.recycle", True): ["eventrecycling"],
             ("control.bias", True): ["bias"],
         }
@@ -990,6 +1091,18 @@ class Config(BaseModel):
                                 field_path, condition_value, missing_fields
                             )
                         )
+        return self
+
+    @model_validator(mode="after")
+    def check_event_search_active_volume(self) -> "Config":
+        """The event search active volume radius ``rmov + rbuff`` must exceed ``rcut``."""
+        es = self.eventsearch
+        rcut = self.atomicenvironment.rcut
+        if es.active_volume and rcut is not None and es.rmov + es.rbuff <= rcut:
+            raise ValueError(
+                "Active Volume radius (rmov + rbuff) is smaller than cutoff radius. "
+                "Please increase rmov or rbuff, or decrease rcut"
+            )
         return self
 
     @model_validator(mode="after")

@@ -8,6 +8,7 @@ from typing import Protocol
 from .base import Engine
 from ase.cell import Cell
 from ase.data import atomic_masses, atomic_numbers
+from ase.geometry import find_mic
 
 try:
     from mpi4py import MPI
@@ -69,8 +70,9 @@ class LammpsConfigProtocol(Protocol):
     ----------
     pair_style : str
         LAMMPS pair_style command string (e.g. "eam/alloy").
-    pair_coeff : str
-        LAMMPS pair_coeff command string (e.g. "* * potential.eam Ni").
+    pair_coeff : list[str]
+        LAMMPS pair_coeff command strings, one pair_coeff command per element,
+        in order (e.g. ["* * potential.eam Ni"]).
     min_style : str
         Minimization algorithm (e.g. "cg", "fire").
     minimize : str
@@ -82,7 +84,7 @@ class LammpsConfigProtocol(Protocol):
     """
 
     pair_style: str
-    pair_coeff: str
+    pair_coeff: list[str]
     min_style: str
     minimize: str
     frz_min: str
@@ -209,6 +211,52 @@ class LammpsEngine(Engine):
         self.lmp.command("atom_modify map array")  #! necessary for scatter atoms
         self.lmp.command("atom_modify sort 0 0.0")  #! necessary for partn
 
+    @staticmethod
+    def map_types(
+        types: list[str] | np.ndarray,
+        species: list[str] | None = None,
+    ) -> tuple[np.ndarray, dict[str, dict]]:
+        """Map element symbols to LAMMPS integer types.
+
+        Types are numbered in alphabetical order of ``species``, the order
+        ``pair_coeff`` is written against. ``species`` is the full-system
+        species list, it defaults to the species present in ``types``, which
+        is only correct for the full system: a cropped region can miss a
+        species and shift the numbering.
+
+        Parameters
+        ----------
+        types : list[str] | np.ndarray
+            Element symbol of each atom.
+        species : list[str] | None
+            Every species of the simulation. Sorted and deduplicated here.
+
+        Returns
+        -------
+        tuple[np.ndarray, dict[str, dict]]
+            The per-atom integer types and the
+            ``{symbol: {"ref": int, "mass": float}}`` map,
+            e.g. ``{"Fe": {"ref": 1, ...}, "Ni": {"ref": 2, ...}}``.
+
+        Raises
+        ------
+        ValueError
+            If ``types`` holds a symbol absent from ``species``.
+        """
+        map_type = {
+            atom_type: {"ref": i + 1, "mass": atomic_masses[atomic_numbers[atom_type]]}
+            for i, atom_type in enumerate(
+                sorted(set(species if species is not None else types))
+            )
+        }
+        missing = set(types) - map_type.keys()
+        if missing:
+            raise ValueError(
+                f"types {sorted(missing)} are not in species {list(map_type)}"
+            )
+        int_types = np.array([map_type[element]["ref"] for element in types])
+        return int_types, map_type
+
     @lammps_error_handler
     def initialize_system(
         self,
@@ -216,6 +264,7 @@ class LammpsEngine(Engine):
         positions: np.ndarray,
         cell: Cell,
         pbc: list[bool] | np.ndarray[bool],
+        species: list[str] | None = None,
     ) -> None:
         # system parameters
         natoms = len(types)
@@ -243,12 +292,7 @@ class LammpsEngine(Engine):
         self.lmp.command(f"boundary {boundary}")
 
         ind = np.arange(1, natoms + 1)  # Lammps ids start at 1
-        # map type to int alphabetic order create a dictionary with atom id and mass, eg {'H' : {'ref': 1, 'mass' : 1.00}, 'Ni': {'ref' : 2, 'mass' : 58.69} }
-        map_type = {
-            atom_type: {"ref": i + 1, "mass": atomic_masses[atomic_numbers[atom_type]]}
-            for i, atom_type in enumerate(sorted(set(types)))
-        }
-        int_types = [map_type[element]["ref"] for element in types]  # map to integer
+        int_types, map_type = self.map_types(types, species)
 
         # lammps create system
         # ortho
@@ -275,7 +319,8 @@ class LammpsEngine(Engine):
     @lammps_error_handler
     def initialize_potential(self) -> None:
         self.lmp.command("pair_style {}".format(self.config.pair_style))
-        self.lmp.command("pair_coeff {}".format(self.config.pair_coeff))
+        for pair_coeff in self.config.pair_coeff:
+            self.lmp.command("pair_coeff {}".format(pair_coeff))
 
     @lammps_error_handler
     def get_positions(self) -> np.ndarray | None:
@@ -440,16 +485,30 @@ class LammpsEngine(Engine):
 
     @lammps_error_handler
     def partn_search(
-        self, config, central_atom_idx: int, positions=None, cell=None, types=None
+        self,
+        config,
+        central_atom_idx: int,
+        positions=None,
+        cell=None,
+        types=None,
+        rmov: float | None = None,
+        rbuff: float | None = None,
     ):
+        """Run a pARTn event search around ``central_atom_idx``.
+
+        When ``rmov`` and ``rbuff`` are given, the search runs in an active
+        volume of movable radius ``rmov`` and fixed buffer thickness ``rbuff``
+        around the central atom; ``positions``, ``cell`` and ``types`` of the
+        full system are then required.
+        """
+        use_av = rmov is not None and rbuff is not None
         original_stdout_fd = os.dup(1)
         devnull = os.open(os.devnull, os.O_WRONLY)
         os.dup2(devnull, 1)
 
-        print("Central Atom", central_atom_idx)
-        if config.control.active_volume:
+        if use_av:
             atom_map, central_lammps_id = partn_search_AV(
-                self, config, central_atom_idx, positions, cell, types
+                self, central_atom_idx, positions, cell, types, rmov, rbuff
             )
         else:
             atom_map = None
@@ -524,26 +583,53 @@ class LammpsEngine(Engine):
                     dE_forward = E_sad - E_min1
                     dE_backward = E_sad - E_min2
 
-                    if config.control.active_volume:
-                        min1positions, min2positions, saddlepositions, index_move = (
-                            position_results_AV(config, artn, atom_map, positions)
+                    min1positions = self._positions_from_lammps(
+                        artn.extract("tau_min1")
+                    )
+                    min2positions = self._positions_from_lammps(
+                        artn.extract("tau_min2")
+                    )
+                    saddlepositions = self._positions_from_lammps(
+                        artn.extract("tau_sad")
+                    )
+                    if use_av:
+                        (
+                            min1positions,
+                            min2positions,
+                            saddlepositions,
+                            index1_move,
+                            index2_move,
+                        ) = position_results_AV(
+                            atom_map,
+                            positions,
+                            cell,
+                            min1positions,
+                            min2positions,
+                            saddlepositions,
                         )
                     else:
-                        min1positions = self._positions_from_lammps(
-                            artn.extract("tau_min1")
+                        # minimum image: pARTn returns wrapped coordinates and
+                        # the atom that hops may cross the cell boundary
+                        boxlo, boxhi, xy, yz, xz, periodicity, _ = (
+                            self.lmp.extract_box()
                         )
-                        min2positions = self._positions_from_lammps(
-                            artn.extract("tau_min2")
+                        lx, ly, lz = np.subtract(boxhi, boxlo)
+                        box = self._positions_from_lammps(
+                            np.array([[lx, 0, 0], [xy, ly, 0], [xz, yz, lz]])
                         )
-                        saddlepositions = self._positions_from_lammps(
-                            artn.extract("tau_sad")
+                        _, dist = find_mic(
+                            min1positions - saddlepositions, box, pbc=periodicity
                         )
-                        dist = (min1positions - saddlepositions) ** 2
-                        dist = dist.sum(axis=-1)
-                        dist = np.sqrt(dist)
-                        dist[dist > config.atomicenvironment.rcut] = 0
-                        index_move = np.argmax(dist)
+                        index1_move = np.argmax(dist)
+                        _, dist = find_mic(
+                            min2positions - saddlepositions, box, pbc=periodicity
+                        )
+                        index2_move = np.argmax(dist)
 
+                    # Each direction of the event is keyed on the atom that moves
+                    # the most from its own initial minimum. The event is oriented
+                    # from the minimum closer to the starting configuration, which
+                    # pARTn may return second: the two keys swap with the minima.
                     if delr1 < delr2:
                         return Ok(
                             EventSearchOutput(
@@ -553,7 +639,8 @@ class LammpsEngine(Engine):
                                 min1_positions=min1positions,
                                 saddle_positions=saddlepositions,
                                 min2_positions=min2positions,
-                                move_atom_index=index_move,
+                                move1_atom_index=index1_move,
+                                move2_atom_index=index2_move,
                                 types=types,
                             )
                         )
@@ -566,7 +653,8 @@ class LammpsEngine(Engine):
                                 min1_positions=min2positions,
                                 saddle_positions=saddlepositions,
                                 min2_positions=min1positions,
-                                move_atom_index=index_move,
+                                move1_atom_index=index2_move,
+                                move2_atom_index=index1_move,
                                 types=types,
                             )
                         )
@@ -598,8 +686,18 @@ class LammpsEngine(Engine):
         saddle_idx=None,
         saddle_positions=None,
         minimize_outer_atoms: bool = True,
+        rmov: float | None = None,
+        rbuff: float | None = None,
     ):
-        if config.control.active_volume:
+        """Refine a saddle point with pARTn around ``central_atom_idx``.
+
+        When ``rmov`` and ``rbuff`` are given, the refinement runs in an active
+        volume of movable radius ``rmov`` and fixed buffer thickness ``rbuff``
+        around the central atom, and ``E_saddle`` is the barrier relative to
+        the active volume at ``positions``.
+        """
+        use_av = rmov is not None and rbuff is not None
+        if use_av:
             E_init, atom_map, central_lammps_id = partn_refine_AV(
                 self,
                 config,
@@ -609,6 +707,8 @@ class LammpsEngine(Engine):
                 types,
                 saddle_idx,
                 saddle_positions,
+                rmov,
+                rbuff,
             )
         else:
             central_lammps_id = [central_atom_idx + 1]
@@ -680,7 +780,7 @@ class LammpsEngine(Engine):
                         saddlepositions = self._positions_from_lammps(
                             artn.extract("tau_sad")
                         )
-                        if config.control.active_volume:
+                        if use_av:
                             saddlepositions_results = positions.copy()
                             for i, atom_idx in enumerate(atom_map):
                                 saddlepositions_results[atom_idx] = saddlepositions[i]
