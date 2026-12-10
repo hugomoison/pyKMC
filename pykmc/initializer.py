@@ -132,6 +132,9 @@ class Initializer:
         self.kmc.rate_constant = RateConstant.create(
             rateconstant.style, T=rateconstant.T, config=rateconstant
         )
+        self.kmc.rate_constant.setup(
+            self.kmc.config, self.kmc.manager, self.kmc.system, self.kmc.loggers
+        )
 
     def initialize_reference_table(self) -> None:
         """Initialize the Reference Event Table."""

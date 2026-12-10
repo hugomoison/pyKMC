@@ -193,18 +193,35 @@
   Rate constant computation parameters.
 </details>
 
-- **`style`** : `Literal['constant']`, mandatory
+- **`style`** : `Literal['constant', 'htst']`, mandatory
   <details><summary>Description</summary>
-  Method used to compute the prefactor of the rate constant. 
+  Method used to compute the prefactor of the rate constant. 'constant': k = k0 exp(-dE/(kb T)). 'htst': k = nu0 exp(-dE/(kb T)) with a harmonic (Vineyard) nu0 per reference event from LAMMPS dynamical_matrix (needs the PHONON package); a reference event without a nu0 uses k0. See the HTST prefactors page.
   </details>
 - **`k0`** : `float`, default = `1.0`
   <details><summary>Description</summary>
   When `style` is set to **'constant'**, this value is used directly as the pre-exponential factor ($k_0$) 
   $$ k = k_{0} \exp\left(-\frac{\Delta E}{k_{b}T}\right) $$
+  Under 'htst', k0 (ps^-1) is the prefactor of every reference event whose nu0 could not be computed; values above 1000 ps^-1 are refused.
   </details>
 - **`T`** : `float`, default = `300`
   <details><summary>Description</summary>
   Temperature (in Kelvin) used for computing rate constants.
+  </details>
+- **`rmov`** : `float`, default = `8.0`
+  <details><summary>Description</summary>
+  'htst': radius (Angstrom) of the sphere of displaced atoms around the moving atom's saddle position. It is separate from [EventSearch] rmov: the Hessian region is the same with or without the active volume. Converge it on the events of your system before a long run.
+  </details>
+- **`rbuff`** : `float`, optional
+  <details><summary>Description</summary>
+  'htst': thickness (Angstrom) of the frozen shell kept around the displaced sphere (separate from [EventSearch] rbuff); atoms beyond are left out. Default: two force cutoffs read from LAMMPS at startup.
+  </details>
+- **`hessian_dir`** : `str`, optional
+  <details><summary>Description</summary>
+  'htst': directory for the Hessian scratch files (pykmc_htst_*, each deleted after its event). Default: the system temp directory (honours $TMPDIR). A relative path is taken from the run directory. Created if missing.
+  </details>
+- **`fd_step`** : `float`, default = `0.01`
+  <details><summary>Description</summary>
+  'htst': finite-difference displacement (Angstrom) for dynamical_matrix. Do not go below 0.01 with tabulated EAM potentials.
   </details>
 
 ---
