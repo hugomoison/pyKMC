@@ -506,7 +506,6 @@ class LammpsEngine(Engine):
         devnull = os.open(os.devnull, os.O_WRONLY)
         os.dup2(devnull, 1)
 
-        print("Central Atom", central_atom_idx)
         if use_av:
             atom_map, central_lammps_id = partn_search_AV(
                 self, central_atom_idx, positions, cell, types, rmov, rbuff
@@ -594,15 +593,19 @@ class LammpsEngine(Engine):
                         artn.extract("tau_sad")
                     )
                     if use_av:
-                        min1positions, min2positions, saddlepositions, index_move = (
-                            position_results_AV(
-                                atom_map,
-                                positions,
-                                cell,
-                                min1positions,
-                                min2positions,
-                                saddlepositions,
-                            )
+                        (
+                            min1positions,
+                            min2positions,
+                            saddlepositions,
+                            index1_move,
+                            index2_move,
+                        ) = position_results_AV(
+                            atom_map,
+                            positions,
+                            cell,
+                            min1positions,
+                            min2positions,
+                            saddlepositions,
                         )
                     else:
                         # minimum image: pARTn returns wrapped coordinates and
@@ -617,8 +620,16 @@ class LammpsEngine(Engine):
                         _, dist = find_mic(
                             min1positions - saddlepositions, box, pbc=periodicity
                         )
-                        index_move = np.argmax(dist)
+                        index1_move = np.argmax(dist)
+                        _, dist = find_mic(
+                            min2positions - saddlepositions, box, pbc=periodicity
+                        )
+                        index2_move = np.argmax(dist)
 
+                    # Each direction of the event is keyed on the atom that moves
+                    # the most from its own initial minimum. The event is oriented
+                    # from the minimum closer to the starting configuration, which
+                    # pARTn may return second: the two keys swap with the minima.
                     if delr1 < delr2:
                         return Ok(
                             EventSearchOutput(
@@ -628,7 +639,8 @@ class LammpsEngine(Engine):
                                 min1_positions=min1positions,
                                 saddle_positions=saddlepositions,
                                 min2_positions=min2positions,
-                                move_atom_index=index_move,
+                                move1_atom_index=index1_move,
+                                move2_atom_index=index2_move,
                                 types=types,
                             )
                         )
@@ -641,7 +653,8 @@ class LammpsEngine(Engine):
                                 min1_positions=min2positions,
                                 saddle_positions=saddlepositions,
                                 min2_positions=min1positions,
-                                move_atom_index=index_move,
+                                move1_atom_index=index2_move,
+                                move2_atom_index=index1_move,
                                 types=types,
                             )
                         )
