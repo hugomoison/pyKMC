@@ -351,6 +351,8 @@ class Refinement:
     ) -> Result[EventRefinementOutput, ErrorInfo]:
         """Check if the energy barrier of the refinement correspond the one of the reference event.
 
+        A non-finite mismatch, from a NaN or infinite barrier, is rejected.
+
         Parameters
         ----------
         result_refine : Result[EventRefinementOutput, ErrorInfo]
@@ -366,7 +368,8 @@ class Refinement:
             list of results of the procedure.
 
         """
-        if energy_mismatch > refined_energy_thr:
+        # NaN > refined_energy_thr is False, so check finiteness before the threshold
+        if not np.isfinite(energy_mismatch) or energy_mismatch > refined_energy_thr:
             return Err(
                 ErrorInfo(
                     type=ErrorType.REFINEMENT_INVALID_ENERGY_BARRIER,
