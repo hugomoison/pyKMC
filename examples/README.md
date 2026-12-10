@@ -21,6 +21,31 @@ cp input.in.template input.in
 mpirun -n 8 python -m pykmc -in input.in 
 ``` 
 
+## Failed refinements in the output
+
+The `expected_outputs/` files come from earlier runs and do not show the
+newer `refinements_info` keys. Each failed refinement now adds a record to
+`refinements_info.failures` in `pykmc.info`. For example, one step of
+`Cu_fcc_2047at_monovacancy` with `r_nevalf_max = 60` and `r_max_attempts = 1`
+gives:
+
+```yaml
+- type: EVENT_NOT_FOUND
+  ref_event: 2
+  central_atom: 883
+  sym: 0
+  dE_reference: 0.675093344340894
+  partn_code: -10
+  partn_message: NUMBER OF STEPS EXCEEDS THE LIMIT
+```
+
+`dE_reference` is the reference barrier (eV); `partn_code` and `partn_message`
+are the error of the last pARTn attempt. The matching line in `pykmc.log` is:
+
+```text
+:=> Refinements accepted: 0/12 (0.0%), 0 PSR rejections, 0 generic events
+```
+
 # Nickel systems : 
 
 Nickel systems are the simplest examples provided. 

@@ -240,12 +240,40 @@ class RefinementsInfo:
         Number of successful refinements.
     n_fails : dict[str, int]
         Dictionary mapping refinement failure reasons.
+    n_partn_jobs : int
+        Refinements sent to pARTn (engine retries count as one).
+    n_generic : int
+        Successes that kept the reference barrier (above e_thr, not refined).
+    e_thr : float
+        Barrier threshold (eV) above which events were not refined.
+    failures : list[dict]
+        One record per failed attempt: error type, reference event, central
+        atom, symmetry index, reference barrier and, when available, refined
+        barrier, matching score and the last pARTn error code and message.
 
     """
 
     n_attempts: int
     n_sucesses: int
     n_fails: dict[str, int]
+    n_partn_jobs: int
+    n_generic: int
+    e_thr: float
+    failures: list[dict]
+
+    def summary(self) -> str:
+        """Return a one-line summary of the pARTn refinements for pykmc.log."""
+        n_psr = (
+            self.n_fails["no_match_found"]["n"]
+            + self.n_fails["matching_score_>_matching_threshold"]["n"]
+        )
+        n_accepted = self.n_sucesses - self.n_generic
+        n_jobs = self.n_partn_jobs
+        rate = f"{100 * n_accepted / n_jobs:.1f}%" if n_jobs else "n/a"
+        return (
+            f"Refinements accepted: {n_accepted}/{n_jobs} ({rate}), "
+            f"{n_psr} PSR rejections, {self.n_generic} generic events"
+        )
 
 
 @dataclass

@@ -51,6 +51,8 @@ class Refinement:
         self.atomic_environment = atomic_environment
         self.manager = manager
         self.results = None
+        self.e_thr = None
+        self.n_partn_jobs = None
 
     def execute(
         self,
@@ -79,6 +81,7 @@ class Refinement:
             df_reference_events
         )
         e_thr = self.get_energy_thr_refine(df_reference_events, supposed_ktot)
+        self.e_thr = float(e_thr)
         self.loggers.info("log", "\t :=> Refining {} events".format(total_refinements))
 
         all_futures = []
@@ -103,6 +106,11 @@ class Refinement:
                     all_futures.extend(futures)
                 else:
                     all_futures.append(futures)
+
+        # PSR failures have no "sent_to_partn" key: they never reach pARTn
+        self.n_partn_jobs = sum(
+            ctx.get("sent_to_partn", False) for ctx in future_context.values()
+        )
 
         # Get results and update values :
         for f in all_futures:
@@ -139,11 +147,14 @@ class Refinement:
                     self.config.eventsearch.refined_energy_thr,
                 )
 
-            else:
+            if not res.is_ok():
                 err = res.err_value()
                 if not isinstance(err.variables, dict):
                     err.variables = {}
-                err.variables["n_ref_event"] = ctx["num_reference_event"]
+                err.variables["n_ref_event"] = int(ctx["num_reference_event"])
+                err.variables["central_atom"] = ctx["central_atom"]
+                err.variables["sym"] = ctx.get("sym")
+                err.variables["dE_reference"] = float(ctx["reference_energy_barrier"])
 
             self.results.append(res)
 
@@ -215,7 +226,11 @@ class Refinement:
         if not result_psr.is_ok():
             f = concurrent.futures.Future()
             f.set_result(result_psr)
-            future_context[f] = {"num_reference_event": dfevent["idx_ref"]}
+            future_context[f] = {
+                "num_reference_event": dfevent["idx_ref"],
+                "reference_energy_barrier": dfevent["energy_barrier"],
+                "central_atom": int(at_idx),
+            }
             return f
 
         else:
@@ -241,8 +256,8 @@ class Refinement:
                 self.system.positions.copy()
             )  # save to restore system after
 
-            for sym_matrix, perm_matrix in zip(
-                dfevent.at["sym_matrix"], dfevent.at["sym_perm"], strict=False
+            for sym, (sym_matrix, perm_matrix) in enumerate(
+                zip(dfevent.at["sym_matrix"], dfevent.at["sym_perm"], strict=False)
             ):
                 ###=> Apply symmetries to displacements
                 new_displacement_saddle = geometry.transform_positions(
@@ -279,9 +294,8 @@ class Refinement:
                 self.system.update_positions(
                     new_positions=new_positions_saddle, atom_idx=neighbors
                 )
-                if (
-                    dfevent.at["energy_barrier"] > e_thr
-                ):  # We dont refine, we use generic date
+                generic = dfevent.at["energy_barrier"] > e_thr
+                if generic:  # We dont refine, we use generic date
                     # create a fake future to store the result
                     f = concurrent.futures.Future()
                     # TODO I don't like that we don't gibe the same information to E_saddle depending on AV or not
@@ -337,6 +351,9 @@ class Refinement:
                     "num_reference_event": dfevent["idx_ref"],
                     "reference_energy_barrier": dfevent["energy_barrier"],
                     "neighbors": neighbors.copy(),
+                    "central_atom": int(at_idx),
+                    "sym": sym,
+                    "sent_to_partn": not generic,
                 }
 
                 # => Restore the system to its initial state
@@ -371,6 +388,9 @@ class Refinement:
                 ErrorInfo(
                     type=ErrorType.REFINEMENT_INVALID_ENERGY_BARRIER,
                     message="refinement energy barrier does not match reference one",
+                    variables={
+                        "dE_refined": float(result_refine.ok_value().dE_forward)
+                    },
                 )
             )
         else:
