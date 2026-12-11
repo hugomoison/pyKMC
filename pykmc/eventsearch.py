@@ -47,7 +47,19 @@ class EventSearch:
                 len(central_atom_research_list)
             ),
         )
-        if self.config.control.active_volume==True:
+        if self.config.eventsearch.style == "gpridge":
+            from .saddle.gpridge import require_active_volume_supported
+
+            require_active_volume_supported(self.config)
+            futures = self.manager.gpridge_search(
+                config=self.config,
+                central_atom=central_atom_research_list,
+                positions=self.system.positions.copy(),
+                cell=np.array(self.system.cell, dtype=float, copy=True),
+                symbols=[str(symbol) for symbol in self.system.types],
+                pbc=[bool(flag) for flag in np.asarray(self.system.pbc)],
+            )
+        elif self.config.control.active_volume==True:
             if self.config.activevolume.ract <= self.config.atomicenvironment.rcut:
                 raise ValueError('Active Volume radius is smaller than cutoff radius. Please increase ract or decrease rcut')
             futures = self.manager.partn_search(config=self.config, central_atom=central_atom_research_list, positions=self.system.positions.copy(), cell=self.system.cell.copy(), type=self.system.types.copy())

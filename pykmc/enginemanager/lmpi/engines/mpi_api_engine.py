@@ -2,7 +2,7 @@ from lammps import lammps
 import threading 
 from mpi4py import MPI 
 import queue 
-from ..lammps_operations import initialize_parameters, initialize_system, initialize_potential, minimize, get_total_energy, get_positions, set_positions, partn_search, partn_refine, minimize_with_results, get_potential_energy
+from ..lammps_operations import initialize_parameters, initialize_system, initialize_potential, minimize, get_total_energy, get_positions, set_positions, partn_search, partn_refine, minimize_with_results, get_potential_energy, get_energy_and_forces
 from ...messenger import QueueMessenger, MpiMessenger
 
 class MpiApiEngine() : 
@@ -55,7 +55,8 @@ class MpiApiEngine() :
             "partn_search": partn_search, 
             "partn_refine" : partn_refine, 
             "minimize_with_results" : minimize_with_results, 
-            "get_potential_energy" : get_potential_energy
+            "get_potential_energy" : get_potential_energy,
+            "get_energy_and_forces": get_energy_and_forces,
         }
 
 

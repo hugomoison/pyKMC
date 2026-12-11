@@ -207,7 +207,19 @@ class Refinement:
                     #TODO : when AV, partn_refine needs the minimum positions to compute the initial energy with AV
                     #TODO : but this is the third parameter here, and without AV, the third parameter is the saddle positions. 
                     #TODO : and with AV, you only need to send saddle positions in the rcut, while without we send all saddle positions, this is just too confusing
-                    if self.config.control.active_volume==True:
+                    if self.config.eventsearch.style == "gpridge":
+                        from .saddle.gpridge import require_active_volume_supported
+
+                        require_active_volume_supported(self.config)
+                        f = self.manager.gpridge_refine(
+                            self.config,
+                            at_idx,
+                            self.system.positions.copy(),
+                            cell=np.array(self.system.cell, dtype=float, copy=True),
+                            symbols=[str(symbol) for symbol in self.system.types],
+                            pbc=[bool(flag) for flag in np.asarray(self.system.pbc)],
+                        )
+                    elif self.config.control.active_volume==True:
                         # add a job to manager queue
                         f = self.manager.partn_refine(self.config, at_idx,
                                                       current_positions.copy(),

@@ -19,6 +19,30 @@ if TYPE_CHECKING:
 import pandas as pd
 
 
+def _reported_force_calls(result: Result[object, ErrorInfo]) -> int | None:
+    """Return a backend's force-call count, or None when it did not report one."""
+    if result.is_ok():
+        calls = getattr(result.ok_value(), "n_force_calls", None)
+    else:
+        variables = result.err_value().variables or {}
+        calls = variables.get("n_force_calls")
+    if calls is None:
+        return None
+    return int(calls)
+
+
+def _sum_force_calls(results: list[Result[object, ErrorInfo]]) -> int | None:
+    """Sum reported force calls. None when no result carries a count."""
+    reported = [
+        calls
+        for calls in (_reported_force_calls(result) for result in results)
+        if calls is not None
+    ]
+    if not reported:
+        return None
+    return sum(reported)
+
+
 def info_atomic_environments(
     kmc: "KMC",
     new_environments: list[str],
@@ -86,7 +110,12 @@ def info_reference_event_searches(
                 n_fails["no_event_found"] += 1
             else:
                 n_fails["minima_not_matching_positions"] += 1
-    return ReferenceEventSearchInfo(total_event_searches, n_success, n_fails)
+    return ReferenceEventSearchInfo(
+        total_event_searches,
+        n_success,
+        n_fails,
+        n_force_calls=_sum_force_calls(results_reference_event_searches),
+    )
 
 
 def info_is_valid_reference_events(
@@ -186,7 +215,12 @@ def info_refinements(
                 case ErrorType.EVENT_NOT_FOUND:
                     n_fails["event_not_found"]["n"] +=1
 
-    return RefinementsInfo(n_attempts, n_successes, n_fails)
+    return RefinementsInfo(
+        n_attempts,
+        n_successes,
+        n_fails,
+        n_force_calls=_sum_force_calls(results_refinements),
+    )
 
 
 def info_active_events(system_types, reference_table, active_table) -> EventsInfo: 

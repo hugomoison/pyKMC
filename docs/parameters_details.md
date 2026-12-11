@@ -91,9 +91,9 @@
   Event search parameters.
 </details>
 
-- **`style`** : `Literal['partn']`, mandatory
+- **`style`** : `Literal['partn', 'gpridge']`, mandatory
   <details><summary>Description</summary>
-  Method used to find events.
+  Method used to find events. `gpridge` is optional and is imported only when selected.
   </details>
 - **`nsearch`** : `int`, mandatory
   <details><summary>Description</summary>
@@ -389,6 +389,75 @@
 - **`sym_thr`** : `float`, default = `0.01`
   <details><summary>Description</summary>
   Threshold in terms of the Hausdorff distance. If an operation returns a distance value beyond sym_thr, then SOFI will not consider that operation as a symmetry operation.
+  </details>
+
+---
+
+## `gpridge` Section (optional)
+
+<details><summary>Section Overview</summary>
+  gpridge dimer parameters. Required when eventsearch.style is gpridge.
+</details>
+
+- **`seed`** : `int`, default = `0`
+  <details><summary>Description</summary>
+  Seed for the initial push and the dimer orientation. 0 draws a new seed, as pARTn's zseed does.
+  </details>
+- **`push_mode`** : `Literal['list', 'rad']`, default = `'list'`
+  <details><summary>Description</summary>
+  How the initial push that leaves the minimum is applied. `list` moves only the central atom. `rad` moves every mobile atom within `push_dist_thr`.
+  </details>
+- **`push_dist_thr`** : `float`, default = `3.0`
+  <details><summary>Description</summary>
+  Cutoff (Angstrom) for `push_mode = rad`.
+  </details>
+- **`push_step_size`** : `float`, default = `0.4`
+  <details><summary>Description</summary>
+  Length (Angstrom) of the initial push off the reactant minimum.
+  </details>
+- **`fmax`** : `float`, default = `0.05`
+  <details><summary>Description</summary>
+  Force convergence threshold (eV/Angstrom) passed to the gpridge dimer.
+  </details>
+- **`steps`** : `int`, default = `40`
+  <details><summary>Description</summary>
+  Maximum number of outer dimer iterations.
+  </details>
+- **`max_oracle_calls`** : `int`, default = `200`
+  <details><summary>Description</summary>
+  Budget of true force evaluations for one gpridge search, analogous to pARTn `evalf_max`. The number gpridge actually spends is stored on the event as `n_force_calls`.
+  </details>
+- **`mobile_radius`** : `float`, optional
+  <details><summary>Description</summary>
+  Atoms farther than this from the central atom are held fixed. None lets every atom move.
+  </details>
+- **`uncertainty`** : `str`, default = `'map'`
+  <details><summary>Description</summary>
+  Uncertainty mode of the gpridge Gaussian process. `map` is the plain choice.
+  </details>
+- **`relax_step`** : `float`, default = `0.6`
+  <details><summary>Description</summary>
+  Displacement (Angstrom) along the unstable mode used to leave the saddle before relaxing to the two minima.
+  </details>
+- **`minimize_fmax`** : `float`, default = `0.05`
+  <details><summary>Description</summary>
+  Force threshold (eV/Angstrom) for the minimizations that recover the minima.
+  </details>
+- **`minimize_steps`** : `int`, default = `80`
+  <details><summary>Description</summary>
+  Maximum steps for each of those minimizations.
+  </details>
+- **`hessian_step`** : `float`, default = `0.001`
+  <details><summary>Description</summary>
+  Finite-difference step (Angstrom) used to recover the unstable mode. gpridge does not return that vector.
+  </details>
+- **`curvature_threshold`** : `float`, default = `0.001`
+  <details><summary>Description</summary>
+  An eigenvalue below minus this value (eV/Angstrom^2) counts as a negative curvature.
+  </details>
+- **`verbose`** : `bool`, default = `False`
+  <details><summary>Description</summary>
+  If true, the gpridge dimer writes its progress log to standard error.
   </details>
 
 ---
