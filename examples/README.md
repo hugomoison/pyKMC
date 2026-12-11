@@ -1,7 +1,6 @@
 # Examples :
 
 `gpridge/input.in.template` selects the optional gpridge saddle-search backend. The other examples use pARTn.
- 
 
 This directory contains example atomistic systems used to test and illustrate the code.  
 

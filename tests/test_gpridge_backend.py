@@ -14,8 +14,50 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from pykmc.config import Config
-from pykmc.saddle.gpridge import require_gpridge
+from pykmc.config import Config, GpridgeConfig
+from pykmc.info_simulation import info_reference_event_searches, info_refinements
+from pykmc.refinement import Refinement
+from pykmc.result import (
+    Err,
+    ErrorInfo,
+    ErrorType,
+    EventRefinementOutput,
+    EventSearchOutput,
+    Ok,
+)
+from pykmc.saddle import gpridge as gpridge_backend
+from pykmc.saddle.gpridge import (
+    _distances,
+    _run_dimer,
+    require_active_volume_supported,
+    require_gpridge,
+)
+
+
+def _minimal_ini(extra_control: str = "", extra_sections: str = "") -> str:
+    return (
+        "[Control]\n"
+        "initial_config = ./initial.xyz\n"
+        "n_steps = 1\n"
+        "engine = lammps\n"
+        f"{extra_control}"
+        "[Lammps]\n"
+        "pair_style = eam/alloy\n"
+        "pair_coeff = * * pot.eam Cu\n"
+        "[AtomicEnvironment]\n"
+        "style = cna\n"
+        "rnei = 2.6\n"
+        "rcut = 5.0\n"
+        "[EventSearch]\n"
+        "style = gpridge\n"
+        "nsearch = 1\n"
+        "[RateConstant]\n"
+        "style = constant\n"
+        "[PSR]\n"
+        "style = ira\n"
+        "[IRA]\n"
+        f"{extra_sections}"
+    )
 
 
 def test_missing_gpridge_names_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -50,31 +92,165 @@ def test_example_config_selects_gpridge() -> None:
 
 def test_gpridge_section_is_required(tmp_path: Path) -> None:
     """Style gpridge without a [gpridge] section is rejected."""
-    text = (
-        "[Control]\n"
-        "initial_config = ./initial.xyz\n"
-        "n_steps = 1\n"
-        "engine = lammps\n"
-        "[Lammps]\n"
-        "pair_style = eam/alloy\n"
-        "pair_coeff = * * pot.eam Cu\n"
-        "[AtomicEnvironment]\n"
-        "style = cna\n"
-        "rnei = 2.6\n"
-        "rcut = 5.0\n"
-        "[EventSearch]\n"
-        "style = gpridge\n"
-        "nsearch = 1\n"
-        "[RateConstant]\n"
-        "style = constant\n"
-        "[PSR]\n"
-        "style = ira\n"
-        "[IRA]\n"
-    )
     path = tmp_path / "input.in"
-    path.write_text(text)
+    path.write_text(_minimal_ini())
     with pytest.raises(ValueError, match="gpridge"):
         Config.from_ini_file(str(path))
+
+
+def test_empty_gpridge_section_uses_defaults(tmp_path: Path) -> None:
+    """An empty [gpridge] section parses with defaults and accepts blank/none radius."""
+    empty_path = tmp_path / "empty.in"
+    empty_path.write_text(_minimal_ini(extra_sections="[gpridge]\n"))
+    config = Config.from_ini_file(str(empty_path))
+    assert config.gpridge is not None
+    assert config.gpridge == GpridgeConfig()
+    assert config.gpridge.mobile_radius is None
+    assert config.gpridge.verbose is False
+
+    for radius_line in ("mobile_radius = none\n", "mobile_radius =\n"):
+        rad_path = tmp_path / "radius.in"
+        rad_path.write_text(_minimal_ini(extra_sections=f"[gpridge]\n{radius_line}"))
+        parsed = Config.from_ini_file(str(rad_path))
+        assert parsed.gpridge is not None
+        assert parsed.gpridge.mobile_radius is None
+
+
+def test_gpridge_rejects_active_volume(tmp_path: Path) -> None:
+    """Active volume is rejected when eventsearch.style is gpridge."""
+    path = tmp_path / "av.in"
+    path.write_text(
+        _minimal_ini(
+            extra_control="active_volume = true\n",
+            extra_sections="[ActiveVolume]\n[gpridge]\n",
+        )
+    )
+    with pytest.raises(ValueError, match="active_volume"):
+        Config.from_ini_file(str(path))
+
+    cfg = Config.from_ini_file("examples/gpridge/input.in.template")
+    cfg.control.active_volume = True
+    with pytest.raises(ValueError, match="active_volume"):
+        require_active_volume_supported(cfg)
+
+
+def test_dimer_orientation_avoids_rigid_translation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Initial dimer axis aligns with push targets and skips rigid translations."""
+    seen_orients: list[np.ndarray | None] = []
+
+    class FakeGP:
+        def __init__(self, uncertainty: str = "map") -> None:
+            self.uncertainty = uncertainty
+
+    class FakeDimer:
+        def __init__(
+            self,
+            atoms: object,
+            *,
+            oracle: object,
+            gp: object,
+            orient: np.ndarray | None,
+            seed: int,
+            verbose: bool,
+        ) -> None:
+            seen_orients.append(None if orient is None else np.array(orient, copy=True))
+            self.atoms = atoms
+            self.oracle_calls = 3
+            self.termination_reason = "force_converged"
+
+        def run(
+            self,
+            *,
+            fmax: float,
+            steps: int,
+            max_oracle_calls: int | None,
+        ) -> bool:
+            return True
+
+    monkeypatch.setattr(
+        gpridge_backend, "require_gpridge", lambda: (FakeGP, FakeDimer)
+    )
+
+    positions = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [2.0, 0.0, 0.0],
+            [0.0, 2.0, 0.0],
+            [0.0, 0.0, 2.0],
+        ]
+    )
+    cell = np.diag([10.0, 10.0, 10.0])
+
+    def dummy_ef(pos: np.ndarray) -> tuple[float, np.ndarray]:
+        return 0.0, np.zeros_like(pos)
+
+    search_settings = GpridgeConfig(seed=3, push_mode="list", mobile_radius=None)
+    stopped = _run_dimer(
+        positions,
+        ["Cu"] * 4,
+        cell,
+        [True, True, True],
+        1,
+        dummy_ef,
+        search_settings,
+        np.array([1.0, 0.0, 0.0]),
+    )
+    assert not isinstance(stopped, Err)
+    assert seen_orients[0] is not None
+    np.testing.assert_allclose(seen_orients[0][1], [1.0, 0.0, 0.0])
+    np.testing.assert_allclose(seen_orients[0][[0, 2, 3]], 0.0)
+
+    refine_settings = GpridgeConfig(seed=3, push_step_size=0.0, mobile_radius=None)
+    stopped_refine = _run_dimer(
+        positions,
+        ["Cu"] * 4,
+        cell,
+        [True, True, True],
+        1,
+        dummy_ef,
+        refine_settings,
+        None,
+    )
+    assert not isinstance(stopped_refine, Err)
+    assert seen_orients[1] is None
+
+    # Open z-axis must not wrap across the vacuum.
+    slab_pos = np.array([[0.0, 0.0, 1.0], [0.0, 0.0, 9.0]])
+    dists = _distances(
+        slab_pos, slab_pos[0], np.diag([5.0, 5.0, 10.0]), np.array([True, True, False])
+    )
+    assert dists[1] == pytest.approx(8.0)
+
+
+def test_force_call_summaries_aggregate_and_omit_when_absent() -> None:
+    """Step summaries sum reported force calls and stay None for pARTn."""
+    pos = np.zeros((1, 3))
+    partn_search = Ok(EventSearchOutput(0, pos, pos, pos, 0.5, 0.5, 0))
+    assert info_reference_event_searches([partn_search]).n_force_calls is None
+
+    gp_ok = Ok(EventSearchOutput(0, pos, pos, pos, 0.5, 0.5, 0, n_force_calls=12))
+    gp_err = Err(
+        ErrorInfo(
+            type=ErrorType.EVENT_NOT_FOUND,
+            message="no saddle found",
+            variables={"n_force_calls": 8},
+        )
+    )
+    assert info_reference_event_searches([gp_ok, gp_err]).n_force_calls == 20
+
+    ref_ok = Ok(EventRefinementOutput(0, pos, 1.0, n_force_calls=7))
+    ref_rejected = Refinement.check_refinement_energy(
+        None,  # type: ignore[arg-type]
+        Ok(EventRefinementOutput(0, pos, 1.0, n_force_calls=5)),
+        energy_mismatch=0.5,
+        refined_energy_thr=0.05,
+    )
+    assert info_refinements([ref_ok, ref_rejected]).n_force_calls == 12
+    assert (
+        info_refinements([Ok(EventRefinementOutput(0, pos, 1.0))]).n_force_calls is None
+    )
 
 
 def _adatom_curvatures(
@@ -178,3 +354,23 @@ def test_emt_adatom_saddle_has_one_negative_mode() -> None:
     config = Config.from_ini_file("examples/gpridge/input.in.template")
     rate = compute_rate_Eyring(event.dE_forward, config)
     assert 0.0 < rate < config.rateconstant.k0
+
+    from pykmc.saddle.gpridge import refine_saddle
+
+    guess = np.array(start, copy=True)
+    guess[adatom, 0] += 0.55 * spacing
+    refined = refine_saddle(
+        positions=guess,
+        symbols=slab.get_chemical_symbols(),
+        cell=np.array(slab.cell),
+        pbc=[bool(flag) for flag in slab.pbc],
+        central_atom=adatom,
+        energy_and_forces=energy_and_forces,
+        settings=settings,
+    )
+    assert refined.is_ok(), refined.err_value()
+    polished = refined.ok_value()
+    assert polished.refined == "T"
+    assert polished.converged is True
+    assert polished.n_force_calls is not None and polished.n_force_calls > 0
+    assert abs(float(polished.saddle_positions[adatom, 0] - start[adatom, 0]) - bridge) < 0.05

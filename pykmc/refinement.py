@@ -272,10 +272,13 @@ class Refinement:
 
         """
         if energy_mismatch > refined_energy_thr:
+            calls = getattr(result_refine.ok_value(), "n_force_calls", None)
+            variables = {"n_force_calls": calls} if calls is not None else None
             return Err(
                 ErrorInfo(
                     type=ErrorType.REFINEMENT_INVALID_ENERGY_BARRIER,
                     message="refinement energy barrier does not match reference one",
+                    variables=variables,
                 )
             )
         else:

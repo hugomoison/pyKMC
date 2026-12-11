@@ -390,23 +390,34 @@ def _run_dimer(
     origin, symbol_list, box, periodic = _checked_geometry(
         positions, symbols, cell, pbc, central_atom
     )
-    mobile = _mobile_indices(origin, central_atom, settings.mobile_radius, box)
+    mobile = _mobile_indices(
+        origin, central_atom, settings.mobile_radius, box, periodic
+    )
     frozen = np.setdiff1d(np.arange(len(origin)), mobile).astype(int).tolist()
     seed = _resolve_seed(settings.seed)
-    direction = (
-        _unit(push_direction)
-        if push_direction is not None
-        else _random_unit(np.random.default_rng(seed))
-    )
+    step_size = float(settings.push_step_size)
+    targets = _push_targets(origin, central_atom, mobile, settings, box, periodic)
     pushed = np.array(origin, copy=True)
-    targets = _push_targets(origin, central_atom, mobile, settings, box)
-    pushed[targets] += direction * float(settings.push_step_size)
-    orient = np.zeros_like(origin)
-    orient[mobile] = direction
-    if float(np.linalg.norm(orient)) == 0.0:
-        orient_arg = None
+    if push_direction is not None or step_size > 0.0:
+        direction = (
+            _unit(push_direction)
+            if push_direction is not None
+            else _random_unit(np.random.default_rng(seed))
+        )
+        if step_size > 0.0:
+            pushed[targets] += direction * step_size
+        # Align the initial dimer axis with the pushed atoms unless pushing all
+        # atoms in a multi-atom system, where a uniform vector would be a rigid
+        # translation zero-mode.
+        if len(targets) < len(origin) or len(origin) == 1:
+            orient = np.zeros_like(origin)
+            orient[targets] = direction
+            orient_norm = float(np.linalg.norm(orient))
+            orient_arg = orient / orient_norm if orient_norm > 0.0 else None
+        else:
+            orient_arg = None
     else:
-        orient_arg = orient
+        orient_arg = None
 
     atoms = _make_atoms(symbol_list, pushed, box, periodic, frozen)
     oracle = _callback_calculator(energy_and_forces)
@@ -487,11 +498,12 @@ def _mobile_indices(
     central_atom: int,
     radius: float | None,
     cell: np.ndarray,
+    pbc: np.ndarray | None = None,
 ) -> np.ndarray:
     """Atoms allowed to move. ``radius`` None leaves every atom mobile."""
     if radius is None or float(radius) <= 0.0:
         return np.arange(len(positions), dtype=int)
-    distances = _distances(positions, positions[central_atom], cell)
+    distances = _distances(positions, positions[central_atom], cell, pbc)
     mobile = np.flatnonzero(distances <= float(radius)).astype(int)
     if central_atom not in set(mobile.tolist()):
         mobile = np.append(mobile, central_atom)
@@ -504,11 +516,12 @@ def _push_targets(
     mobile: np.ndarray,
     settings: GpridgeConfig,
     cell: np.ndarray,
+    pbc: np.ndarray | None = None,
 ) -> np.ndarray:
     """Mobile atoms that receive the initial push."""
     if settings.push_mode == "list":
         return np.array([central_atom], dtype=int)
-    distances = _distances(positions, positions[central_atom], cell)
+    distances = _distances(positions, positions[central_atom], cell, pbc)
     chosen = mobile[distances[mobile] <= float(settings.push_dist_thr)]
     if chosen.size == 0:
         return np.array([central_atom], dtype=int)
@@ -516,12 +529,17 @@ def _push_targets(
 
 
 def _distances(
-    positions: np.ndarray, origin: np.ndarray, cell: np.ndarray
+    positions: np.ndarray,
+    origin: np.ndarray,
+    cell: np.ndarray,
+    pbc: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Orthorhombic minimum-image distances from one point, matching ``compute_delr``."""
+    """Orthorhombic minimum-image distances along periodic axes."""
     delta = positions - origin.reshape(1, 3)
     lengths = np.linalg.norm(cell, axis=1)
     for axis in range(3):
+        if pbc is not None and not bool(pbc[axis]):
+            continue
         length = float(lengths[axis])
         if length > 0.0:
             delta[:, axis] -= length * np.round(delta[:, axis] / length)

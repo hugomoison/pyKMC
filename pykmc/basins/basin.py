@@ -348,7 +348,20 @@ class BasinsGenericEvents() :
                 saddle_positions = geometry.transform_positions(saddle_positions, psr_output.rotation_matrix, psr_output.translation_matrix, psr_output.permutation_matrix)
                 neighbors = self.states[row["state"]].neighbors_list.get_neighbors('rcut', row["central_atom"])
 
-                if self.config.control.active_volume==True:
+                if self.config.eventsearch.style == "gpridge":
+                    from ..saddle.gpridge import require_active_volume_supported
+
+                    require_active_volume_supported(self.config)
+                    tmp_system.update_positions(saddle_positions, atom_idx=neighbors)
+                    future2 = self.manager.gpridge_refine(
+                        self.config,
+                        row["central_atom"],
+                        tmp_system.positions.copy(),
+                        cell=np.array(tmp_system.cell, dtype=float, copy=True),
+                        symbols=[str(symbol) for symbol in tmp_system.types],
+                        pbc=[bool(flag) for flag in np.asarray(tmp_system.pbc)],
+                    )
+                elif self.config.control.active_volume==True:
                     # add a job to manager queue
                     future2 = self.manager.partn_refine(self.config, row["central_atom"],
                                                   tmp_system.positions.copy(),

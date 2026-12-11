@@ -425,7 +425,7 @@
   </details>
 - **`max_oracle_calls`** : `int`, default = `200`
   <details><summary>Description</summary>
-  Budget of true force evaluations for one gpridge search, analogous to pARTn `evalf_max`. The number gpridge actually spends is stored on the event as `n_force_calls`.
+  Budget of true force evaluations for one gpridge search, analogous to pARTn `evalf_max`. 0 leaves the search unbounded. The number gpridge actually spends is stored on the event as `n_force_calls`.
   </details>
 - **`mobile_radius`** : `float`, optional
   <details><summary>Description</summary>

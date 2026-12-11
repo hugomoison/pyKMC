@@ -466,6 +466,7 @@ class GpridgeConfig(BaseModel):
         default=0,
         description="Seed for the initial push and the dimer orientation. "
         "0 draws a new seed, as pARTn's zseed does.",
+        ge=0,
     )
     push_mode: Literal["list", "rad"] = Field(
         default="list",
@@ -476,14 +477,17 @@ class GpridgeConfig(BaseModel):
     push_dist_thr: float = Field(
         default=3.0,
         description="Cutoff (Angstrom) for `push_mode = rad`.",
+        gt=0.0,
     )
     push_step_size: float = Field(
         default=0.4,
         description="Length (Angstrom) of the initial push off the reactant minimum.",
+        ge=0.0,
     )
     fmax: float = Field(
         default=0.05,
         description="Force convergence threshold (eV/Angstrom) passed to the gpridge dimer.",
+        gt=0.0,
     )
     steps: int = Field(
         default=40,
@@ -495,6 +499,7 @@ class GpridgeConfig(BaseModel):
         description="Budget of true force evaluations for one gpridge search, "
         "analogous to pARTn `evalf_max`. 0 leaves the search unbounded. "
         "The number gpridge actually spends is stored on the event.",
+        ge=0,
     )
     mobile_radius: Optional[float] = Field(
         default=None,
@@ -509,10 +514,12 @@ class GpridgeConfig(BaseModel):
         default=0.6,
         description="Displacement (Angstrom) along the unstable mode used to leave the "
         "saddle before relaxing to the two minima.",
+        gt=0.0,
     )
     minimize_fmax: float = Field(
         default=0.05,
         description="Force threshold (eV/Angstrom) for the minimizations that recover the minima.",
+        gt=0.0,
     )
     minimize_steps: int = Field(
         default=80,
@@ -523,10 +530,12 @@ class GpridgeConfig(BaseModel):
         default=1.0e-3,
         description="Finite-difference step (Angstrom) used to recover the unstable mode. "
         "gpridge does not return that vector.",
+        gt=0.0,
     )
     curvature_threshold: float = Field(
         default=1.0e-3,
         description="An eigenvalue below minus this value (eV/Angstrom^2) counts as a negative curvature.",
+        ge=0.0,
     )
     verbose: bool = Field(
         default=False,
@@ -536,8 +545,10 @@ class GpridgeConfig(BaseModel):
     @field_validator("mobile_radius", mode="before")
     @classmethod
     def parse_optional_float(cls, value: object) -> object:
-        """Accept an empty radius written as `none` in an INI file."""
-        if value is None or (isinstance(value, str) and value.strip().lower() == "none"):
+        """Accept an empty radius or `none` written in an INI file."""
+        if value is None or (
+            isinstance(value, str) and value.strip().lower() in {"", "none"}
+        ):
             return None
         return value
 
@@ -803,6 +814,11 @@ class Config(BaseModel):
                                 field_path, condition_value, missing_fields
                             )
                         )
+        if self.eventsearch.style == "gpridge" and self.control.active_volume:
+            raise ValueError(
+                "eventsearch.style = gpridge does not support control.active_volume. "
+                "Keep style = partn for active-volume searches."
+            )
         return self
 
 

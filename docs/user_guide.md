@@ -145,7 +145,7 @@ The `[EventSearch]` section lets you define:
 - if a refinement is successful.
 
 This section requires two mandatory keys:
-- `style` : the algorithm used to perform event searches. `partn` is the default. `gpridge` selects the optional Gaussian-process dimer backend described below.
+- `style` : the algorithm used to perform event searches. `partn` is the standard backend; `gpridge` selects the optional Gaussian-process dimer backend described below.
 - `nsearch` : number of event searches to perform per atomic environment.
 
 A minimal configuration looks like:
