@@ -142,6 +142,18 @@ class EventSearchOutput:
         Index of the atom that moved the most during the transition.
     cell : Optional[np.ndarray]
         Simulation cell, if applicable.
+    mode : Optional[np.ndarray]
+        Unstable mode at the saddle, shape ``(N, 3)``, unit length.
+        Set by the gpridge backend. pARTn leaves it empty.
+    n_force_calls : Optional[int]
+        True force evaluations spent by the saddle search. gpridge records
+        its oracle count here. pARTn leaves it empty.
+    converged : Optional[bool]
+        Whether the saddle search certified a first-order saddle.
+    curvature : Optional[float]
+        Curvature (eV/Angstrom^2) along ``mode``. Negative at a first-order saddle.
+    termination_reason : Optional[str]
+        Short name of why the saddle search stopped.
 
     """
 
@@ -154,6 +166,11 @@ class EventSearchOutput:
     move_atom_index: int
     #map: np.ndarray
     cell: Optional[np.ndarray] = None
+    mode: Optional[np.ndarray] = None
+    n_force_calls: Optional[int] = None
+    converged: Optional[bool] = None
+    curvature: Optional[float] = None
+    termination_reason: Optional[str] = None
 
 
 @dataclass
@@ -176,6 +193,12 @@ class EventRefinementOutput:
         Index of the corresponding reference event (if matched).
     refined: Optional[str] 
         If the event has been refined (T: True, F: False, B: In basin)
+    n_force_calls : Optional[int]
+        True force evaluations spent polishing the saddle.
+    converged : Optional[bool]
+        Whether the refinement search certified a first-order saddle.
+    termination_reason : Optional[str]
+        Short name of why the refinement search stopped.
     """
 
     central_atom_index: int
@@ -185,6 +208,9 @@ class EventRefinementOutput:
     dE_forward: Optional[float] = None
     num_reference_event: Optional[int] = None
     refined: Optional[str] = None
+    n_force_calls: Optional[int] = None
+    converged: Optional[bool] = None
+    termination_reason: Optional[str] = None
 
 
 @dataclass
@@ -278,12 +304,16 @@ class ReferenceEventSearchInfo:
         Number of successful event searches.
     n_fails : dict[str, int]
         Dictionary mapping failure reasons (as strings) to the number of occurrences.
+    n_force_calls : Optional[int]
+        Sum of force evaluations reported by the searches. Empty when the
+        backend does not report a count, so a pARTn log is unchanged.
 
     """
 
     total_event_searches: int
     n_successes: int
     n_fails: dict[str, int]
+    n_force_calls: Optional[int] = None
 
 
 @dataclass
@@ -315,12 +345,15 @@ class RefinementsInfo:
         Number of successful refinements.
     n_fails : dict[str, int]
         Dictionary mapping refinement failure reasons.
+    n_force_calls : Optional[int]
+        Sum of force evaluations reported by the refinements.
 
     """
 
     n_attempts: int
     n_sucesses: int
     n_fails: dict[str, int]
+    n_force_calls: Optional[int] = None
 
 @dataclass
 class EventsInfo: 

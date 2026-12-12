@@ -83,6 +83,39 @@ def get_total_energy(engine, positions=None) :
     if engine.rank == 0 :
         return result
 
+def get_energy_and_forces(engine, positions=None):
+    """Return the potential energy and the forces at ``positions``.
+
+    Energy is in eV and forces are in eV/Angstrom, the LAMMPS metal units
+    and the sign ASE and gpridge expect (forces point downhill). The call
+    is collective: every engine rank must enter it. Only rank 0 returns
+    the arrays; the other ranks return None, as the other gather helpers do.
+
+    Parameters
+    ----------
+    engine : MpiApiEngine
+        LAMMPS engine.
+    positions : np.ndarray, optional
+        Atomic positions. The current positions are used when this is omitted.
+
+    Returns
+    -------
+    tuple[float, np.ndarray] or None
+        ``(energy, forces)`` on rank 0. ``forces`` has shape ``(N, 3)``.
+
+    """
+    if positions is not None:
+        set_positions(engine=engine, positions=positions)
+    engine.command("run 0")
+    energy = engine.lmp.get_thermo("pe")
+    raw_forces = engine.lmp.gather_atoms("f", 1, 3)
+    if engine.rank == 0:
+        forces = np.ctypeslib.as_array(raw_forces)
+        forces = np.array(forces, dtype=np.float64, copy=True).reshape(-1, 3)
+        return float(energy), forces
+    return None
+
+
 def get_potential_energy(engine, positions = None) :
     if positions is not None :
         set_positions(engine=engine, positions=positions)

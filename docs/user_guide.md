@@ -145,7 +145,7 @@ The `[EventSearch]` section lets you define:
 - if a refinement is successful.
 
 This section requires two mandatory keys:
-- `style` : the algorithm used to perform event searches. _Currently, only partn is supported._
+- `style` : the algorithm used to perform event searches. `partn` is the standard backend; `gpridge` selects the optional Gaussian-process dimer backend described below.
 - `nsearch` : number of event searches to perform per atomic environment.
 
 A minimal configuration looks like:
@@ -191,6 +191,41 @@ r_eigval_th = -0.02
 ```
 
 For a detailed explanation of the pARTn algorithm and its parameters, please refer to the official pARTn documentation.
+
+### gpridge
+
+`style = gpridge` runs a single-ended saddle search with [gpridge](https://gpridge.rgoswami.me/)'s GP dimer instead of pARTn. LAMMPS is still the energy and force engine: each gpridge evaluation calls the same potential. The dimer result is stored as a normal event (reactant, saddle, product, forward and backward barriers), so the reference table and the constant prefactor are unchanged.
+
+gpridge is not installed with pyKMC. Install the optional extra, or install gpridge into the same environment:
+
+```bash
+pip install 'pykmc[gpridge]'
+```
+
+If `style = gpridge` is selected and gpridge cannot be imported, the search raises an `ImportError` that names this extra. The package is imported only when a search actually runs.
+
+A `[gpridge]` section is required. An empty section keeps the defaults. `max_oracle_calls` is the force-evaluation budget, in the same role as pARTn's `evalf_max`. The number of true potential calls gpridge spends is stored on the event as `n_force_calls` and added into the step summary when a search reports it. `mobile_radius` freezes atoms far from the central atom; leave it near `rcut` so the surrogate stays small. `None` moves every atom.
+
+After a converged stop, the dimer reports the unstable mode, the curvature along it, and the absolute saddle energy. pyKMC follows that mode to the two minima. A search that does not converge, including an uncertified force stop, is not accepted: the stored curvature is only the rotation estimate. `n_force_calls` is the dimer's own oracle count. The two endpoint minimizations are extra calls and are not included in that count.
+
+Active volumes are not driven by this backend. Keep `style = partn` when `active_volume = True`.
+
+```INI
+[EventSearch]
+style = gpridge
+nsearch = 5
+
+[gpridge]
+seed = 1
+push_mode = list
+push_step_size = 0.4
+fmax = 0.05
+steps = 40
+max_oracle_calls = 200
+mobile_radius = 6.5
+```
+
+A complete file is `examples/gpridge/input.in.template`.
 
 ## Rate Constant 
 

@@ -176,6 +176,82 @@ class Manager:
             futures.append(f) 
         return futures
 
+    def gpridge_search(self, config, central_atom: list[int], positions=None, cell=None, symbols=None, pbc=None) -> list[Future] :
+        """Queue one gpridge event search per central atom.
+
+        Parameters
+        ----------
+        config : Config
+            Simulation configuration.
+        central_atom : list[int]
+            Atoms to search around.
+        positions : np.ndarray, optional
+            Reactant positions.
+        cell : np.ndarray, optional
+            Simulation cell.
+        symbols : list[str], optional
+            Chemical symbols.
+        pbc : list[bool], optional
+            Periodic boundary flags.
+
+        Returns
+        -------
+        list[Future]
+            One future per central atom.
+
+        """
+        futures = []
+        for atom in central_atom :
+            f = self.submit_job(
+                "gpridge_search",
+                {
+                    "config": config,
+                    "central_atom_idx": atom,
+                    "positions": positions,
+                    "cell": cell,
+                    "symbols": symbols,
+                    "pbc": pbc,
+                },
+            )
+            futures.append(f)
+        return futures
+
+    def gpridge_refine(self, config, central_atom: int, positions=None, cell=None, symbols=None, pbc=None) -> Future :
+        """Queue one gpridge saddle refinement.
+
+        Parameters
+        ----------
+        config : Config
+            Simulation configuration.
+        central_atom : int
+            Atom the refinement is associated with.
+        positions : np.ndarray, optional
+            Saddle guess.
+        cell : np.ndarray, optional
+            Simulation cell.
+        symbols : list[str], optional
+            Chemical symbols.
+        pbc : list[bool], optional
+            Periodic boundary flags.
+
+        Returns
+        -------
+        Future
+            The refinement job.
+
+        """
+        return self.submit_job(
+            "gpridge_refine",
+            {
+                "config": config,
+                "central_atom_idx": central_atom,
+                "positions": positions,
+                "cell": cell,
+                "symbols": symbols,
+                "pbc": pbc,
+            },
+        )
+
     def partn_refine(self, config, central_atom: int, positions=None, cell=None, type=None, saddle_idx=None, saddle_positions=None) -> list[Future] :
         future = self.submit_job("partn_refine", {"config": config, "central_atom_idx": central_atom, "positions": positions, "cell":cell, "type":type, "saddle_idx":saddle_idx, "saddle_positions":saddle_positions})
         return future

@@ -224,6 +224,136 @@ class MpiApiSession :
         finally : 
             self._is_busy = False
 
+    def get_energy_and_forces(self, positions=None):
+        """Return ``(energy, forces)`` from the LAMMPS engine.
+
+        Parameters
+        ----------
+        positions : np.ndarray, optional
+            Geometry to evaluate. The engine's current geometry is used
+            when this is omitted.
+
+        Returns
+        -------
+        tuple[float, np.ndarray]
+            Potential energy in eV and forces in eV/Angstrom.
+
+        """
+        self._is_busy = True
+        try:
+            self.send_message(
+                {"type": "get_energy_and_forces", "value": {"positions": positions}}
+            )
+            msg = self.messenger.recv(source=self.engine_master_rank, tag=1)
+            if msg.get("type") == "result":
+                return msg["value"]
+            raise RuntimeError(f"Unexpected message type: {msg}")
+        finally:
+            self._is_busy = False
+
+    def _gpridge_callback(self, positions: np.ndarray) -> tuple[float, np.ndarray]:
+        """Evaluate one geometry on the engine for a gpridge search."""
+        result = self.get_energy_and_forces(positions)
+        if result is None:
+            raise RuntimeError("LAMMPS did not return energy and forces")
+        energy, forces = result
+        return float(energy), np.array(forces, dtype=np.float64, copy=True)
+
+    def gpridge_search(
+        self, config, central_atom_idx, positions=None, cell=None, symbols=None, pbc=None
+    ):
+        """Run one gpridge event search on this session's LAMMPS engine.
+
+        Parameters
+        ----------
+        config : Config
+            Simulation configuration. ``eventsearch.style`` must be ``gpridge``.
+        central_atom_idx : int
+            Atom the initial push is built around.
+        positions : np.ndarray
+            Reactant minimum.
+        cell : np.ndarray
+            Simulation cell.
+        symbols : list[str]
+            Chemical symbols.
+        pbc : list[bool]
+            Periodic boundary flags.
+
+        Returns
+        -------
+        Result
+            The event search result.
+
+        """
+        from ....saddle.gpridge import require_active_volume_supported, search_event
+
+        require_active_volume_supported(config)
+        if positions is None or cell is None or symbols is None or pbc is None:
+            raise ValueError(
+                "gpridge event search needs positions, cell, symbols and pbc"
+            )
+        if config.gpridge is None:
+            raise ValueError("Section [gpridge] is required when style is gpridge")
+        rcut = config.atomicenvironment.rcut
+        if rcut is None:
+            raise ValueError("gpridge event search needs atomicenvironment.rcut")
+        return search_event(
+            positions=positions,
+            symbols=symbols,
+            cell=cell,
+            pbc=pbc,
+            central_atom=int(central_atom_idx),
+            energy_and_forces=self._gpridge_callback,
+            settings=config.gpridge,
+            delr_threshold=float(config.eventsearch.delr_thr),
+            rcut=float(rcut),
+        )
+
+    def gpridge_refine(
+        self, config, central_atom_idx, positions=None, cell=None, symbols=None, pbc=None
+    ):
+        """Polish one saddle guess with gpridge on this session's engine.
+
+        Parameters
+        ----------
+        config : Config
+            Simulation configuration.
+        central_atom_idx : int
+            Atom the refinement is associated with.
+        positions : np.ndarray
+            Saddle guess.
+        cell : np.ndarray
+            Simulation cell.
+        symbols : list[str]
+            Chemical symbols.
+        pbc : list[bool]
+            Periodic boundary flags.
+
+        Returns
+        -------
+        Result
+            The refinement result. ``E_saddle`` is the absolute energy.
+
+        """
+        from ....saddle.gpridge import refine_saddle, require_active_volume_supported
+
+        require_active_volume_supported(config)
+        if positions is None or cell is None or symbols is None or pbc is None:
+            raise ValueError(
+                "gpridge refinement needs positions, cell, symbols and pbc"
+            )
+        if config.gpridge is None:
+            raise ValueError("Section [gpridge] is required when style is gpridge")
+        return refine_saddle(
+            positions=positions,
+            symbols=symbols,
+            cell=cell,
+            pbc=pbc,
+            central_atom=int(central_atom_idx),
+            energy_and_forces=self._gpridge_callback,
+            settings=config.gpridge,
+        )
+
     #@session_locked
     def partn_search(self, config, central_atom_idx, positions=None, cell=None, type=None) :
         self._is_busy = True 

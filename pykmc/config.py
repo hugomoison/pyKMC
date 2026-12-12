@@ -127,7 +127,10 @@ class AtomicEnvironmentConfig(BaseModel):
 class EventSearchConfig(BaseModel):
     """Event search parameters."""
 
-    style: Literal["partn"] = Field(..., description="Method used to find events.")
+    style: Literal["partn", "gpridge"] = Field(
+        ...,
+        description="Method used to find events. `gpridge` is optional and is imported only when selected.",
+    )
     nsearch: int = Field(
         ...,
         description="Number of event searches to perform per unique atomic environment.",
@@ -451,6 +454,106 @@ class PartnConfig(BaseModel):
                 raise ValueError(f"Invalid list of integers: {v}")
         return v
 
+class GpridgeConfig(BaseModel):
+    """gpridge dimer settings for event search and saddle refinement.
+
+    Used when ``[EventSearch] style = gpridge``. An empty ``[gpridge]``
+    section keeps these defaults. gpridge itself is not imported while the
+    file is parsed.
+    """
+
+    seed: int = Field(
+        default=0,
+        description="Seed for the initial push and the dimer orientation. "
+        "0 draws a new seed, as pARTn's zseed does.",
+        ge=0,
+    )
+    push_mode: Literal["list", "rad"] = Field(
+        default="list",
+        description="How the initial push that leaves the minimum is applied. "
+        "`list` moves only the central atom. `rad` moves every mobile atom "
+        "within `push_dist_thr`.",
+    )
+    push_dist_thr: float = Field(
+        default=3.0,
+        description="Cutoff (Angstrom) for `push_mode = rad`.",
+        gt=0.0,
+    )
+    push_step_size: float = Field(
+        default=0.4,
+        description="Length (Angstrom) of the initial push off the reactant minimum.",
+        ge=0.0,
+    )
+    fmax: float = Field(
+        default=0.05,
+        description="Force convergence threshold (eV/Angstrom) passed to the gpridge dimer.",
+        gt=0.0,
+    )
+    steps: int = Field(
+        default=40,
+        description="Maximum number of outer dimer iterations.",
+        gt=0,
+    )
+    max_oracle_calls: int = Field(
+        default=200,
+        description="Budget of true force evaluations for one gpridge search, "
+        "analogous to pARTn `evalf_max`. 0 leaves the search unbounded. "
+        "The number gpridge actually spends is stored on the event.",
+        ge=0,
+    )
+    mobile_radius: Optional[float] = Field(
+        default=None,
+        description="Atoms farther than this from the central atom are held fixed. "
+        "None lets every atom move. A radius near `rcut` keeps the Gaussian process small.",
+    )
+    uncertainty: str = Field(
+        default="map",
+        description="Uncertainty mode of the gpridge Gaussian process. `map` is the plain choice.",
+    )
+    relax_step: float = Field(
+        default=0.6,
+        description="Displacement (Angstrom) along the unstable mode used to leave the "
+        "saddle before relaxing to the two minima.",
+        gt=0.0,
+    )
+    minimize_fmax: float = Field(
+        default=0.05,
+        description="Force threshold (eV/Angstrom) for the minimizations that recover the minima.",
+        gt=0.0,
+    )
+    minimize_steps: int = Field(
+        default=80,
+        description="Maximum steps for each of those minimizations.",
+        gt=0,
+    )
+    verbose: bool = Field(
+        default=False,
+        description="If true, the gpridge dimer writes its progress log to standard error.",
+    )
+
+    @field_validator("mobile_radius", mode="before")
+    @classmethod
+    def parse_optional_float(cls, value: object) -> object:
+        """Accept an empty radius or `none` written in an INI file."""
+        if value is None or (
+            isinstance(value, str) and value.strip().lower() in {"", "none"}
+        ):
+            return None
+        return value
+
+    @field_validator("verbose", mode="before")
+    @classmethod
+    def parse_bool(cls, value: object) -> object:
+        """Accept the true/false strings an INI file stores."""
+        if isinstance(value, str):
+            text = value.strip().lower()
+            if text in {"1", "true", "yes", "on"}:
+                return True
+            if text in {"0", "false", "no", "off"}:
+                return False
+        return value
+
+
 class RateConstantConfig(BaseModel):
     """Rate constant computation parameters."""
 
@@ -580,6 +683,11 @@ class Config(BaseModel):
         default=None, description="pARTn parameters controling the event searches"
     )
 
+    gpridge: Optional[GpridgeConfig] = Field(
+        default=None,
+        description="gpridge dimer parameters. Required when eventsearch.style is gpridge.",
+    )
+
     ira: Optional[IraConfig] = Field(default=None, description="IRA parameters.")
 
     basin: Optional[BasinConfig] = Field(default=None, description="Basin parameters")
@@ -676,6 +784,7 @@ class Config(BaseModel):
         validation_rules = {
             ("control.engine", "lammps"): ["lammps"],
             ("eventsearch.style", "partn"): ["partn"],
+            ("eventsearch.style", "gpridge"): ["gpridge"],
             ("psr.style", "ira"): ["ira"],
             ("control.basin", True) : ["basin"], 
             ("control.active_volume", True) : ["activevolume"]
@@ -694,6 +803,11 @@ class Config(BaseModel):
                                 field_path, condition_value, missing_fields
                             )
                         )
+        if self.eventsearch.style == "gpridge" and self.control.active_volume:
+            raise ValueError(
+                "eventsearch.style = gpridge does not support control.active_volume. "
+                "Keep style = partn for active-volume searches."
+            )
         return self
 
 

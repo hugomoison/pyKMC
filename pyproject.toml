@@ -17,6 +17,9 @@ dependencies = ["ase>=3.24.0", "lammps>=2024.8.29.1.0", "mpi4py>=4.0.2", "numpy>
 
 
 [project.optional-dependencies]
+gpridge = [
+    "gpridge",
+]
 dev = [
     "mkdocs",
     "mkdocs-material",

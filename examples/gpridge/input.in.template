@@ -1,0 +1,46 @@
+[Control]
+initial_config = ./initial_config.xyz
+n_steps = 10
+engine = lammps
+verbosity = 1
+
+[Lammps]
+pair_style = eam/alloy
+pair_coeff = * * ./Cu01.eam.alloy Cu
+min_style = cg
+minimize = 1.0e-6 1.0e-8 1000 1000
+
+[AtomicEnvironment]
+style = cna/graph
+rnei = 2.6
+rcut = 6.5
+
+[EventSearch]
+style = gpridge
+nsearch = 5
+emax_event = 5.0
+emin_event = 0.0
+delr_thr = 0.5
+
+[gpridge]
+seed = 1
+push_mode = list
+push_step_size = 0.4
+fmax = 0.05
+steps = 40
+max_oracle_calls = 200
+mobile_radius = 6.5
+relax_step = 0.6
+verbose = false
+
+[RateConstant]
+style = constant
+k0 = 10.0
+T = 300.0
+
+[PSR]
+style = ira
+matching_score_thr = 0.4
+
+[IRA]
+kmax_factor = 1.8
