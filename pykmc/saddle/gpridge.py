@@ -179,6 +179,12 @@ def search_event(
     if isinstance(stopped, Err):
         return stopped
 
+    if stopped.mode is None or stopped.curvature is None:
+        return _not_found(
+            "the dimer stop does not report a negative curvature along its final mode",
+            stopped.n_force_calls,
+            stopped.termination_reason,
+        )
     mode = np.array(stopped.mode, dtype=np.float64, copy=True)
     curvature = float(stopped.curvature)
 
@@ -329,6 +335,7 @@ def refine_saddle(
         energy_and_forces,
         parked,
         push_direction,
+        require_mode=False,
     )
     if isinstance(stopped, Err):
         return stopped
@@ -360,8 +367,8 @@ class _DimerStop:
     frozen: list[int]
     n_force_calls: int
     termination_reason: str
-    mode: np.ndarray
-    curvature: float
+    mode: np.ndarray | None
+    curvature: float | None
     absolute_energy: float
 
 
@@ -374,6 +381,8 @@ def _run_dimer(
     energy_and_forces: EnergyAndForces,
     settings: GpridgeConfig,
     push_direction: np.ndarray | None,
+    *,
+    require_mode: bool = True,
 ) -> _DimerStop | Err[ErrorInfo]:
     """Run GPDimer from a pushed copy of ``positions``."""
     gaussian_process, gp_dimer = require_gpridge()
@@ -441,10 +450,16 @@ def _run_dimer(
     # rotation estimate. That curvature is not a certified Rayleigh quotient.
     if not converged or reason == "uncertified_force_stop":
         return _not_found("no saddle found", calls, reason)
+    absolute_energy = _published_float(dimer, "absolute_energy_eV")
+    if absolute_energy is None:
+        return _not_found(
+            "the dimer stop does not report an absolute saddle energy",
+            calls,
+            reason,
+        )
     mode = _published_mode(dimer, len(origin))
     curvature = _published_float(dimer, "curvature")
-    absolute_energy = _published_float(dimer, "absolute_energy_eV")
-    if mode is None or curvature is None or absolute_energy is None or curvature >= 0.0:
+    if require_mode and (mode is None or curvature is None or curvature >= 0.0):
         return _not_found(
             "the dimer stop does not report a negative curvature along its final mode",
             calls,
@@ -556,11 +571,14 @@ def _published_mode(dimer: object, n_atoms: int) -> np.ndarray | None:
         raw = dimer.final_orientation  # type: ignore[attr-defined]
     except AttributeError:
         return None
-    mode = np.array(raw, dtype=np.float64, copy=True)
+    try:
+        mode = np.array(raw, dtype=np.float64, copy=True)
+    except (TypeError, ValueError):
+        return None
     if mode.shape != (n_atoms, 3) or not np.isfinite(mode).all():
         return None
     norm = float(np.linalg.norm(mode))
-    if norm == 0.0:
+    if not np.isfinite(norm) or norm == 0.0:
         return None
     mode /= norm
     return mode

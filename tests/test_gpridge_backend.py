@@ -291,6 +291,7 @@ class _PublishingDimer:
         publish: bool = True,
         converged: bool = True,
         reason: str = "force_converged",
+        curvature: float = -2.5,
     ) -> None:
         self.atoms = atoms
         self.oracle_calls = 4
@@ -301,7 +302,7 @@ class _PublishingDimer:
             mode = np.zeros_like(positions)
             mode[0, 0] = 1.0
             self.final_orientation = mode
-            self.curvature = -2.5
+            self.curvature = curvature
             self.absolute_energy_eV = 1.5
 
     def run(
@@ -408,6 +409,60 @@ def test_search_rejects_a_dimer_without_a_certified_mode(
     assert isinstance(reported_true, Err)
     assert reported_true.err_value().message == "no saddle found"
     assert reported_calls == []
+
+
+def test_refine_accepts_certified_saddle_without_negative_mode_curvature(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Refinement uses the certified stop and absolute energy, not the mode.
+
+    When a saddle guess is already under fmax, GPDimer certifies index 1 with
+    its force-stop stencil without rotating its random initial orientation,
+    so the published curvature along that unrotated vector can be positive.
+    """
+
+    def install(**kwargs: object) -> None:
+        monkeypatch.setattr(
+            gpridge_backend,
+            "require_gpridge",
+            lambda: (
+                _FakeGP,
+                lambda *args, **kw: _PublishingDimer(*args, **kw, **kwargs),
+            ),
+        )
+
+    positions = np.zeros((1, 3))
+    cell = np.diag([10.0, 10.0, 10.0])
+
+    def run_refine(**kwargs: object) -> tuple[object, list[np.ndarray]]:
+        install(**kwargs)
+        calls: list[np.ndarray] = []
+        result = gpridge_backend.refine_saddle(
+            positions=positions,
+            symbols=["Cu"],
+            cell=cell,
+            pbc=[False, False, False],
+            central_atom=0,
+            energy_and_forces=_zero_force(calls),
+            settings=GpridgeConfig(seed=1),
+        )
+        return result, calls
+
+    already_at_saddle, ok_calls = run_refine(curvature=2.0)
+    assert isinstance(already_at_saddle, Ok)
+    assert already_at_saddle.ok_value().E_saddle == pytest.approx(1.5)
+    assert ok_calls == []
+
+    missing_energy, missing_calls = run_refine(publish=False)
+    assert isinstance(missing_energy, Err)
+    assert missing_calls == []
+
+    uncertified, uncertified_calls = run_refine(
+        converged=True, reason="uncertified_force_stop"
+    )
+    assert isinstance(uncertified, Err)
+    assert uncertified.err_value().message == "no saddle found"
+    assert uncertified_calls == []
 
 
 @pytest.mark.skipif(
@@ -552,4 +607,20 @@ def test_emt_adatom_saddle_has_one_negative_mode() -> None:
     assert (
         abs(float(polished.saddle_positions[adatom, 0] - start[adatom, 0]) - bridge)
         < 0.05
+    )
+
+    at_saddle = refine_saddle(
+        positions=event.saddle_positions,
+        symbols=slab.get_chemical_symbols(),
+        cell=np.array(slab.cell),
+        pbc=[bool(flag) for flag in slab.pbc],
+        central_atom=adatom,
+        energy_and_forces=energy_and_forces,
+        settings=settings,
+    )
+    assert at_saddle.is_ok(), at_saddle.err_value()
+    assert at_saddle.ok_value().converged is True
+    assert at_saddle.ok_value().termination_reason == "force_converged"
+    assert at_saddle.ok_value().E_saddle == pytest.approx(
+        polished.E_saddle, abs=1.0e-3
     )
