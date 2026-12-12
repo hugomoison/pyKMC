@@ -526,17 +526,6 @@ class GpridgeConfig(BaseModel):
         description="Maximum steps for each of those minimizations.",
         gt=0,
     )
-    hessian_step: float = Field(
-        default=1.0e-3,
-        description="Finite-difference step (Angstrom) used to recover the unstable mode. "
-        "gpridge does not return that vector.",
-        gt=0.0,
-    )
-    curvature_threshold: float = Field(
-        default=1.0e-3,
-        description="An eigenvalue below minus this value (eV/Angstrom^2) counts as a negative curvature.",
-        ge=0.0,
-    )
     verbose: bool = Field(
         default=False,
         description="If true, the gpridge dimer writes its progress log to standard error.",

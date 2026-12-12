@@ -447,14 +447,6 @@
   <details><summary>Description</summary>
   Maximum steps for each of those minimizations.
   </details>
-- **`hessian_step`** : `float`, default = `0.001`
-  <details><summary>Description</summary>
-  Finite-difference step (Angstrom) used to recover the unstable mode. gpridge does not return that vector.
-  </details>
-- **`curvature_threshold`** : `float`, default = `0.001`
-  <details><summary>Description</summary>
-  An eigenvalue below minus this value (eV/Angstrom^2) counts as a negative curvature.
-  </details>
 - **`verbose`** : `bool`, default = `False`
   <details><summary>Description</summary>
   If true, the gpridge dimer writes its progress log to standard error.

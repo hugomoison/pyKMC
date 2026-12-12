@@ -159,6 +159,11 @@ def test_dimer_orientation_avoids_rigid_translation(
             self.atoms = atoms
             self.oracle_calls = 3
             self.termination_reason = "force_converged"
+            positions = np.array(atoms.get_positions(), dtype=np.float64, copy=True)
+            self.final_orientation = np.zeros_like(positions)
+            self.final_orientation[0, 0] = 1.0
+            self.curvature = -1.0
+            self.absolute_energy_eV = 0.0
 
         def run(
             self,
@@ -169,9 +174,7 @@ def test_dimer_orientation_avoids_rigid_translation(
         ) -> bool:
             return True
 
-    monkeypatch.setattr(
-        gpridge_backend, "require_gpridge", lambda: (FakeGP, FakeDimer)
-    )
+    monkeypatch.setattr(gpridge_backend, "require_gpridge", lambda: (FakeGP, FakeDimer))
 
     positions = np.array(
         [
@@ -251,6 +254,179 @@ def test_force_call_summaries_aggregate_and_omit_when_absent() -> None:
     assert (
         info_refinements([Ok(EventRefinementOutput(0, pos, 1.0))]).n_force_calls is None
     )
+
+
+class _FakeGP:
+    """Gaussian process stand-in. The search never fits it."""
+
+    def __init__(self, uncertainty: str = "map") -> None:
+        self.uncertainty = uncertainty
+
+
+def _zero_force(
+    calls: list[np.ndarray],
+) -> Callable[[np.ndarray], tuple[float, np.ndarray]]:
+    """Record each geometry and return a flat zero-force surface."""
+
+    def energy_and_forces(positions: np.ndarray) -> tuple[float, np.ndarray]:
+        pos = np.array(positions, dtype=np.float64, copy=True)
+        calls.append(pos)
+        return 0.0, np.zeros_like(pos)
+
+    return energy_and_forces
+
+
+class _PublishingDimer:
+    """Stand-in dimer whose result attributes the backend must read."""
+
+    def __init__(
+        self,
+        atoms: object,
+        *,
+        oracle: object,
+        gp: object,
+        orient: np.ndarray | None,
+        seed: int,
+        verbose: bool,
+        publish: bool = True,
+        converged: bool = True,
+        reason: str = "force_converged",
+    ) -> None:
+        self.atoms = atoms
+        self.oracle_calls = 4
+        self.termination_reason = reason
+        self._converged = converged
+        positions = np.array(atoms.get_positions(), dtype=np.float64, copy=True)  # type: ignore[attr-defined]
+        if publish:
+            mode = np.zeros_like(positions)
+            mode[0, 0] = 1.0
+            self.final_orientation = mode
+            self.curvature = -2.5
+            self.absolute_energy_eV = 1.5
+
+    def run(
+        self,
+        *,
+        fmax: float,
+        steps: int,
+        max_oracle_calls: int | None,
+    ) -> bool:
+        return self._converged
+
+
+def test_search_uses_published_mode_without_a_hessian(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The event comes from the dimer mode, curvature, and absolute energy.
+
+    A finite-difference Hessian on the mobile atoms would call the callback
+    again at a small step off the saddle. This surface is already at zero
+    force, so the only evaluations are the two minimizations.
+    """
+    calls: list[np.ndarray] = []
+    monkeypatch.setattr(
+        gpridge_backend,
+        "require_gpridge",
+        lambda: (_FakeGP, _PublishingDimer),
+    )
+    positions = np.zeros((1, 3))
+    result = gpridge_backend.search_event(
+        positions=positions,
+        symbols=["Cu"],
+        cell=np.diag([10.0, 10.0, 10.0]),
+        pbc=[False, False, False],
+        central_atom=0,
+        energy_and_forces=_zero_force(calls),
+        settings=GpridgeConfig(seed=1, push_step_size=0.0, relax_step=0.6),
+        delr_threshold=1.0,
+        rcut=4.0,
+    )
+    assert result.is_ok(), result.err_value()
+    event = result.ok_value()
+    assert event.curvature == pytest.approx(-2.5)
+    assert event.dE_forward == pytest.approx(1.5)
+    assert event.dE_backward == pytest.approx(1.5)
+    np.testing.assert_allclose(event.mode, [[1.0, 0.0, 0.0]])
+    assert len(calls) == 2
+    saddle = event.saddle_positions
+    for pos in calls:
+        delta = np.abs(pos - saddle)
+        assert not np.any(np.isclose(delta, 1.0e-3))
+
+
+def test_search_rejects_a_dimer_without_a_certified_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Missing mode attributes and an uncertified stop are not saddles.
+
+    Neither case may fall back to a finite-difference Hessian.
+    """
+
+    def install(**kwargs: object) -> None:
+        monkeypatch.setattr(
+            gpridge_backend,
+            "require_gpridge",
+            lambda: (
+                _FakeGP,
+                lambda *args, **kw: _PublishingDimer(*args, **kw, **kwargs),
+            ),
+        )
+
+    positions = np.zeros((1, 3))
+    cell = np.diag([10.0, 10.0, 10.0])
+
+    def run_once(**kwargs: object) -> tuple[object, list[np.ndarray]]:
+        install(**kwargs)
+        calls: list[np.ndarray] = []
+        result = gpridge_backend.search_event(
+            positions=positions,
+            symbols=["Cu"],
+            cell=cell,
+            pbc=[False, False, False],
+            central_atom=0,
+            energy_and_forces=_zero_force(calls),
+            settings=GpridgeConfig(seed=1, push_step_size=0.0),
+            delr_threshold=1.0,
+            rcut=4.0,
+        )
+        return result, calls
+
+    missing, missing_calls = run_once(publish=False)
+    assert isinstance(missing, Err)
+    assert missing_calls == []
+
+    uncertified, uncertified_calls = run_once(
+        converged=False, reason="uncertified_force_stop"
+    )
+    assert isinstance(uncertified, Err)
+    assert uncertified.err_value().message == "no saddle found"
+    assert uncertified_calls == []
+
+    reported_true, reported_calls = run_once(
+        converged=True, reason="uncertified_force_stop"
+    )
+    assert isinstance(reported_true, Err)
+    assert reported_true.err_value().message == "no saddle found"
+    assert reported_calls == []
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("gpridge") is None,
+    reason="gpridge is not installed",
+)
+def test_installed_dimer_publishes_saddle_attributes() -> None:
+    """The installed dimer exposes the mode, curvature, and absolute energy."""
+    from ase import Atoms
+
+    from gpridge import AtomicDimer, GaussianProcess
+    from gpridge.dimer import GPDimer
+
+    atoms = Atoms("H", positions=[[0.0, 0.0, 0.0]])
+    dimer = GPDimer(atoms, oracle=object(), gp=GaussianProcess(), verbose=False)
+    assert dimer.final_orientation.shape == (1, 3)
+    assert hasattr(dimer, "curvature")
+    assert hasattr(dimer, "absolute_energy_eV")
+    assert callable(AtomicDimer.get_final_orientation)
 
 
 def _adatom_curvatures(
@@ -373,4 +549,7 @@ def test_emt_adatom_saddle_has_one_negative_mode() -> None:
     assert polished.refined == "T"
     assert polished.converged is True
     assert polished.n_force_calls is not None and polished.n_force_calls > 0
-    assert abs(float(polished.saddle_positions[adatom, 0] - start[adatom, 0]) - bridge) < 0.05
+    assert (
+        abs(float(polished.saddle_positions[adatom, 0] - start[adatom, 0]) - bridge)
+        < 0.05
+    )

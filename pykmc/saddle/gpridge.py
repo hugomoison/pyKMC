@@ -179,21 +179,8 @@ def search_event(
     if isinstance(stopped, Err):
         return stopped
 
-    mode, curvature, n_negative = _unstable_mode(
-        stopped.positions,
-        stopped.mobile,
-        energy_and_forces,
-        settings.hessian_step,
-        settings.curvature_threshold,
-    )
-    if n_negative != 1 or mode is None or curvature is None:
-        return _not_found(
-            "the force Hessian at the dimer stop does not have exactly "
-            "one negative curvature",
-            stopped.n_force_calls,
-            stopped.termination_reason,
-            extra={"n_negative": n_negative},
-        )
+    mode = np.array(stopped.mode, dtype=np.float64, copy=True)
+    curvature = float(stopped.curvature)
 
     reactant_side = stopped.positions - settings.relax_step * mode
     product_side = stopped.positions + settings.relax_step * mode
@@ -259,7 +246,7 @@ def search_event(
             )
         )
 
-    saddle_energy = float(energy_and_forces(stopped.positions)[0])
+    saddle_energy = float(stopped.absolute_energy)
     d_e_forward = saddle_energy - energy1
     d_e_backward = saddle_energy - energy2
     if d_e_forward <= 0.0 or d_e_backward <= 0.0:
@@ -346,7 +333,7 @@ def refine_saddle(
     if isinstance(stopped, Err):
         return stopped
     saddle = _wrap(stopped.positions, stopped.cell, stopped.pbc)
-    energy = float(energy_and_forces(saddle)[0])
+    energy = float(stopped.absolute_energy)
     return Ok(
         EventRefinementOutput(
             central_atom_index=central_atom,
@@ -373,6 +360,9 @@ class _DimerStop:
     frozen: list[int]
     n_force_calls: int
     termination_reason: str
+    mode: np.ndarray
+    curvature: float
+    absolute_energy: float
 
 
 def _run_dimer(
@@ -447,8 +437,19 @@ def _run_dimer(
         )
     calls = _calls(dimer)
     reason = str(dimer.termination_reason)
-    if not converged:
+    # An unconverged stop, including uncertified_force_stop, keeps the
+    # rotation estimate. That curvature is not a certified Rayleigh quotient.
+    if not converged or reason == "uncertified_force_stop":
         return _not_found("no saddle found", calls, reason)
+    mode = _published_mode(dimer, len(origin))
+    curvature = _published_float(dimer, "curvature")
+    absolute_energy = _published_float(dimer, "absolute_energy_eV")
+    if mode is None or curvature is None or absolute_energy is None or curvature >= 0.0:
+        return _not_found(
+            "the dimer stop does not report a negative curvature along its final mode",
+            calls,
+            reason,
+        )
     final = np.array(dimer.atoms.get_positions(), dtype=np.float64, copy=True)
     return _DimerStop(
         positions=final,
@@ -460,6 +461,9 @@ def _run_dimer(
         frozen=frozen,
         n_force_calls=calls,
         termination_reason=reason,
+        mode=mode,
+        curvature=curvature,
+        absolute_energy=absolute_energy,
     )
 
 
@@ -546,53 +550,31 @@ def _distances(
     return np.linalg.norm(delta, axis=1)
 
 
-def _unstable_mode(
-    positions: np.ndarray,
-    mobile: np.ndarray,
-    energy_and_forces: EnergyAndForces,
-    step: float,
-    threshold: float,
-) -> tuple[np.ndarray | None, float | None, int]:
-    """Finite-difference Hessian on the mobile atoms.
-
-    gpridge's Python dimer does not return the unstable mode, only a
-    certificate that one negative curvature exists. This rebuilds that
-    direction from the same force callback.
-    """
-    n_mobile = int(len(mobile))
-    if n_mobile == 0:
-        return None, None, 0
-    hessian = np.zeros((3 * n_mobile, 3 * n_mobile), dtype=np.float64)
-    column = 0
-    for atom in mobile:
-        for axis in range(3):
-            plus = np.array(positions, copy=True)
-            minus = np.array(positions, copy=True)
-            plus[int(atom), axis] += step
-            minus[int(atom), axis] -= step
-            force_plus = np.asarray(energy_and_forces(plus)[1], dtype=np.float64)[
-                mobile
-            ]
-            force_minus = np.asarray(energy_and_forces(minus)[1], dtype=np.float64)[
-                mobile
-            ]
-            # Forces are minus the gradient, so H = -dF/dx.
-            hessian[:, column] = (-(force_plus - force_minus) / (2.0 * step)).reshape(
-                -1
-            )
-            column += 1
-    hessian = 0.5 * (hessian + hessian.T)
-    eigenvalues, eigenvectors = np.linalg.eigh(hessian)
-    negative = eigenvalues < -float(threshold)
-    n_negative = int(np.count_nonzero(negative))
-    lowest = int(np.argmin(eigenvalues))
-    mode = np.zeros_like(positions)
-    mode[mobile] = eigenvectors[:, lowest].reshape(n_mobile, 3)
+def _published_mode(dimer: object, n_atoms: int) -> np.ndarray | None:
+    """Return the unit final orientation, or None when it was not published."""
+    try:
+        raw = dimer.final_orientation  # type: ignore[attr-defined]
+    except AttributeError:
+        return None
+    mode = np.array(raw, dtype=np.float64, copy=True)
+    if mode.shape != (n_atoms, 3) or not np.isfinite(mode).all():
+        return None
     norm = float(np.linalg.norm(mode))
     if norm == 0.0:
-        return None, None, n_negative
+        return None
     mode /= norm
-    return mode, float(eigenvalues[lowest]), n_negative
+    return mode
+
+
+def _published_float(dimer: object, name: str) -> float | None:
+    """Return a finite float attribute, or None when it is missing."""
+    try:
+        value = float(getattr(dimer, name))
+    except (AttributeError, TypeError, ValueError):
+        return None
+    if not np.isfinite(value):
+        return None
+    return value
 
 
 def _minimize(

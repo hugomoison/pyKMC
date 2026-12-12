@@ -206,7 +206,7 @@ If `style = gpridge` is selected and gpridge cannot be imported, the search rais
 
 A `[gpridge]` section is required. An empty section keeps the defaults. `max_oracle_calls` is the force-evaluation budget, in the same role as pARTn's `evalf_max`. The number of true potential calls gpridge spends is stored on the event as `n_force_calls` and added into the step summary when a search reports it. `mobile_radius` freezes atoms far from the central atom; leave it near `rcut` so the surrogate stays small. `None` moves every atom.
 
-gpridge's Python dimer does not return the unstable mode. After a certified stop, pyKMC rebuilds that mode with a finite-difference Hessian on the mobile atoms, using the same force callback, and follows it to the two minima. The curvature has to be negative in exactly one direction. `n_force_calls` is the dimer's own oracle count. The finite-difference Hessian and the two endpoint minimizations are extra calls and are not included in that count.
+After a converged stop, the dimer reports the unstable mode, the curvature along it, and the absolute saddle energy. pyKMC follows that mode to the two minima. A search that does not converge, including an uncertified force stop, is not accepted: the stored curvature is only the rotation estimate. `n_force_calls` is the dimer's own oracle count. The two endpoint minimizations are extra calls and are not included in that count.
 
 Active volumes are not driven by this backend. Keep `style = partn` when `active_volume = True`.
 
