@@ -10,6 +10,9 @@
 # Override Python interpreter:
 #   PYTHON_BIN=/opt/homebrew/bin/python3.12 ./install_pykmc_mac.sh
 #
+# Install a given pyKMC release instead of the latest one (main):
+#   PYKMC_REF=v1.0.0 ./install_pykmc_mac.sh
+#
 # This script will create a "pykmc" directory in the current location
 # and install everything inside it.
 #
@@ -99,7 +102,8 @@ fi
 mkdir -p "$INSTALL_DIR"
 cd "$INSTALL_DIR"
 
-git clone -b develop https://github.com/hugomoison/pyKMC.git
+PYKMC_REF="${PYKMC_REF:-main}"   # main = latest release; or a tag, e.g. v1.0.0
+git clone -b "$PYKMC_REF" https://github.com/hugomoison/pyKMC.git
 git clone -b stable_22Jul2025_update3 --depth 1 https://github.com/lammps/lammps.git
 git clone https://github.com/mammasmias/IterativeRotationsAssignments.git
 git clone -b v1.1.0 --depth 1 https://gitlab.com/mammasmias/artn-plugin.git

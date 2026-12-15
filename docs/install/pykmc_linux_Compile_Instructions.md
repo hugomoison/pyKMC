@@ -51,6 +51,12 @@ To use a specific Python interpreter, set `PYTHON_BIN` before running:
 PYTHON_BIN=/usr/bin/python3.12 ./install_pykmc_linux.sh
 ```
 
+The script installs the latest pyKMC release (`main`). To install a given release, e.g. the one used in a publication, set `PYKMC_REF` to its tag:
+
+```bash
+PYKMC_REF=v1.0.0 ./install_pykmc_linux.sh
+```
+
 When it finishes you'll have `pykmc/pykmc_env/`, `pykmc/lammps/`, `pykmc/IterativeRotationsAssignments/`, `pykmc/artn-plugin/`, and `pykmc/activate.sh` under the folder you chose.
 
 ---
@@ -125,13 +131,14 @@ cmake --version
 ```bash
 mkdir pykmc && cd pykmc
 
-git clone -b develop https://github.com/hugomoison/pyKMC.git
+git clone https://github.com/hugomoison/pyKMC.git
 git clone -b stable_22Jul2025_update3 --depth 1 https://github.com/lammps/lammps.git
 git clone https://github.com/mammasmias/IterativeRotationsAssignments.git
 git clone -b v1.1.0 --depth 1 https://gitlab.com/mammasmias/artn-plugin.git
 ```
 
-> **Note:** pyKMC **must** use the `develop` branch.
+> **Note:** the default branch `main` holds the latest pyKMC release. To install a given release,
+> clone its tag instead, e.g. `git clone -b v1.0.0 https://github.com/hugomoison/pyKMC.git`.
 >
 > **Note:** pARTn is pinned to the release tag `v1.1.0`. Later pARTn versions may introduce breaking
 > changes, so do not build pyKMC against the pARTn default branch.
