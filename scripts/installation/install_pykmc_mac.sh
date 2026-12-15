@@ -158,6 +158,7 @@ cmake ../cmake \
   -DPKG_RIGID=on \
   -DPKG_MOLECULE=on \
   -DPKG_EXTRA-COMPUTE=on \
+  -DPKG_PHONON=on \
   -DPKG_PLUGIN=on \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CXX_COMPILER=mpicxx \

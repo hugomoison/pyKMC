@@ -179,6 +179,7 @@ cmake ../cmake \
   -DPKG_RIGID=on \
   -DPKG_MOLECULE=on \
   -DPKG_EXTRA-COMPUTE=on \
+  -DPKG_PHONON=on \
   -DPKG_PLUGIN=on \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CXX_COMPILER=mpicxx \
@@ -191,6 +192,9 @@ make install-python
 
 cd ../..
 ```
+
+> `PKG_PHONON` provides the `dynamical_matrix` command required by the HTST rate-constant
+> prefactor — without it HTST silently falls back to the constant `k0`.
 
 Verify:
 
