@@ -101,12 +101,13 @@ class ControlConfig(BaseModel):
     seed: int = Field(
         default=0,
         ge=0,
+        le=2**32 - 1,
         description=(
             "Seed of the random number generator (event selection, choice of the atoms "
             "searched, basin exit, and the pARTn zseed of each search and refinement). "
             "0 draws a random seed, which is written in the log so the run can be "
             "replayed. A run is reproduced exactly with the same seed and the same MPI "
-            "layout (number of ranks, n_sessions, group_size)."
+            "layout (number of ranks, n_sessions, group_size). The seed has to be lower than 2^32-1."
         ),
     )
 
