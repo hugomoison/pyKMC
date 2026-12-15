@@ -19,8 +19,11 @@ dependencies = ["ase>=3.24.0", "lammps>=2024.8.29.1.0", "mpi4py>=4.0.2", "numpy>
 
 [project.optional-dependencies]
 dev = [
+    "pykmc[doc,test]",
     "ruff",
     "ty",
+]
+doc = [
     "mkdocs",
     "mkdocs-material",
     "mdx_include",
@@ -29,8 +32,15 @@ dev = [
     "mkdocs-jupyter",
     "mike",
 ]
-doc = [
-    "pykmc[dev]",
+test = [
+    "pytest>=8",
+    "pytest-lazy-fixtures>=1.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "mpi: tests meant to be run under mpirun (e.g. mpirun -n 8 python -m pytest tests/manager tests/engine)",
 ]
 
 
