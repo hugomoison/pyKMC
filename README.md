@@ -23,45 +23,50 @@ One-shot scripts build the whole stack (pyKMC + LAMMPS + pARTn + IRA) into a `py
 
 ### Manual install
 
-1. **pyKMC**, in a dedicated virtual environment:
+<!-- --8<-- [start:manual-install] -->
+1. **pyKMC**, in a dedicated virtual environment (the default branch `main` holds the latest release. To install a given release, clone its tag, e.g. `git clone -b v1.0.0 ...`):
 
-   ```bash
-   python3 -m venv /path/to/pykmc_env
-   source /path/to/pykmc_env/bin/activate
-   cd /path/to/pyKMC
-   pip install -e .
-   ```
+    ```bash
+    git clone https://github.com/hugomoison/pyKMC.git
+    python3 -m venv /path/to/pykmc_env
+    source /path/to/pykmc_env/bin/activate
+    cd pyKMC
+    pip install -e .
+    ```
 
 2. **LAMMPS** (tested with `stable_22Jul2025_update3`), built with cmake (the make build no longer supports the PLUGIN package), then installed into the venv:
 
-   ```bash
-   cd /path/to/lammps && mkdir build && cd build
-   cmake ../cmake \
-     -DBUILD_SHARED_LIBS=on -DLAMMPS_EXCEPTIONS=on \
-     -DPKG_KSPACE=on -DPKG_MANYBODY=on -DPKG_MOLECULE=on -DPKG_RIGID=on \
-     -DPKG_EXTRA-COMPUTE=on -DPKG_PLUGIN=on -DPKG_PHONON=on \
-     -DCMAKE_BUILD_TYPE=Release \
-     -DCMAKE_CXX_COMPILER=mpicxx -DCMAKE_C_COMPILER=mpicc -DCMAKE_Fortran_COMPILER=mpif90 \
-     -DPython_EXECUTABLE=$(which python)
-   make -j$(nproc)
-   make install-python
-   ```
+    ```bash
+    git clone -b stable_22Jul2025_update3 --depth 1 https://github.com/lammps/lammps.git
+    cd lammps && mkdir build && cd build
+    cmake ../cmake \
+      -DBUILD_SHARED_LIBS=on -DLAMMPS_EXCEPTIONS=on \
+      -DPKG_KSPACE=on -DPKG_MANYBODY=on -DPKG_MOLECULE=on -DPKG_RIGID=on \
+      -DPKG_EXTRA-COMPUTE=on -DPKG_PLUGIN=on -DPKG_PHONON=on \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_CXX_COMPILER=mpicxx -DCMAKE_C_COMPILER=mpicc -DCMAKE_Fortran_COMPILER=mpif90 \
+      -DPython_EXECUTABLE=$(which python)
+    make -j$(nproc)
+    make install-python
+    ```
 
 3. **pARTn** `v1.1.0` (later versions may introduce breaking changes), which installs the `pypARTn` module into the venv:
 
-   ```bash
-   git clone -b v1.1.0 --depth 1 https://gitlab.com/mammasmias/artn-plugin.git
-   cd artn-plugin
-   cmake -B build -DWITH_LAMMPS=ON -DLAMMPS_PATH=/path/to/lammps/build -DARTN_INSTALL_PYTHON=ON
-   cmake --build build && cmake --install build
-   ```
+    ```bash
+    git clone -b v1.1.0 --depth 1 https://gitlab.com/mammasmias/artn-plugin.git
+    cd artn-plugin
+    cmake -B build -DWITH_LAMMPS=ON -DLAMMPS_PATH=/path/to/lammps/build -DARTN_INSTALL_PYTHON=ON
+    cmake --build build && cmake --install build
+    ```
 
 4. **IRA**:
 
-   ```bash
-   cd /path/to/ira
-   pip install .
-   ```
+    ```bash
+    git clone https://github.com/mammasmias/IterativeRotationsAssignments.git
+    cd IterativeRotationsAssignments
+    pip install .
+    ```
+<!-- --8<-- [end:manual-install] -->
 
 Check the installation:
 

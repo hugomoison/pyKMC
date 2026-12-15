@@ -61,7 +61,7 @@ ok "All prerequisites found"
 step "Selecting Python interpreter"
 
 find_supported_python() {
-    for py in python3.13 python3.12 python3.11 python3.10 python3.9; do
+    for py in python3.13 python3.12 python3.11 python3.10; do
         if command -v "$py" >/dev/null 2>&1; then
             echo "$py"
             return 0
@@ -73,7 +73,7 @@ find_supported_python() {
 PYTHON_BIN="${PYTHON_BIN:-$(find_supported_python || true)}"
 
 if [ -z "$PYTHON_BIN" ]; then
-    echo "No supported Python 3.9-3.13 found. Installing python@3.13 with Homebrew..."
+    echo "No supported Python 3.10-3.13 found. Installing python@3.13 with Homebrew..."
     brew install python@3.13
     PYTHON_BIN="$(brew --prefix python@3.13)/bin/python3.13"
 fi
@@ -82,8 +82,8 @@ PYTHON_VERSION=$("$PYTHON_BIN" -c "import sys; print(f'{sys.version_info.major}.
 PYTHON_MAJOR=$("$PYTHON_BIN" -c "import sys; print(sys.version_info.major)")
 PYTHON_MINOR=$("$PYTHON_BIN" -c "import sys; print(sys.version_info.minor)")
 
-if [ "$PYTHON_MAJOR" -ne 3 ] || [ "$PYTHON_MINOR" -lt 9 ] || [ "$PYTHON_MINOR" -gt 13 ]; then
-    fail "Supported Python range is 3.9-3.13, found $PYTHON_VERSION at $PYTHON_BIN"
+if [ "$PYTHON_MAJOR" -ne 3 ] || [ "$PYTHON_MINOR" -lt 10 ] || [ "$PYTHON_MINOR" -gt 13 ]; then
+    fail "Supported Python range is 3.10-3.13, found $PYTHON_VERSION at $PYTHON_BIN"
 fi
 
 ok "Using Python $PYTHON_VERSION at $(command -v "$PYTHON_BIN")"
@@ -110,20 +110,7 @@ git clone -b v1.1.0 --depth 1 https://gitlab.com/mammasmias/artn-plugin.git
 ok "All repositories cloned"
 
 # ------------------------------------------
-# 2. Fix Python version constraint (3.13 only)
-# ------------------------------------------
-step "Fixing Python version constraint"
-
-if [ "$PYTHON_MINOR" -eq 13 ]; then
-    sed -i '' 's/<3.13,/<3.14,/' pyKMC/pyproject.toml
-    grep -q '<3.14,' pyKMC/pyproject.toml || fail "Failed to bump pyproject upper Python bound (sed pattern stale?)"
-    ok "Updated pyproject.toml for Python 3.13"
-else
-    ok "Python $PYTHON_VERSION is within range, no fix needed"
-fi
-
-# ------------------------------------------
-# 3. Create virtual environment and install pyKMC
+# 2. Create virtual environment and install pyKMC
 # ------------------------------------------
 step "Creating virtual environment and installing pyKMC"
 
@@ -142,13 +129,14 @@ python -m pip install --no-binary mpi4py mpi4py --force-reinstall --quiet
 ok "mpi4py rebuilt from source"
 
 # ------------------------------------------
-# 4. Build LAMMPS
+# 3. Build LAMMPS
 # ------------------------------------------
 step "Building LAMMPS (this may take a few minutes)"
 
 cd "$INSTALL_DIR/lammps"
 mkdir build && cd build
 
+# Build output goes to log files (tail -f them to watch progress).
 cmake ../cmake \
   -DBUILD_SHARED_LIBS=on \
   -DLAMMPS_EXCEPTIONS=on \
@@ -164,9 +152,12 @@ cmake ../cmake \
   -DCMAKE_CXX_COMPILER=mpicxx \
   -DCMAKE_C_COMPILER=mpicc \
   -DCMAKE_Fortran_COMPILER=mpif90 \
-  -DPython_EXECUTABLE="$(which python)" > /dev/null 2>&1
-make -j"$(sysctl -n hw.ncpu)"           > /dev/null 2>&1
-make install-python                     > /dev/null 2>&1
+  -DPython_EXECUTABLE="$(which python)" > cmake_config.log 2>&1 \
+    || fail "LAMMPS cmake configure failed — see $(pwd)/cmake_config.log"
+make -j"$(sysctl -n hw.ncpu)"           > make.log 2>&1 \
+    || fail "LAMMPS build failed — see $(pwd)/make.log"
+make install-python                     > make_install.log 2>&1 \
+    || fail "LAMMPS install-python failed — see $(pwd)/make_install.log"
 
 cd "$INSTALL_DIR"
 
@@ -174,13 +165,13 @@ python -c "from lammps import lammps" || fail "LAMMPS Python bindings not workin
 ok "LAMMPS built and installed"
 
 # ------------------------------------------
-# 5. Build IRA
+# 4. Build IRA
 # ------------------------------------------
 step "Building IRA"
 
 cd "$INSTALL_DIR/IterativeRotationsAssignments"
 
-python -m pip install . #--quiet
+python -m pip install . --quiet
 
 cd "$INSTALL_DIR"
 
@@ -188,7 +179,7 @@ python -c "import ira_mod" || fail "IRA not working"
 ok "IRA built and installed"
 
 # ------------------------------------------
-# 6. Build pARTn plugin
+# 5. Build pARTn plugin
 # ------------------------------------------
 step "Building pARTn plugin"
 
@@ -198,9 +189,12 @@ cmake -B build \
       -DWITH_LAMMPS=ON \
       -DLAMMPS_PATH="$INSTALL_DIR/lammps/build" \
       -DARTN_INSTALL_PYTHON=ON \
-      -DCMAKE_CXX_FLAGS_INIT="-std=c++17"             > /dev/null 2>&1
-cmake --build build --parallel "$(sysctl -n hw.ncpu)" > /dev/null 2>&1
-cmake --install build                                 > /dev/null 2>&1
+      -DCMAKE_CXX_FLAGS_INIT="-std=c++17"             > artn_cmake.log 2>&1 \
+    || fail "pARTn cmake configure failed — see $(pwd)/artn_cmake.log"
+cmake --build build --parallel "$(sysctl -n hw.ncpu)" > artn_build.log 2>&1 \
+    || fail "pARTn build failed — see $(pwd)/artn_build.log"
+cmake --install build                                 > artn_install.log 2>&1 \
+    || fail "pARTn install failed — see $(pwd)/artn_install.log"
 
 cd "$INSTALL_DIR"
 
@@ -211,7 +205,7 @@ a=pypARTn.artn(engine='lmp')
 ok "pARTn built and installed"
 
 # ------------------------------------------
-# 7. Verify full installation
+# 6. Verify full installation
 # ------------------------------------------
 step "Verifying installation"
 
@@ -231,7 +225,7 @@ print('All imports OK')
 ok "All components verified"
 
 # ------------------------------------------
-# 8. Create activation script
+# 7. Create activation script
 # ------------------------------------------
 cat > "$INSTALL_DIR/activate.sh" << 'ACTIVATE'
 #!/bin/bash
