@@ -1,10 +1,13 @@
 import pytest
 
 pytest.importorskip("lammps")
+import os
+import shutil
+import tempfile
 import numpy as np
 from mpi4py import MPI
 from pykmc.factory import EngineManagerFactory
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 
 def _require_8_ranks():
@@ -26,7 +29,7 @@ def lammps_config_Ni():
         min_style: str = "cg"
         minimize: str = "1e-6 1e-8 1000 10000"
         frz_min: str = "1e-4 1e-6 100 1000"
-        verbosity: int = 1
+        verbosity: int = 0
 
     return LammpsConfig()
 
@@ -103,3 +106,38 @@ class TestManagerLammps:
         e_before = self.manager.group_get_potential_energy(positions=perturbed)
         _, e_after = self.manager.group_minimize_with_results(positions=perturbed)
         assert e_after < e_before
+
+
+def test_log_files_numbering(lammps_config_Ni):
+    """With verbosity != 0, the factory writes lammps.log.0 for the group
+    engine and lammps.log.<worker+1> for each local engine (see factory.py)."""
+    _require_8_ranks()
+    comm = MPI.COMM_WORLD
+    rank = comm.Get_rank()
+
+    # Shared directory for all ranks: rank 0 creates it and broadcasts the path.
+    logdir = tempfile.mkdtemp(prefix="pykmc_logs_") if rank == 0 else None
+    logdir = comm.bcast(logdir, root=0)
+    cwd = os.getcwd()
+    os.chdir(logdir)
+    try:
+        manager = EngineManagerFactory(
+            engine_style="lammps",
+            engine_config=replace(lammps_config_Ni, verbosity=1),
+            n_workers=4,
+            comm=comm,
+            group_size=4,
+        ).launch()
+        if rank == 0:
+            manager.broadcast("start")
+            manager.submit_group("start")
+            manager.shutdown()
+        comm.Barrier()
+        if rank == 0:
+            expected = [f"lammps.log.{i}" for i in range(5)]
+            assert sorted(os.listdir(logdir)) == expected
+    finally:
+        os.chdir(cwd)
+        comm.Barrier()
+        if rank == 0:
+            shutil.rmtree(logdir)
