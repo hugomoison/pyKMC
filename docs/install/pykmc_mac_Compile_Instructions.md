@@ -10,7 +10,7 @@
 
 ## Automated install (recommended)
 
-`install_pykmc_mac.sh` creates a `pykmc/` directory **inside your current working directory** and installs everything there. Choose where you want the install to live before running it.
+`install_pykmc_mac.sh` creates a `pykmc_install/` directory **inside your current working directory** and installs everything there. Choose where you want the install to live before running it.
 
 Before running, make sure Xcode Command Line Tools and Homebrew are installed (the script checks for them and exits with a message if either is missing):
 
@@ -22,7 +22,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"   # Apple Silicon
 
 Then:
 
-1. Create (or choose) the folder where the install should live, and `cd` into it. Replace `/path/to/your/install-folder` with wherever you want the install to live (the script will create a `pykmc/` subfolder inside it):
+1. Create (or choose) the folder where the install should live, and `cd` into it. Replace `/path/to/your/install-folder` with wherever you want the install to live (the script will create a `pykmc_install/` subfolder inside it):
 
    ```bash
    mkdir -p /path/to/your/install-folder
@@ -62,7 +62,7 @@ The script installs the latest pyKMC release (`main`). To install a given releas
 PYKMC_REF=v1.0.0 ./install_pykmc_mac.sh
 ```
 
-When it finishes you'll have `pykmc/pykmc_env/`, `pykmc/lammps/`, `pykmc/IterativeRotationsAssignments/`, `pykmc/artn-plugin/`, and `pykmc/activate.sh` under the folder you chose.
+When it finishes you'll have `pykmc_install/pykmc_env/`, `pykmc_install/lammps/`, `pykmc_install/IterativeRotationsAssignments/`, `pykmc_install/artn-plugin/`, and `pykmc_install/activate.sh` under the folder you chose.
 
 ---
 
@@ -124,11 +124,10 @@ python -m pip install --no-binary mpi4py mpi4py --force-reinstall
 
 ## 2. Running pyKMC
 
-Every time you run pyKMC, activate the environment and set these paths:
+Every time you run pyKMC, activate the environment:
 
 ```bash
 source pykmc_env/bin/activate
-export DYLD_LIBRARY_PATH="$(brew --prefix)/lib:${DYLD_LIBRARY_PATH}"
 ```
 
 Or simply source the activation script created by the installer:

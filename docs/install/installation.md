@@ -41,9 +41,7 @@ You can use a LAMMPS you already have (a recent release, tested with
 
 - as a **shared library** (`BUILD_SHARED_LIBS=on`),
 - with **`PKG_PLUGIN`** (loads pARTn) and **`PKG_EXTRA-COMPUTE`** (CNA),
-- with the pair-style packages your potentials need (e.g. `MANYBODY` for EAM),
-- optionally **`PKG_PHONON`**, only needed for HTST rate prefactors
-  (`dynamical_matrix`).
+- with the pair-style packages your potentials need (e.g. `MANYBODY` for EAM).
 
 If so, the only step needed is installing its Python bindings into the active
 venv:
@@ -71,6 +69,9 @@ no `PYTHONPATH` exports.
 More details in the [pARTn documentation](https://mammasmias.gitlab.io/artn-plugin/user_guide/Installation.html).
 
 ### IRA
+
+IRA has no usable release tag, so pyKMC is validated against a fixed revision
+(`3cb0c29`). Later revisions may work but are not tested.
 
 More details in the [IRA documentation](https://mammasmias.github.io/IterativeRotationsAssignments/#compilation).
 
@@ -110,7 +111,8 @@ prefer your site's `mpi4py` module if one is provided.
 ## Automated install and platform guides
 
 - **One-shot installers** build the whole stack (pyKMC + LAMMPS + pARTn + IRA)
-  into a `pykmc/` folder under the current directory:
+  into a `pykmc_install/` folder under the current directory (a folder named
+  `pykmc` would shadow the package on import):
   [`install_pykmc_linux.sh`](https://github.com/hugomoison/pyKMC/blob/main/scripts/installation/install_pykmc_linux.sh),
   [`install_pykmc_mac.sh`](https://github.com/hugomoison/pyKMC/blob/main/scripts/installation/install_pykmc_mac.sh)
 - **Platform guides** (system prerequisites, running the installer, running pyKMC):

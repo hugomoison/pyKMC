@@ -19,7 +19,7 @@ The full guide (using an existing LAMMPS, mpi4py, clusters, troubleshooting) is 
 
 ### Automated install
 
-One-shot scripts build the whole stack (pyKMC + LAMMPS + pARTn + IRA) into a `pykmc/` folder under the current directory: [`install_pykmc_linux.sh`](scripts/installation/install_pykmc_linux.sh), [`install_pykmc_mac.sh`](scripts/installation/install_pykmc_mac.sh).
+One-shot scripts build the whole stack (pyKMC + LAMMPS + pARTn + IRA) into a `pykmc_install/` folder under the current directory: [`install_pykmc_linux.sh`](scripts/installation/install_pykmc_linux.sh), [`install_pykmc_mac.sh`](scripts/installation/install_pykmc_mac.sh).
 
 ### Manual install
 
@@ -42,7 +42,7 @@ One-shot scripts build the whole stack (pyKMC + LAMMPS + pARTn + IRA) into a `py
     cmake ../cmake \
       -DBUILD_SHARED_LIBS=on -DLAMMPS_EXCEPTIONS=on \
       -DPKG_KSPACE=on -DPKG_MANYBODY=on -DPKG_MOLECULE=on -DPKG_RIGID=on \
-      -DPKG_EXTRA-COMPUTE=on -DPKG_PLUGIN=on -DPKG_PHONON=on \
+      -DPKG_EXTRA-COMPUTE=on -DPKG_PLUGIN=on \
       -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_CXX_COMPILER=mpicxx -DCMAKE_C_COMPILER=mpicc -DCMAKE_Fortran_COMPILER=mpif90 \
       -DPython_EXECUTABLE=$(which python)
@@ -55,15 +55,17 @@ One-shot scripts build the whole stack (pyKMC + LAMMPS + pARTn + IRA) into a `py
     ```bash
     git clone -b v1.1.0 --depth 1 https://gitlab.com/mammasmias/artn-plugin.git
     cd artn-plugin
-    cmake -B build -DWITH_LAMMPS=ON -DLAMMPS_PATH=/path/to/lammps/build -DARTN_INSTALL_PYTHON=ON
+    cmake -B build -DWITH_LAMMPS=ON -DLAMMPS_PATH=/path/to/lammps/build -DARTN_INSTALL_PYTHON=ON \
+          -DCMAKE_CXX_FLAGS_INIT="-std=c++17"
     cmake --build build && cmake --install build
     ```
 
-4. **IRA**:
+4. **IRA**, at the revision validated with pyKMC (IRA has no usable release tag):
 
     ```bash
     git clone https://github.com/mammasmias/IterativeRotationsAssignments.git
     cd IterativeRotationsAssignments
+    git checkout 3cb0c299e2e664f8131948b90f9926869d42459c
     pip install .
     ```
 <!-- --8<-- [end:manual-install] -->
