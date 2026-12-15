@@ -182,7 +182,7 @@ class KMC:
             )
 
         # Random seed: every random draw of step N comes from step_rng(seed, N)
-        self.seed = resolve_seed(self.config.control.seed)
+        self.seed = self._get_seed()
         self.loggers.info("log", ":=> Random seed = {}".format(self.seed))
 
         # LOOP KMC PARAMETERS
@@ -1038,6 +1038,26 @@ class KMC:
         with open(self.config.control.visited_environments_output, "wb") as file:
             pickle.dump(self.visited_environments, file)
 
+    def _get_seed(self) -> int:
+        """Return the seed of the run.
+
+        On a restart with ``seed = 0``, the seed saved in the restart file is
+        reused so the resumed run draws the same numbers as the original one.
+        A non-zero input seed always wins.
+        """
+        seed = self.config.control.seed
+        if self.config.control.restart_file is not None:
+            restart_seed = int(np.load(self.config.control.restart_file)["seed"])
+            if seed == 0:
+                seed = restart_seed
+            elif seed != restart_seed:
+                self.loggers.warning(
+                    "log",
+                    "Input seed {} differs from the restart seed {}: the input seed "
+                    "is used.".format(seed, restart_seed),
+                )
+        return resolve_seed(seed)
+
     def _save_restart_file(self, last_step, last_time):
         """
         Save end simulation informations
@@ -1047,6 +1067,7 @@ class KMC:
             last_step=last_step,
             last_time=last_time,
             total_wall_time=time.perf_counter() - self.loggers._start_wall_time,
+            seed=self.seed,
         )
 
     def _close(self) -> None:

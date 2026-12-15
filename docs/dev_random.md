@@ -88,7 +88,9 @@ Each step has its own generator, derived only from `(seed, step)`. Adding or rem
 
 ## Restart
 
-Because the generator of step N depends only on `(seed, N)`, a run restarted at step N draws exactly the same numbers as the original run, provided the restored state (positions, tables) is identical. No generator state needs to be saved in the restart file.
+Because the generator of step N depends only on `(seed, N)`, a run restarted at step N draws exactly the same numbers as the original run, provided the restored state (positions, tables) is identical. No generator state needs to be saved: the restart file only stores the resolved seed.
+
+On restart, `KMC._get_seed()` reuses the saved seed when the input has `seed = 0`. A non-zero input seed always wins, with a warning if it differs from the saved one.
 
 ## Limits
 
