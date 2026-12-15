@@ -2,9 +2,9 @@
 name = "pykmc"
 dynamic = ["version"]
 authors = [
-  { name="Hugo Moison" },
+  { name = "pyKMC contributors" },
 ]
-description = "test kmc and python"
+description = "A Python adaptive kinetic Monte Carlo (aKMC) simulation code"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
