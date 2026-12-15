@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use pyKMC, please cite it as below."
+type: software
+title: pyKMC
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/hugomoison/pyKMC"
+url: "https://hugomoison.github.io/pyKMC"
+authors:
+  - given-names: Hugo
+    family-names: Moison
+  - given-names: Stephen
+    family-names: Kerr
+  - given-names: Eugène
+    family-names: Sanscartier
+  - given-names: Liam
+    family-names: Smyth
+  - given-names: Jake
+    family-names: Boudreau
+  - given-names: Miha
+    family-names: Gunde
+  - given-names: Timothy
+    family-names: Robotham
+  - given-names: Kevin
+    family-names: Boyle
+  - given-names: Marie-Eve
+    family-names: Dussault
+  - given-names: Yihang
+    family-names: Liu
