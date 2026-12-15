@@ -4,7 +4,7 @@
 **Python:** 3.9–3.13
 **LAMMPS:** `stable_22Jul2025_update3`
 
-> **Tip:** For an automated install, run [`install_pykmc_mac.sh`](install_pykmc_mac.sh) instead of following the manual steps below — the script does everything automatically. See **Automated install** below for how to run it. To install manually, skip to [Section 0](#0-system-prerequisites).
+> **Tip:** For an automated install, run [`install_pykmc_mac.sh`](https://github.com/hugomoison/pyKMC/blob/main/scripts/installation/install_pykmc_mac.sh) instead of following the manual steps below — the script does everything automatically. See **Automated install** below for how to run it. To install manually, skip to [Section 0](#0-system-prerequisites).
 
 ---
 
@@ -29,22 +29,23 @@ Then:
    cd /path/to/your/install-folder
    ```
 
-2. Make the script executable (only required the first time):
+2. Download the script and make it executable:
 
    ```bash
-   chmod +x /path/to/install_pykmc_mac.sh
+   curl -O https://raw.githubusercontent.com/hugomoison/pyKMC/main/scripts/installation/install_pykmc_mac.sh
+   chmod +x install_pykmc_mac.sh
    ```
 
 3. Run it from the folder you chose in step 1:
 
    ```bash
-   /path/to/install_pykmc_mac.sh
+   ./install_pykmc_mac.sh
    ```
 
    To save a log for troubleshooting, tee the output:
 
    ```bash
-   /path/to/install_pykmc_mac.sh 2>&1 | tee install.log
+   ./install_pykmc_mac.sh 2>&1 | tee install.log
    ```
 
 The script uses Homebrew to install any missing packages (`gcc`, `cmake`, `fftw`, `open-mpi`), so no `sudo` is required. It then runs unattended for roughly 10–20 minutes while LAMMPS compiles.
@@ -52,7 +53,7 @@ The script uses Homebrew to install any missing packages (`gcc`, `cmake`, `fftw`
 To use a specific Python interpreter, set `PYTHON_BIN` before running:
 
 ```bash
-PYTHON_BIN=/opt/homebrew/bin/python3.12 /path/to/install_pykmc_mac.sh
+PYTHON_BIN=/opt/homebrew/bin/python3.12 ./install_pykmc_mac.sh
 ```
 
 When it finishes you'll have `pykmc/pykmc_env/`, `pykmc/lammps/`, `pykmc/IterativeRotationsAssignments/`, `pykmc/artn-plugin/`, and `pykmc/activate.sh` under the folder you chose.

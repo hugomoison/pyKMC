@@ -19,7 +19,7 @@ The full guide (using an existing LAMMPS, mpi4py, clusters, troubleshooting) is 
 
 ### Automated install
 
-One-shot scripts build the whole stack (pyKMC + LAMMPS + pARTn + IRA) into a `pykmc/` folder under the current directory: [`install_pykmc_linux.sh`](docs/install/install_pykmc_linux.sh), [`install_pykmc_mac.sh`](docs/install/install_pykmc_mac.sh).
+One-shot scripts build the whole stack (pyKMC + LAMMPS + pARTn + IRA) into a `pykmc/` folder under the current directory: [`install_pykmc_linux.sh`](scripts/installation/install_pykmc_linux.sh), [`install_pykmc_mac.sh`](scripts/installation/install_pykmc_mac.sh).
 
 ### Manual install
 
@@ -85,8 +85,8 @@ pyKMC/
 ├── examples/       Ready-to-run systems (Ni, Cu, Fe, NiCr, cSi…) with input templates and expected outputs
 ├── tests/          pytest suite and its test data
 ├── benchmarks/     Benchmark scripts for individual components
-├── docs/           Documentation sources (MkDocs); install guides and scripts in docs/install/
-├── scripts/        Developer scripts (parameters doc generation, validation)
+├── docs/           Documentation sources (MkDocs); install guides in docs/install/
+├── scripts/        Install scripts (scripts/installation/) and developer scripts (parameters doc generation, validation)
 ├── utils/          Analysis, visualisation and initial-configuration generators
 ├── pyproject.toml  Package metadata and dependencies
 └── mkdocs.yml      Documentation site configuration

@@ -148,8 +148,8 @@ prefer your site's `mpi4py` module if one is provided.
 
 - **One-shot installers** build the whole stack (pyKMC + LAMMPS + pARTn + IRA)
   into a `pykmc/` folder under the current directory:
-  [`install_pykmc_linux.sh`](install_pykmc_linux.sh),
-  [`install_pykmc_mac.sh`](install_pykmc_mac.sh)
+  [`install_pykmc_linux.sh`](https://github.com/hugomoison/pyKMC/blob/main/scripts/installation/install_pykmc_linux.sh),
+  [`install_pykmc_mac.sh`](https://github.com/hugomoison/pyKMC/blob/main/scripts/installation/install_pykmc_mac.sh)
 - **Step-by-step platform walkthroughs** (system prerequisites, exact commands,
   troubleshooting): [Linux](pykmc_linux_Compile_Instructions.md),
   [macOS](pykmc_mac_Compile_Instructions.md)
