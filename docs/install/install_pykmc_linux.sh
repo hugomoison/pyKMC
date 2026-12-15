@@ -231,12 +231,9 @@ cmake ../cmake \
 make -j"$MAKE_JOBS"                     > make.log 2>&1 \
     || fail "LAMMPS build failed — see $(pwd)/make.log"
 
-# Drop any lammps wheel pip pulled from PyPI (pyKMC's pyproject lists `lammps` as a
-# dependency) so the wheel built from THIS LAMMPS is the one in the venv.
 # install-python needs internet (it pip-installs `build` into an isolated env) — on
 # clusters run this script on a login node.
-python -m pip uninstall -y lammps >/dev/null 2>&1 || true
-make install-python                     > make_install.log 2>&1 \
+make install-python                    > make_install.log 2>&1 \
     || fail "LAMMPS install-python failed — see $(pwd)/make_install.log (on clusters this step needs a login node: it downloads build tools from PyPI)"
 
 cd "$INSTALL_DIR"

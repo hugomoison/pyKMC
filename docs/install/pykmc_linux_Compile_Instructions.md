@@ -215,7 +215,6 @@ cmake ../cmake \
   -DPython_EXECUTABLE=$(which python)
 
 make -j$(nproc)
-python -m pip uninstall -y lammps   # drop the PyPI wheel pulled in by pyKMC's dependencies
 make install-python
 
 cd ../..
@@ -223,10 +222,6 @@ cd ../..
 
 > `PKG_PHONON` provides the `dynamical_matrix` command required by the HTST rate-constant
 > prefactor — without it HTST silently falls back to the constant `k0`.
-
-> `pip install -e ./pyKMC` (step 3) pulls a generic `lammps` wheel from PyPI to satisfy the
-> `lammps>=…` dependency. That wheel has no PLUGIN/PHONON support — the `pip uninstall` above
-> removes it so `make install-python` installs the wheel built from **this** LAMMPS.
 
 > **DRAC/Alliance clusters:** run the compile (`make -j`) on a compute node if you like
 > (`debugjob` gives a full node), but **`make install-python` must run on a login node** — it
