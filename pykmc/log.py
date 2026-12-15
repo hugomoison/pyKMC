@@ -409,11 +409,11 @@ class LogKMC(LogManager):
             the logger name.
 
         """
-        self.info(logger_name, "          |              ")
-        self.info(logger_name, ",---.,   .|__/ ,-.-.,---.")
-        self.info(logger_name, "|   ||   ||  \ | | ||    ")
-        self.info(logger_name, "|---'`---|`   `` ' '`---'")
-        self.info(logger_name, "|    `---              ")
+        self.info(logger_name, r"          |              ")
+        self.info(logger_name, r",---.,   .|__/ ,-.-.,---.")
+        self.info(logger_name, r"|   ||   ||  \ | | ||    ")
+        self.info(logger_name, r"|---'`---|`   `` ' '`---'")
+        self.info(logger_name, r"|    `---              ")
         self.info(logger_name, "\n")
 
     def write_build_info(self, logger_name: str) -> None:
