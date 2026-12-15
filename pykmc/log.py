@@ -9,7 +9,6 @@ import time
 import logging
 import logging.config
 import subprocess
-from importlib.metadata import PackageNotFoundError, version
 from typing import Any, TextIO
 from enum import Enum
 import re
@@ -419,12 +418,10 @@ class LogKMC(LogManager):
 
     def write_build_info(self, logger_name: str) -> None:
         """Write the pyKMC version and the git branch/commit of the source."""
-        try:
-            pykmc_version = version("pykmc")
-        except PackageNotFoundError:
-            pykmc_version = "unknown"
+        from . import __version__
+
         branch, commit = _git_info()
-        self.info(logger_name, "pyKMC version : {}".format(pykmc_version))
+        self.info(logger_name, "pyKMC version : {}".format(__version__))
         self.info(logger_name, "Git branch    : {}".format(branch))
         self.info(logger_name, "Git commit    : {}".format(commit))
 

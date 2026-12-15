@@ -9,6 +9,7 @@ from mpi4py import MPI
 from .kmc import KMC
 from pykmc.factory import EngineManagerFactory
 from .config import Config
+from . import __version__
 
 
 def main() -> None:
@@ -18,7 +19,10 @@ def main() -> None:
     creates a `KMC` instance, and runs the simulation.
 
     """
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(prog="python -m pykmc")
+    parser.add_argument(
+        "--version", action="version", version="pyKMC {}".format(__version__)
+    )
     parser.add_argument("-in", "--input", type=str, required=True, help="inputs file")
     args = parser.parse_args()
 

@@ -1,3 +1,5 @@
+__version__ = "1.0.0"
+
 from .atomic_environment import *
 from .environments import *
 from .system import *

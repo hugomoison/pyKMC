@@ -1,6 +1,6 @@
 [project]
 name = "pykmc"
-version = "0.0.1"
+dynamic = ["version"]
 authors = [
   { name="Hugo Moison" },
 ]
@@ -46,6 +46,9 @@ markers = [
 
 [tool.ty.environment]
 python-version = "3.10"
+
+[tool.setuptools.dynamic]
+version = { attr = "pykmc.__version__" }
 
 [build-system]
 requires = ["setuptools>=77", "wheel"]
