@@ -3,10 +3,13 @@
 It also contains custom handlers/formatters for diverse console and file output
 """
 
+import os
 import sys
 import time
 import logging
 import logging.config
+import subprocess
+from importlib.metadata import PackageNotFoundError, version
 from typing import Any, TextIO
 from enum import Enum
 import re
@@ -306,6 +309,28 @@ def _get_n_cpus() -> int:
         return 1
 
 
+def _git_info(path: str | None = None) -> tuple[str, str]:
+    """Return (branch, describe) of the git repository holding ``path``
+    (default: the pykmc package), or ("unknown", "unknown") outside git."""
+    path = path or os.path.dirname(os.path.abspath(__file__))
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", "-C", path, *args],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        ).stdout.strip()
+
+    try:
+        branch = git("rev-parse", "--abbrev-ref", "HEAD")
+        describe = git("describe", "--tags", "--match", "v[0-9]*", "--always")
+        return branch, describe
+    except (OSError, subprocess.SubprocessError):
+        return "unknown", "unknown"
+
+
 class LogKMC(LogManager):
     """Manage logging for the KMC, offering dynamic verbosity control.
 
@@ -391,6 +416,17 @@ class LogKMC(LogManager):
         self.info(logger_name, "|---'`---|`   `` ' '`---'")
         self.info(logger_name, "|    `---              ")
         self.info(logger_name, "\n")
+
+    def write_build_info(self, logger_name: str) -> None:
+        """Write the pyKMC version and the git branch/commit of the source."""
+        try:
+            pykmc_version = version("pykmc")
+        except PackageNotFoundError:
+            pykmc_version = "unknown"
+        branch, commit = _git_info()
+        self.info(logger_name, "pyKMC version : {}".format(pykmc_version))
+        self.info(logger_name, "Git branch    : {}".format(branch))
+        self.info(logger_name, "Git commit    : {}".format(commit))
 
     def write_parameters(
         self, logger_name: str, config: Config, width: int = 60, indent: int = 4
