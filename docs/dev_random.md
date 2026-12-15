@@ -114,6 +114,7 @@ class _ConstantRng:
     def random(self):
         return self.value
 
+
 rejection_free(rates, rng=_ConstantRng(0.0))
 ```
 
