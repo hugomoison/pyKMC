@@ -57,6 +57,10 @@
   <details><summary>Description</summary>
   Controls the level of detail in the simulation output.
   </details>
+- **`seed`** : `int`, default = `0`
+  <details><summary>Description</summary>
+  Seed of the random number generator (event selection, choice of the atoms searched, basin exit, and the seed of each search and refinement). 0 draws a random seed, which is written in the log so the run can be replayed. A run is reproduced exactly with the same seed and the same MPI layout (number of ranks, n_sessions, group_size).
+  </details>
 - **`refine_thr`** : `float`, default = `0.9999`
   <details><summary>Description</summary>
   Event constributing to this percent of ktot are refined.
@@ -251,10 +255,6 @@
 - **`delr_thr`** : `float`, default = `0.1`
   <details><summary>Description</summary>
   Threshold at which an atom is considered to have moved. This threshold affects the npart parameter in the artn.out output.
-  </details>
-- **`zseed`** : `int`, default = `0`
-  <details><summary>Description</summary>
-  The value of zseed is used to seed the random number generator. If the value equals 0, a new radom seed gets geenrated. The exact zseed value of each research is written in file zseed.dat, which can be useful for debugging, or re-running exact same pARTn runs.
   </details>
 - **`push_mode`** : `Literal['list', 'rad']`, default = `'rad'`
   <details><summary>Description</summary>

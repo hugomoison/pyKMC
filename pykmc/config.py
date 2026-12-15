@@ -98,6 +98,19 @@ class ControlConfig(BaseModel):
         default=1, description="Controls the level of detail in the simulation output."
     )
 
+    seed: int = Field(
+        default=0,
+        ge=0,
+        le=2**32 - 1,
+        description=(
+            "Seed of the random number generator (event selection, choice of the atoms "
+            "searched, basin exit, and the pARTn zseed of each search and refinement). "
+            "0 draws a random seed, which is written in the log so the run can be "
+            "replayed. A run is reproduced exactly with the same seed and the same MPI "
+            "layout (number of ranks, n_sessions, group_size). The seed has to be lower than 2^32-1."
+        ),
+    )
+
     disp_thr: Optional[float] = Field(
         default=0.05,
         description="Angstroms. Atoms displaced by more than this between two KMC steps are counted as moved in the output file.",
@@ -279,11 +292,6 @@ class PartnConfig(BaseModel):
     )
 
     # Exploration
-    zseed: int = Field(
-        default=0,
-        description="The value of zseed is used to seed the random number generator. If the value equals 0, a new radom seed gets geenrated. The exact zseed value of each research is written in file zseed.dat, which can be useful for debugging, or re-running exact same pARTn runs.",
-    )
-
     # Initial push
     push_mode: Literal["list", "rad"] = Field(
         default="rad",

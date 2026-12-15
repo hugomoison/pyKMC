@@ -41,6 +41,7 @@ nav:
       - Engine : dev_engine.md
       - Region : dev_region.md
       - Manager and Parallelization : dev_parallelization_manager.md
+      - Random numbers : dev_random.md
       - Code formatting : dev_code_formatting.md
   - API Reference: 
       - System: api/system.md
@@ -49,6 +50,7 @@ nav:
       - Config: api/config.md
       - Log: api/log.md
       - Algorithms: api/algorithms.md
+      - Rng: api/rng.md
       - KMC: api/kmc.md 
       - Environments: api/environments.md
       - Engine: api/engine.md
