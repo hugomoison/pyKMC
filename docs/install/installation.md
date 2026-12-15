@@ -18,11 +18,15 @@ at the end.
 Use a dedicated virtual environment (Python ≥ 3.10):
 
 ```bash
+git clone https://github.com/hugomoison/pyKMC.git
 python3 -m venv /path/to/pykmc_env
 source /path/to/pykmc_env/bin/activate
-cd /path/to/pyKMC
+cd pyKMC
 pip install -e .
 ```
+
+The default branch `main` holds the latest release. To install a given
+release, clone its tag instead, e.g. `git clone -b v1.0.0 https://github.com/hugomoison/pyKMC.git`.
 
 `mpi4py` must be linked against the same MPI you will run with. If
 `from mpi4py import MPI` fails or the run crashes at startup, rebuild it from
@@ -105,7 +109,8 @@ More details in the [pARTn documentation](https://mammasmias.gitlab.io/artn-plug
 ## 4. IRA
 
 ```bash
-cd /path/to/ira
+git clone https://github.com/mammasmias/IterativeRotationsAssignments.git
+cd IterativeRotationsAssignments
 pip install .
 ```
 
