@@ -1,6 +1,6 @@
 # pyKMC
 
-Python framework for adaptive Kinetic Monte Carlo (aKMC) simulations.  
+Python framework for adaptive kinetic Monte Carlo (aKMC) simulations.  
 Full documentation: [LINK](https://hugomoison.github.io/pyKMC)
 
 ## Requirements
