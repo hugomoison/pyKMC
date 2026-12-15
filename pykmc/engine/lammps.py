@@ -493,6 +493,7 @@ class LammpsEngine(Engine):
         types=None,
         rmov: float | None = None,
         rbuff: float | None = None,
+        zseed: int = 0,
     ):
         """Run a pARTn event search around ``central_atom_idx``.
 
@@ -500,6 +501,9 @@ class LammpsEngine(Engine):
         volume of movable radius ``rmov`` and fixed buffer thickness ``rbuff``
         around the central atom; ``positions``, ``cell`` and ``types`` of the
         full system are then required.
+
+        ``zseed`` seeds the pARTn random generator (initial push, Lanczos);
+        0 lets pARTn draw its own seed.
         """
         use_av = rmov is not None and rbuff is not None
         original_stdout_fd = os.dup(1)
@@ -535,7 +539,7 @@ class LammpsEngine(Engine):
         artn.set("delr_thr", config.partn.delr_thr)
         artn.set("lpush_final", True)
         artn.set("lmove_nextmin", False)
-        artn.set("zseed", config.partn.zseed)
+        artn.set("zseed", zseed)
         artn.set("push_mode", config.partn.push_mode)
         if config.partn.push_mode == "rad":
             artn.set("push_dist_thr", config.partn.push_dist_thr)
@@ -688,6 +692,7 @@ class LammpsEngine(Engine):
         minimize_outer_atoms: bool = True,
         rmov: float | None = None,
         rbuff: float | None = None,
+        zseed: int = 0,
     ):
         """Refine a saddle point with pARTn around ``central_atom_idx``.
 
@@ -695,6 +700,10 @@ class LammpsEngine(Engine):
         volume of movable radius ``rmov`` and fixed buffer thickness ``rbuff``
         around the central atom, and ``E_saddle`` is the barrier relative to
         the active volume at ``positions``.
+
+        ``zseed`` seeds the pARTn random generator; attempt ``n`` uses
+        ``zseed + n`` so each retry starts from a different seed. 0 lets
+        pARTn draw its own seed at every attempt.
         """
         use_av = rmov is not None and rbuff is not None
         if use_av:
@@ -730,7 +739,7 @@ class LammpsEngine(Engine):
         artn.set("delr_thr", config.partn.delr_thr)
         artn.set("lpush_final", False)
         artn.set("lmove_nextmin", False)
-        artn.set("zseed", config.partn.zseed)
+        artn.set("zseed", zseed)
         artn.set("push_mode", config.partn.r_push_mode)
         if config.partn.push_mode == "rad":
             artn.set("push_dist_thr", config.partn.r_push_dist_thr)
@@ -807,7 +816,7 @@ class LammpsEngine(Engine):
                 return result
 
             attempt += 1
-            artn.set("zseed", config.partn.zseed)
+            artn.set("zseed", zseed + attempt if zseed != 0 else 0)
 
         else:
             self._remove_frozen_fix("f_frozen_pre", atoms_frozen)

@@ -59,8 +59,6 @@ emax_event = 5.0
 emin_event = 0.0
 
 [pARTn]
-# Fixed seed so the discovered events (and the grey failure) are reproducible.
-zseed = 12345
 
 [RateConstant]
 style = constant

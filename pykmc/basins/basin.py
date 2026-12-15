@@ -17,6 +17,7 @@ from typing import Optional
 from ..utils import geometry
 from ..log import LogKMC
 from ..rate_constant import RateConstant, RateRequest
+from ..rng import draw_seed
 import pandas as pd
 import copy
 import numpy as np
@@ -73,8 +74,11 @@ class BasinsGenericEvents:
         manager,
         rate_constant: RateConstant,
         loggers: LogKMC = None,
+        rng: np.random.Generator | None = None,
     ) -> None:
         self.config = config  # Config object with basins parameters
+        # random generator for exit selection and refinement seeds
+        self.rng = rng if rng is not None else np.random.default_rng()
         self.explorer = None  # object to explore a state in the basin
         self.reference_table = reference_table  # Object with reference generic events
         self.manager = manager  # object to do external task (minimize, refine)
@@ -162,7 +166,7 @@ class BasinsGenericEvents:
         self.explorer = BasinGenericEventExplorer(
             config=self.config, reference_table=self.reference_table
         )
-        self.selector = FPTASelector()
+        self.selector = FPTASelector(rng=self.rng)
         new_system = System(
             positions=system.positions.copy(),
             types=system.types.copy(),
@@ -573,6 +577,7 @@ class BasinsGenericEvents:
                         saddle_positions=saddle_positions.copy(),
                         rmov=self.config.eventsearch.rmov,
                         rbuff=self.config.eventsearch.rbuff,
+                        zseed=draw_seed(self.rng),
                     )
                 # Move system do saddle positions
                 else:
@@ -583,6 +588,7 @@ class BasinsGenericEvents:
                         central_atom_idx=row["central_atom"],
                         positions=tmp_system.positions.copy(),
                         saddle_idx=neighbors.copy(),
+                        zseed=draw_seed(self.rng),
                     )  # send copy not reference !
 
                 # save future in context :

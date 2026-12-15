@@ -9,6 +9,7 @@ from .neighbors_list import NeighborsList
 from .log import LogKMC
 from .atomic_environment import AtomicEnvironment
 from .manager import Manager
+from .rng import draw_seed
 import ase.geometry
 import numpy as np
 import pandas as pd
@@ -32,6 +33,9 @@ class Refinement:
         The atomic environment of the system.
     engine : Engine
         The engine to use for the refinement.
+    rng : np.random.Generator, optional
+        Generator used to draw the seed of each refinement. A fresh unseeded
+        one is used if None.
 
     """
 
@@ -43,6 +47,7 @@ class Refinement:
         neighbors_list: NeighborsList,
         atomic_environment: AtomicEnvironment,
         manager: Manager,
+        rng: np.random.Generator | None = None,
     ) -> None:
         self.config = config
         self.loggers = loggers
@@ -50,6 +55,7 @@ class Refinement:
         self.neighbors_list = neighbors_list
         self.atomic_environment = atomic_environment
         self.manager = manager
+        self.rng = rng if rng is not None else np.random.default_rng()
         self.results = None
 
     def execute(
@@ -317,6 +323,7 @@ class Refinement:
                             ],
                             rmov=self.config.eventsearch.rmov,
                             rbuff=self.config.eventsearch.rbuff,
+                            zseed=draw_seed(self.rng),
                         )  # send copy not reference !
                     else:
                         # add a job to manager queue
@@ -326,6 +333,7 @@ class Refinement:
                             positions=self.system.positions.copy(),
                             types=self.system.types.copy(),
                             saddle_idx=neighbors.copy(),
+                            zseed=draw_seed(self.rng),
                         )  # send copy not reference !
                 futures.append(f)
 

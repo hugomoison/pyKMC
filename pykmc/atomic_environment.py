@@ -99,9 +99,15 @@ class AtomicEnvironment:
     def get_new_environments(self, visited_environments: set[str]) -> list[str]:
         """
         Return list of atomic environment ID that are in the current self.environment_list but not in visited_environments
+
+        The list is sorted: iterating over a set of str depends on PYTHONHASHSEED,
+        which would make the order of event searches (and the random draws that
+        follow) change from one run to the next even with a fixed seed.
         """
         # return list([]) #Set if you want to only test refinements
-        return list(set(self.atomic_environment_list).difference(visited_environments))
+        return sorted(
+            set(self.atomic_environment_list).difference(visited_environments)
+        )
 
     def compute_region(
         self,

@@ -10,7 +10,7 @@ from pykmc import (
     Config,
     Reconstruction,
 )
-import random
+from functools import partial
 from .result import (
     EventSearchOutput,
     KMCLoopInfo,
@@ -30,6 +30,7 @@ import numpy as np
 from ase.io import write
 from ase import Atoms
 from .algorithms import rejection_free
+from .rng import resolve_seed, step_rng
 import sys
 import pandas as pd
 import pickle
@@ -104,6 +105,9 @@ class KMC:
         self.active_table: ActiveEventTable | None = None
         self._pre_exec_positions: np.ndarray | None = None
         self.bias: Bias | None = None
+        # Seed of the run (resolved in `run()`) and generator of the current step
+        self.seed: int | None = None
+        self.rng: np.random.Generator | None = None
         # The recycler decides what to carry over between KMC steps at
         # end-of-step; with no recycler the active table is cleared each
         # step (same observable behavior as prior releases).
@@ -177,6 +181,10 @@ class KMC:
                 ),
             )
 
+        # Random seed: every random draw of step N comes from step_rng(seed, N)
+        self.seed = resolve_seed(self.config.control.seed)
+        self.loggers.info("log", ":=> Random seed = {}".format(self.seed))
+
         # LOOP KMC PARAMETERS
         nkmc_steps = self.config.control.n_steps
         last_step += 1
@@ -191,6 +199,7 @@ class KMC:
         # KMC LOOP
         for step in range(last_step, nkmc_steps + last_step):
             start_real = time.time()
+            self.rng = step_rng(self.seed, step)
             # Positions at the end of the previous step, for the displacement output
             step_start_positions = self.system.positions.copy()
 
@@ -334,6 +343,7 @@ class KMC:
                     self.manager,
                     rate_constant=self.rate_constant,
                     loggers=self.loggers,
+                    rng=self.rng,
                 )
                 self.system.update_positions(
                     result_reconstruction.ok_value().min1_positions
@@ -619,7 +629,7 @@ class KMC:
         Raises
         ------
         IndexError
-            If no atoms are found for a given environment, random.choice will raise an IndexError.
+            If no atoms are found for a given environment, rng.choice will raise an IndexError.
 
         """
         central_atom_research_list = []
@@ -641,7 +651,7 @@ class KMC:
             if not tmp1:
                 continue  # no eligible atoms for this environment
             # Randomly choose nsearch atoms that have that environment
-            tmp2 = [random.choice(tmp1) for _i in range(nsearch)]
+            tmp2 = [int(self.rng.choice(tmp1)) for _i in range(nsearch)]
             central_atom_research_list += tmp2
         return central_atom_research_list
 
@@ -661,7 +671,9 @@ class KMC:
             The EventSearch class containing results of the event searches.
 
         """
-        event_search = EventSearch(self.config, self.system, self.manager, self.loggers)
+        event_search = EventSearch(
+            self.config, self.system, self.manager, self.loggers, rng=self.rng
+        )
         event_search.execute(central_atom_research_list)
         return event_search
 
@@ -719,6 +731,7 @@ class KMC:
             self.neighbors_list,
             self.atomic_environment,
             self.manager,
+            rng=self.rng,
         )
         # refinement.execute(df_reference_events, self.potential_energy)
         refinement.execute(
@@ -776,10 +789,10 @@ class KMC:
             [active_table.table.loc[i].at["k"] for i in range(len(active_table.table))]
         )
         if self.bias is None:
-            idx_selected_event, delta_t, ktot = rejection_free(l_k)
+            idx_selected_event, delta_t, ktot = rejection_free(l_k, rng=self.rng)
         else:
             idx_selected_event, delta_t, ktot = self.bias.select(
-                rejection_free,
+                partial(rejection_free, rng=self.rng),
                 l_k,
                 active_table,
                 self.system,
