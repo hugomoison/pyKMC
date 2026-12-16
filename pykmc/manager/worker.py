@@ -1,3 +1,5 @@
+"""Worker loop that runs the jobs sent to a session."""
+
 from __future__ import annotations
 from typing import Callable, Any
 from dataclasses import dataclass

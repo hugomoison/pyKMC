@@ -1,3 +1,5 @@
+"""Job queue that dispatches jobs to sessions."""
+
 from .session import Session
 from concurrent.futures import Future
 from dataclasses import dataclass, field

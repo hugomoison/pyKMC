@@ -1,3 +1,5 @@
+"""Geometric region shapes."""
+
 from pykmc._core import autodiscover
 
 from .base import RegionStrategy

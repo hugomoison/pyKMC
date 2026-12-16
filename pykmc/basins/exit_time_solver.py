@@ -1,3 +1,5 @@
+"""Exit time from a basin by bisection on the absorption probability."""
+
 import numpy as np
 from numpy.linalg import eig, inv
 from pykmc.result import (

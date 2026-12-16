@@ -1,3 +1,5 @@
+"""LAMMPS engine."""
+
 from __future__ import annotations
 from lammps import lammps
 import numpy as np

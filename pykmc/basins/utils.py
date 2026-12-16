@@ -1,3 +1,5 @@
+"""Master equation solvers for basins."""
+
 import numpy as np
 from scipy.sparse.linalg import expm
 from numpy.linalg import eig, inv

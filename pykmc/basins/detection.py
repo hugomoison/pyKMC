@@ -1,3 +1,5 @@
+"""Detection of events that belong to a basin."""
+
 from abc import ABC, abstractmethod
 import pandas as pd
 from typing import Optional

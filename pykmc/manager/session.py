@@ -1,3 +1,5 @@
+"""A group of MPI ranks that runs one job at a time."""
+
 from __future__ import annotations
 from mpi4py import MPI
 from typing import Any

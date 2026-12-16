@@ -1,3 +1,5 @@
+"""Active volume setup and pARTn calls restricted to it."""
+
 import numpy as np
 from ase.cell import Cell
 from ase.geometry import find_mic

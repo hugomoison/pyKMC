@@ -1,3 +1,5 @@
+"""Exploration of the states of a basin."""
+
 from __future__ import annotations
 from abc import ABC, abstractmethod
 from pykmc import Config, ReferenceEventTable

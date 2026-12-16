@@ -1,3 +1,5 @@
+"""Basin exploration and exit event selection from a KMC state."""
+
 from .exploration import BasinGenericEventExplorer
 from .connectivity import BasinStatesConnectivity
 from .selection import FPTASelector

@@ -1,3 +1,5 @@
+"""Factory that builds the engine manager."""
+
 from mpi4py import MPI
 from typing import Any, Callable
 from pykmc.engine import Engine

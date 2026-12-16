@@ -1,3 +1,5 @@
+"""Factory that splits MPI ranks into sessions and builds the manager."""
+
 from mpi4py import MPI
 import numpy as np
 from .manager import Manager

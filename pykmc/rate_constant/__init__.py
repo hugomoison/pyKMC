@@ -1,3 +1,5 @@
+"""Rate constant computation."""
+
 from .strategies import RateConstantStrategy
 from .rate_constant import RateConstant
 from .request import RateRequest

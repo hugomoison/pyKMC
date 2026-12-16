@@ -1,3 +1,5 @@
+"""Base classes for engines and engine extensions."""
+
 from __future__ import annotations
 from abc import abstractmethod
 from typing import Any

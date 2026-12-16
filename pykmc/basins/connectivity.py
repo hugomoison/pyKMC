@@ -1,3 +1,5 @@
+"""Connectivity table between the states of a basin."""
+
 import pandas as pd
 
 # TODO: See if separated StatesConnectivity and BasinsStateConnectivity is really usefull.

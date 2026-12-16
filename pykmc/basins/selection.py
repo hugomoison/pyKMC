@@ -1,3 +1,5 @@
+"""Exit state and exit time selection (first passage time analysis)."""
+
 import numpy as np
 from .exit_time_solver import BisectionSolver
 from .connectivity import StatesConnectivity
