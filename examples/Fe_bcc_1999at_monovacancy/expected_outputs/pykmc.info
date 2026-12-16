@@ -6,18 +6,18 @@ atomic_environment_info:
   n_new_atomic_environments: 2
 reference_event_searches_info:
   total_event_searches: 20
-  n_successes: 2
+  n_successes: 8
   n_fails:
-    no_event_found: 17
-    minima_not_matching_positions: 1
+    no_event_found: 12
+    minima_not_matching_positions: 0
 valid_event_info:
   n_valid_events: 2
   invalid_events:
-    dE > emax_event: 0
+    dE > emax_event: 1
     dE < emin_event: 0
     dE inverse < emin_event: 0
     Event asymmetric: 0
-    Event already in reference table: 0
+    Event already in reference table: 5
 refinements_info:
   n_attempts: 14
   n_sucesses: 14
@@ -41,12 +41,12 @@ atomic_environment_info:
   n_new_atomic_environments: 5
 reference_event_searches_info:
   total_event_searches: 50
-  n_successes: 9
+  n_successes: 8
   n_fails:
-    no_event_found: 39
-    minima_not_matching_positions: 2
+    no_event_found: 36
+    minima_not_matching_positions: 6
 valid_event_info:
-  n_valid_events: 1
+  n_valid_events: 0
   invalid_events:
     dE > emax_event: 0
     dE < emin_event: 0
@@ -54,8 +54,8 @@ valid_event_info:
     Event asymmetric: 0
     Event already in reference table: 8
 refinements_info:
-  n_attempts: 4
-  n_sucesses: 4
+  n_attempts: 2
+  n_sucesses: 2
   n_fails:
     no_match_found:
       n: 0
@@ -69,11 +69,42 @@ refinements_info:
       n: 0
 
 ---
-
-...
+step: 3
+atomic_environment_info:
+  total_atomic_environments_encounter: 8
+  n_current_atomic_environments: 3
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 14
+  n_sucesses: 14
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
 
 ---
-step: 100
+step: 4
 atomic_environment_info:
   total_atomic_environments_encounter: 8
   n_current_atomic_environments: 6
@@ -93,8 +124,218 @@ valid_event_info:
     Event asymmetric: 0
     Event already in reference table: 0
 refinements_info:
-  n_attempts: 4
-  n_sucesses: 4
+  n_attempts: 2
+  n_sucesses: 2
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 5
+atomic_environment_info:
+  total_atomic_environments_encounter: 8
+  n_current_atomic_environments: 3
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 14
+  n_sucesses: 14
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 6
+atomic_environment_info:
+  total_atomic_environments_encounter: 8
+  n_current_atomic_environments: 6
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 2
+  n_sucesses: 2
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 7
+atomic_environment_info:
+  total_atomic_environments_encounter: 8
+  n_current_atomic_environments: 3
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 14
+  n_sucesses: 14
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 8
+atomic_environment_info:
+  total_atomic_environments_encounter: 8
+  n_current_atomic_environments: 6
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 2
+  n_sucesses: 2
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 9
+atomic_environment_info:
+  total_atomic_environments_encounter: 8
+  n_current_atomic_environments: 3
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 14
+  n_sucesses: 14
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 10
+atomic_environment_info:
+  total_atomic_environments_encounter: 8
+  n_current_atomic_environments: 6
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 2
+  n_sucesses: 2
   n_fails:
     no_match_found:
       n: 0
