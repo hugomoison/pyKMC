@@ -22,7 +22,6 @@ def make_AV(engine: LammpsEngine, engine_buffer_ids: np.ndarray) -> None:
     else:
         engine.command("group buffer empty")
         engine.command("fix f_buffer buffer setforce 0.0 0.0 0.0")
-        print("No buffer atoms defined")
 
     engine.command("run 0 post no")
 
