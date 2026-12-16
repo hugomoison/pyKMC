@@ -33,6 +33,7 @@ nav:
           - Linux: install/pykmc_linux_Compile_Instructions.md
           - macOS: install/pykmc_mac_Compile_Instructions.md
       - User Guide: user_guide.md
+      - Output Files: output_files.md
       - Atomic Environment: atomic_environments.md
       - Event Recycling: recycling.md
       - Active Volumes: active_volumes.md
