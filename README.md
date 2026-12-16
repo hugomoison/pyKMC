@@ -94,6 +94,10 @@ mpirun -n 8 python -m pytest tests/manager tests/engine
 
 In serial, the MPI tests are skipped. The second command runs them. The pARTn tests are skipped when pARTn is not installed.
 
+## How to cite
+
+If you use pyKMC in your work, please cite it using the metadata in [`CITATION.cff`](CITATION.cff).
+
 ## Package structure
 
 ```
