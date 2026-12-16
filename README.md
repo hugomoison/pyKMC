@@ -84,6 +84,16 @@ Running pyKMC requires MPI and an input file. Use at least `n_sessions + 1` rank
 mpirun -n 8 python -m pykmc -in input.in
 ```
 
+## Running the tests
+
+```bash
+pip install -e ".[test]"
+pytest
+mpirun -n 8 python -m pytest tests/manager tests/engine
+```
+
+In serial, the MPI tests are skipped. The second command runs them. The pARTn tests are skipped when pARTn is not installed.
+
 ## Package structure
 
 ```

@@ -15,6 +15,16 @@ from ase.build import bulk, surface
 from pykmc.rate_constant import RateConstant
 
 
+@pytest.hookimpl(trylast=True)
+def pytest_configure(config):
+    # Under mpirun, only rank 0 prints the report.
+    rank = int(os.environ.get("OMPI_COMM_WORLD_RANK", os.environ.get("PMI_RANK", 0)))
+    if rank != 0:
+        reporter = config.pluginmanager.getplugin("terminalreporter")
+        if reporter is not None:
+            config.pluginmanager.unregister(reporter)
+
+
 def make_rate_constant(config: Config) -> RateConstant:
     """Build the rate constant described by `[RateConstant]` of `config`."""
     rateconstant = config.rateconstant

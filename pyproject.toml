@@ -39,6 +39,10 @@ test = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = [
+    # ase sets array.shape, deprecated in numpy 2.5
+    "ignore:Setting the shape on a NumPy array:DeprecationWarning:ase",
+]
 markers = [
     "mpi: tests meant to be run under mpirun (e.g. mpirun -n 8 python -m pytest tests/manager tests/engine)",
 ]
