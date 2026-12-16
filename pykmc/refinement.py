@@ -31,8 +31,8 @@ class Refinement:
         The neighbors lists of the system.
     atomic_environment : AtomicEnvironment
         The atomic environment of the system.
-    engine : Engine
-        The engine to use for the refinement.
+    manager : Manager
+        Manager that dispatches the refinements to the workers.
     rng : np.random.Generator, optional
         Generator used to draw the seed of each refinement. A fresh unseeded
         one is used if None.
@@ -72,6 +72,8 @@ class Refinement:
         ----------
         df_reference_events : pd.DataFrame
             dataframe of reference events to refine.
+        total_energy : float
+            Total energy of the current configuration.
         existing_pairs : set[tuple[int, int]] | None, optional
             `(atom_index, num_reference_event)` pairs already present in the
             active event table (carried over from the previous step). These
@@ -171,8 +173,13 @@ class Refinement:
             index of the central atom for which we perform the refinement.
         dfevent : pd.Series
             a Series of the reference event to refine.
-        count : int
-            number of refinements already done.
+        total_energy : float
+            Total energy of the current configuration.
+        future_context : dict
+            Maps each submitted future to its context. Filled by this method.
+        e_thr : float
+            Reference events with a higher barrier are not refined, their
+            reference values are used.
 
         Returns
         -------

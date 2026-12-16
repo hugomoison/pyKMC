@@ -995,7 +995,7 @@ class ActiveEventTable:
 
         Parameters
         ----------
-        event_search_output : EventRefinementOutput
+        event_refinement_output : EventRefinementOutput
             The dataclass with the active event informations.
 
         Returns

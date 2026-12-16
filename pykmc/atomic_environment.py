@@ -16,7 +16,7 @@ class AtomicEnvironment:
     style : str
         The atomic environment style (e.g., 'cna', 'graph', 'cna/graph').
     neighbors_list : list[list[int]]
-       first neighbors lists
+        first neighbors lists
     environment_list : list[list[int]] or None
         Optional. lists of atoms in environments (used for 'graph' or 'cna/graph' styles).
     neighbors_add : int or None

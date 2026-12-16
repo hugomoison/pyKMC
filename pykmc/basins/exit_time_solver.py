@@ -49,7 +49,7 @@ class BisectionSolver:
     spectral_decomposition : bool, default=True
         If True, computes exp(-Mt)p0 using eigen decomposition of M,
         else falls back to scipy.linalg.expm.
-    tolerance : float, default=1e-5
+    tolerance : float, default=1e-3
         Relative tolerance on interval width for bisection.
 
     Notes

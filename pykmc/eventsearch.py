@@ -15,10 +15,12 @@ class EventSearch:
 
     Parameters
     ----------
+    config : Config
+        The configuration of the simulation.
     system : System
         The atomic system.
-    engine : Engine
-        The engine used to perform the event search.
+    manager : Manager
+        Manager that dispatches the searches to the workers.
     loggers : LogKMC
         The KMC simulation loggers.
     rng : np.random.Generator, optional

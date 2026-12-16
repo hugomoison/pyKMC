@@ -997,7 +997,7 @@ class KMC:
         return info_is_valid_reference_events(results_is_valid_events)
 
     def get_info_refinements(
-        self, results_refinements: list[Result[EventSearchOutput, ErrorType]]
+        self, results_refinements: list[Result[EventRefinementOutput, ErrorType]]
     ) -> RefinementsInfo:
         """Get informations on refined events.
 
@@ -1005,13 +1005,13 @@ class KMC:
 
         Parameters
         ----------
-        results_refinements : list[Result[EventSearchOutput, ErrorType]]
-           List of Results from the refinements.
+        results_refinements : list[Result[EventRefinementOutput, ErrorType]]
+            List of Results from the refinements.
 
         Returns
         -------
         RefinementsInfo
-           The dataclass with refinements informations.
+            The dataclass with refinements informations.
 
         """
         return info_refinements(results_refinements)

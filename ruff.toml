@@ -38,6 +38,7 @@ target-version = "py310"
 [lint]
 select = ["E4", "E7", "E9", "F", "B", "Q", "ANN", "D"]
 ignore = ["ANN401"]  # allow typing.Any
+extend-select = ["D417"]  # undocumented parameters, off in the numpy convention
 
 # Allow fix for all enabled rules (when `--fix`) is provided.
 fixable = ["ALL"]

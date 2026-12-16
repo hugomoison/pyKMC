@@ -127,17 +127,25 @@ class Worker:
 
         Parameters
         ----------
-        local_obj   : object | list | None
-        local_comm  : MPI.Comm
-        worker_id   : int
-        global_obj  : object | list | None
+        local_obj : object | list | None
+            Object whose methods are run by this worker alone.
+        local_comm : MPI.Comm
+            Communicator of this worker.
+        worker_id : int
+            Index of this worker.
+        global_obj : object | list | None
+            Object whose methods are run by all workers together.
         global_comm : MPI.Comm | None
-        group_obj   : object | list | None
-        group_comm  : MPI.Comm | None
-        extra_ops   : dict[str, Callable] | None
+            Communicator spanning all workers.
+        group_obj : object | list | None
+            Object whose methods are run by the workers of a group.
+        group_comm : MPI.Comm | None
+            Communicator of the group this worker belongs to.
+        extra_ops : dict[str, Callable] | None
             Keys must not clash with object method names, nor with builtin
             names (use_local, use_group, use_global, close).
-        world_comm  : MPI.Comm | None  Defaults to MPI.COMM_WORLD.
+        world_comm : MPI.Comm | None
+            Communicator used to receive messages. Defaults to MPI.COMM_WORLD.
 
         Raises
         ------

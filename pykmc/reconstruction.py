@@ -49,18 +49,26 @@ class Reconstruction:
 
         Parameters
         ----------
-        supposed_min1_positions : _type_
-            _description_
-        supposed_min2_positions : _type_
-            _description_
-        saddle_positions : _type_
-            _description_
-        central_atom : _type_
-            _description_
-        cell :
-        neighbors : _type_, optional
-            _description_, by default None
-            typically the neighors list of the in the atomic environment of the atom on which we apply the event
+        supposed_min1_positions : np.ndarray
+            Expected positions of the initial minimum, for the atoms in ``neighbors``.
+        supposed_min2_positions : np.ndarray
+            Expected positions of the final minimum, for the atoms in ``neighbors``.
+        saddle_positions : np.ndarray
+            Positions of the whole system at the saddle point.
+        cell : np.ndarray
+            Simulation cell.
+        delr_thr : float
+            Largest displacement allowed between a minimized position and the
+            expected one.
+        neighbors : np.ndarray | list[int] | None, optional
+            Atoms pushed toward the minima, usually the atomic environment of the
+            central atom. All atoms if None.
+
+        Returns
+        -------
+        Result[ReconstructionOutput, ErrorInfo]
+            Ok with the min1, saddle and min2 positions, Err if a minimum does
+            not match.
         """
         if neighbors is None:  # len min1 == len min2 == len saddle pos
             neighbors = np.arange(len(saddle_positions))
@@ -87,7 +95,7 @@ class Reconstruction:
         delr1 = compute_delr(
             supposed_min1_positions, t1[neighbors], cell
         )  # I guess we need to be carefull here, if atom_modify sort 0 it's ok
-        if delr1 > self.config.psr.matching_score_thr:
+        if delr1 > delr_thr:
             return Err(
                 ErrorInfo(
                     type=ErrorType.RECONSTRUCTION_INVALID_MIN1,
@@ -116,7 +124,7 @@ class Reconstruction:
             t2 = ase.geometry.wrap_positions(positions=min2_pos, cell=cell, pbc=True)
             # delr2 = compute_delr(supposed_min2_positions, min2_pos[neighbors], cell)
             delr2 = compute_delr(supposed_min2_positions, t2[neighbors], cell)
-            if delr2 > self.config.psr.matching_score_thr:
+            if delr2 > delr_thr:
                 return Err(
                     ErrorInfo(
                         type=ErrorType.RECONSTRUCTION_INVALID_MIN2,

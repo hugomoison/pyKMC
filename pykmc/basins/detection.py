@@ -38,8 +38,9 @@ class DetectorThreshold(Detector):
             A pandas DataFrame with all generic events.
         energy_threshold : float
             Energy threshold to considere the system in a basin.
-        idx_reference_event : Optional[int]
-            Index of the generic event in `df_reference_table` of the `pds_selected_active_event`.
+        is_refined : bool, optional
+            If True, the selected event is an active event and its reference
+            event is looked up through ``num_reference_event``. By default False.
         """
         dE_forward = pds_selected_active_event["energy_barrier"]
 

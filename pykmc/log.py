@@ -490,7 +490,7 @@ class LogKMC(LogManager):
 
         Parameters
         ----------
-        logger_name: str
+        logger_name : str
             The logger name.
         disp_thr : float, optional
             Displacement threshold (A) used to count moved atoms, by default 0.05.
@@ -630,7 +630,7 @@ class LogKMC(LogManager):
 
         Parameters
         ----------
-        logger_name: str
+        logger_name : str
             The logger name.
         """
         self.info(logger_name, "#Actif Events Informations File")
@@ -668,8 +668,10 @@ class LogKMC(LogManager):
 
         Parameters
         ----------
-        logger_name: str
+        logger_name : str
             The logger name.
+        step : int
+            The KMC step.
         """
         self.info(logger_name, "#Step: {}".format(step))
 
@@ -699,7 +701,7 @@ class LogKMC(LogManager):
         Parameters
         ----------
         logger_name : str
-           The logger name.
+            The logger name.
 
         """
         self.info(logger_name, "")

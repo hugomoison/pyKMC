@@ -20,6 +20,9 @@ def graph(
         Lists of atoms in environments.
     atom_idx : list[int], optional
         List of atom index for which we compute their graph ID, if set to None compute for all atoms, by default None.
+    types : list[str], optional
+        Element of each atom, used to color the graph vertices. Colorless
+        graph if None.
 
     Returns
     -------
@@ -72,7 +75,10 @@ def make_graph(
     neighbors_list : list[list[int]]
         First neighbors lists.
     environment_list : list[list[int]]
-       Lists of atoms in environments.
+        Lists of atoms in environments.
+    types : list[str], optional
+        Element of each atom, used to color the graph vertices. Colorless
+        graph if None.
 
     Returns
     -------
