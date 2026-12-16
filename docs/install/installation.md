@@ -85,7 +85,7 @@ print('All imports OK')
 "
 ```
 
-If an import fails, see [Troubleshooting](../troubleshooting.md).
+If an import fails, see the [Notes](#notes) above and the platform guides ([Linux](pykmc_linux_Compile_Instructions.md), [macOS](pykmc_mac_Compile_Instructions.md)).
 
 ## Running
 

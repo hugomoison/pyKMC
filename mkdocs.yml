@@ -39,7 +39,6 @@ nav:
       - Active Volumes: active_volumes.md
       - Basins: basins.md
       - Symmetries: symmetries.md
-  - Troubleshooting: troubleshooting.md
   - KMC Parameters: parameters.md
   - Developer Guide: 
       - Strategy pattern : dev_strategy_pattern.md
