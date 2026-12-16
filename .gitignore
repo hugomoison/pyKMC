@@ -42,6 +42,7 @@ pykmc.*
 examples/**
 !examples/**/
 !examples/README.md
+!examples/compare_outputs.py
 !examples/*/input.in.template
 !examples/*/initial_config.xyz
 !examples/*/*.eam

@@ -94,6 +94,21 @@ mpirun -n 8 python -m pytest tests/manager tests/engine
 
 In serial, the MPI tests are skipped. The second command runs them. The pARTn tests are skipped when pARTn is not installed.
 
+## Checking the installation on an example
+
+The `cSi_511at_monovacancy` example runs 10 KMC steps and is the fastest way to check that the whole installation works:
+
+```bash
+cd examples/cSi_511at_monovacancy
+cp input.in.template input.in
+# Edit input.in if needed, for example n_sessions to run on fewer ranks (n_sessions + 1 ranks are needed)
+mpirun -n 8 python -m pykmc -in input.in
+# Should take less than a minute
+python ../compare_outputs.py
+```
+
+`compare_outputs.py` compares `pykmc.out`, `pykmc.events` and `pykmc.info` with the reference in `expected_outputs/`. The two runs match only with the same seed and the same MPI layout as the reference (8 ranks, `n_sessions = 7`). pyKMC appends to its output files, so remove them before running the example again.
+
 ## How to cite
 
 If you use pyKMC in your work, please cite it using the metadata in [`CITATION.cff`](CITATION.cff).
