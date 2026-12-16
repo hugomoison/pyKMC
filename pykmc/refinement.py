@@ -135,8 +135,8 @@ class Refinement:
                 # rebuilt every step, so a recycled event cannot re-derive it.
                 res.ok_value().neighbors = np.asarray(ctx["neighbors"], dtype=int)
                 # Now check if energy barrier consistent with generic one
-                # TODO partn should not return different things depending on AV or not. We get the total energy at the saddle point or dE, but not both.
-                # TODO and to be consistent, you should modify res.ok_value().E_saddle.
+                # TODO: with the active volume, E_saddle holds the barrier instead of
+                # the saddle total energy. Return the same quantity in both cases.
                 if self.config.eventsearch.active_volume:
                     res.ok_value().dE_forward = res.ok_value().E_saddle
                 else:
@@ -296,7 +296,7 @@ class Refinement:
                 ):  # We dont refine, we use generic date
                     # create a fake future to store the result
                     f = concurrent.futures.Future()
-                    # TODO I don't like that we don't gibe the same information to E_saddle depending on AV or not
+                    # TODO: same as in execute(), E_saddle differs with the active volume.
                     f.set_result(
                         Ok(
                             EventRefinementOutput(
@@ -311,10 +311,10 @@ class Refinement:
                     )
 
                 else:  # we refine
-                    # TODO : same here, we should send the same information to the partn_refine function
-                    # TODO : when AV, partn_refine needs the minimum positions to compute the initial energy with AV
-                    # TODO : but this is the third parameter here, and without AV, the third parameter is the saddle positions.
-                    # TODO : and with AV, you only need to send saddle positions in the rcut, while without we send all saddle positions, this is just too confusing
+                    # TODO: partn_refine takes different inputs with and without the
+                    # active volume. With it: the minimum positions plus the saddle
+                    # positions of the rcut atoms. Without it: all saddle positions.
+                    # Use the same inputs in both cases.
                     if self.config.eventsearch.active_volume:
                         # add a job to manager queue
                         f = self.manager.partn_refine(

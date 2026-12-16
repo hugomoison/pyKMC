@@ -8,7 +8,6 @@ import copy
 from pykmc.utils.geometry import push_towards, compute_delr
 import ase.geometry
 
-# TODO: Use it in KMC
 # TODO: Clean reconstruct/split the method
 
 

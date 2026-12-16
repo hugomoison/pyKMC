@@ -259,7 +259,7 @@ class ReferenceEventTable:
                 )
             )
 
-        # TODO Maybe REMOVE THIS, IT SHOULD NOT HAPPEN
+        # TODO: check whether this case can still occur, and remove it if not.
         elif (dE_forward > energy_asymmetry * backward_emin) and (
             dE_backward < backward_emin
         ):  # Asymmetric event, reject
@@ -1157,7 +1157,7 @@ class ActiveEventTable:
 
                             if (
                                 central_atom1 not in env2
-                            ):  # TODO : To check, but should not be a duplicate
+                            ):  # TODO: confirm such events can never be duplicates.
                                 continue
 
                             # extract saddle positions

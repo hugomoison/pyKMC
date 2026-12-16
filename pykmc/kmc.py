@@ -319,7 +319,7 @@ class KMC:
             self.loggers.events_applicable_info_line("events", sorted_selected_event)
             self.loggers.info("events", events_info)
 
-            # TODO: Temporary, need to unified kmc main loop and basin operations + ugly
+            # TODO: Temporary, need to unified kmc main loop and basin operations
             detector = DetectorThreshold()
             # Pre-execution snapshot for event recycling (needed before update_positions below)
             if self.config.control.recycle:

@@ -14,7 +14,7 @@ from .utils import solve_master_equation_last_value
 
 # TODO : Use an abstract Solver (if implement new one)
 # TODO : Might need to move solve_master_equation and solve_master_equation_last_value has independant function (if implement new solver)
-# TODO : max_iteration, tolerance are parameters but never used, so kind of hardcoded (could be added to config)
+# TODO : max_iterations and tolerance use their default values, they should be set from the config.
 
 
 class BisectionSolver:
