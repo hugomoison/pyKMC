@@ -49,6 +49,10 @@
   <details><summary>Description</summary>
   Number of Sessions
   </details>
+- **`group_size`** : `int`, default = `-1`
+  <details><summary>Description</summary>
+  Number of MPI worker ranks in the group communicator (replaces old global mode). -1 means all worker ranks.
+  </details>
 - **`engine_use_rank_0`** : `bool`, default = `False`
   <details><summary>Description</summary>
   Deprecated : If use mpi rank 0 or not.
@@ -59,7 +63,11 @@
   </details>
 - **`seed`** : `int`, default = `0`
   <details><summary>Description</summary>
-  Seed of the random number generator (event selection, choice of the atoms searched, basin exit, and the seed of each search and refinement). 0 draws a random seed, which is written in the log so the run can be replayed. A run is reproduced exactly with the same seed and the same MPI layout (number of ranks, n_sessions, group_size).
+  Seed of the random number generator (event selection, choice of the atoms searched, basin exit, and the pARTn zseed of each search and refinement). 0 draws a random seed, which is written in the log so the run can be replayed. A run is reproduced exactly with the same seed and the same MPI layout (number of ranks, n_sessions, group_size). The seed has to be lower than 2^32-1.
+  </details>
+- **`disp_thr`** : `float`, default = `0.05`
+  <details><summary>Description</summary>
+  Angstroms. Atoms displaced by more than this between two KMC steps are counted as moved in the output file.
   </details>
 - **`refine_thr`** : `float`, default = `0.9999`
   <details><summary>Description</summary>
@@ -76,6 +84,10 @@
 - **`bias`** : `bool`, default = `False`
   <details><summary>Description</summary>
   Enable event selection bias. Requires a [Bias] section.
+  </details>
+- **`max_physical_time`** : `float`, optional
+  <details><summary>Description</summary>
+  Maximum physical (simulated) time in ps. If set, the simulation stops once this value is reached. Defaults to None (no time limit).
   </details>
 
 ---
@@ -238,6 +250,10 @@
 - **`frz_min`** : `str`, default = `'1.0e-6 1.0e-8 10 10'`
   <details><summary>Description</summary>
   Lammps minimize command with frozen core
+  </details>
+- **`verbosity`** : `int`, optional
+  <details><summary>Description</summary>
+  LAMMPS log verbosity. None inherits control.verbosity. 0 disables log file.
   </details>
 
 ---
@@ -452,7 +468,7 @@
 ## `Basin` Section (optional)
 
 <details><summary>Section Overview</summary>
-  Basin parameters
+  Basin parameters.
 </details>
 
 - **`style`** : `Literal['global', 'global/reconstruction']`, default = `'global'`
