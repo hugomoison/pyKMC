@@ -99,8 +99,8 @@ In serial, the MPI tests are skipped. The second command runs them. The pARTn te
 ```
 pyKMC/
 ├── pykmc/          Source package (entry point: python -m pykmc); modules are described in the API reference
-├── examples/       Ready-to-run systems (Ni, Cu, Fe, NiCr, cSi…) with input templates and expected outputs
-├── tests/          pytest suite and its test data
+├── examples/       Ready-to-run systems (Ni, Cu, Fe, cSi) with input templates and expected outputs
+├── tests/          pytest suite, its test data, and regression systems run by hand (tests/regression/)
 ├── benchmarks/     Benchmark scripts for individual components
 ├── docs/           Documentation sources (MkDocs); install guides in docs/install/
 ├── scripts/        Install scripts (scripts/installation/) and developer scripts (parameters doc generation, validation)
