@@ -77,7 +77,7 @@ refinements_info:
 
 ## `pykmc.log`
 
-The main log: parameters of the run, pyKMC version and git commit, random seed, and what happens at each step.
+The main log: pyKMC version and git commit, number of MPI ranks, parameters of the run, random seed, and what happens at each step.
 
 ```
 Step : 1

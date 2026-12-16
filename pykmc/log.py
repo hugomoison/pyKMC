@@ -420,13 +420,14 @@ class LogKMC(LogManager):
         self.info(logger_name, "\n")
 
     def write_build_info(self, logger_name: str) -> None:
-        """Write the pyKMC version and the git branch/commit of the source."""
+        """Write the pyKMC version, the git branch/commit and the number of MPI ranks."""
         from . import __version__
 
         branch, commit = _git_info()
         self.info(logger_name, "pyKMC version : {}".format(__version__))
         self.info(logger_name, "Git branch    : {}".format(branch))
         self.info(logger_name, "Git commit    : {}".format(commit))
+        self.info(logger_name, "MPI ranks     : {}".format(self._n_cpus))
 
     def write_parameters(
         self, logger_name: str, config: Config, width: int = 60, indent: int = 4
