@@ -249,7 +249,7 @@ def info_basin_events(
     """Construct dataclass with exit basin events"""
     # Only exit state
     data = connectivity_table.df[
-        connectivity_table.df["transient"] == False
+        connectivity_table.df["transient"].eq(False)
     ].reset_index(drop=True)
     idx_selected_event = data.index[data["state_connexion"] == exit_state][0]
 

@@ -366,7 +366,6 @@ class KMC:
                         dE_forward=result_basin.ok_value().energy_barrier,
                         num_reference_event=result_basin.ok_value().num_reference_event,
                     )
-                    neighbors = result_basin.ok_value().neighbors
                     tmp_active_table.add_events(tmp_event, self.reference_table)
                     # reconstruct event
                     result_basin_reconstruction = self._reconstruction_active_event(
