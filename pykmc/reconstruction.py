@@ -1,4 +1,4 @@
-"""Module to reconstruct an event from saddle positions"""
+"""Reconstruct an event from saddle positions."""
 
 from pykmc.manager import Manager
 from pykmc import Config
@@ -13,6 +13,8 @@ import ase.geometry
 
 
 class Reconstruction:
+    """Reconstruct events from saddle positions."""
+
     def __init__(self, config: Config, manager: Manager, types=None) -> None:
         self.config = config
         self.manager = manager  # Manager objet that can perform minimization and return minimized positions
@@ -27,8 +29,10 @@ class Reconstruction:
         delr_thr,
         neighbors=None,
     ):
-        """From a saddle point, try to reconstruct the event to see if it matches the
-        supposed min1 and min2 positions, and that the to minima are connected.
+        """Reconstruct an event from a saddle point.
+
+        Check that it matches the expected min1 and min2 positions and that the
+        two minima are connected.
 
         Since we generaly save only the atomic environment of the central atom
         we can specified neighbors which correspond to the list index of atoms in

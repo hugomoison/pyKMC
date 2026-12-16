@@ -94,11 +94,10 @@ def partn_refine_AV(
     debug: bool = False,
 ) -> [float, np.array, int]:
     """
-    Receive the system with the central atom index, define an active volume around this atom, then update the positions
-    with those for the saddle.
+    Compute the saddle energy of an event inside an active volume.
 
-    This was added in order to get the activation energy for an event, as the traditional method does not work for
-    Active Volumes.
+    Build an active volume around the central atom and set its positions to the
+    saddle ones.
 
     ``rmov`` and ``rbuff`` are the active volume radii (see :func:`partn_search_AV`).
     With ``debug``, the energy of the active volume is printed before and after

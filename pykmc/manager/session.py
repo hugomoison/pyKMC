@@ -38,15 +38,19 @@ class Session:
         )
 
     def use_local(self) -> None:
+        """Switch the worker to local mode."""
         self._send_command("use_local")
 
     def use_group(self) -> None:
+        """Switch the worker to group mode."""
         self._send_command("use_group")
 
     def use_global(self) -> None:
+        """Switch the worker to global mode."""
         self._send_command("use_global")
 
     def shutdown(self) -> None:
+        """Stop the worker."""
         self._send_command("shutdown")
 
     def call(self, op_name: str, **kwargs) -> Any:

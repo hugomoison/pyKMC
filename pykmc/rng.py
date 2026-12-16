@@ -16,8 +16,10 @@ def resolve_seed(seed: int) -> int:
 
 
 def step_rng(seed: int, step: int) -> np.random.Generator:
-    """Generator for one KMC step; depends only on (seed, step), so a
-    restart at step N draws exactly the same numbers as the original run.
+    """Return the generator for one KMC step.
+
+    It depends only on (seed, step), so a restart at step N draws the same
+    numbers as the original run.
     """
     return np.random.default_rng([seed, step])
 

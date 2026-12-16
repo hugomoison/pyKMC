@@ -28,6 +28,8 @@ class Job:
 
 
 class Manager:
+    """Dispatch jobs to sessions in local, group or global mode."""
+
     def __init__(
         self,
         local_sessions: list[Session],

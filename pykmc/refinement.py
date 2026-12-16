@@ -409,6 +409,7 @@ class Refinement:
         return total, supposed_ktot
 
     def get_energy_thr_refine(self, df_reference_events, supposed_ktot):
+        """Return the energy barrier above which events are not refined."""
         tol = self.config.control.refine_thr
         k_thr = supposed_ktot * tol
 

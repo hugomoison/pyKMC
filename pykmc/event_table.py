@@ -693,7 +693,7 @@ class ReferenceEventTable:
         return dfevent_forward, dfevent_backward
 
     def max_idx_ref(self) -> int:
-        """Return max value of idx_ref"""
+        """Return the next free ``idx_ref`` (max + 1)."""
         if len(self.table) == 0:
             return 0
         else:
@@ -1021,7 +1021,7 @@ class ActiveEventTable:
         return dfactive
 
     def remove(self, ind: int | list[int]) -> None:
-        """Remove event at row = ind
+        """Remove the event at row ``ind``.
 
         Parameters
         ----------

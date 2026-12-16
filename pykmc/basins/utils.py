@@ -68,8 +68,7 @@ def solve_master_equation_last_value(
     Veceiginv: np.ndarray = None,
 ) -> np.ndarray:
     """
-    Compute only the absorbing probability p_abs(t),
-    i.e. the last component of p(t).
+    Compute only the absorbing probability p_abs(t), the last component of p(t).
 
     Optimized to avoid constructing the full vector if spectral
     decomposition is used.

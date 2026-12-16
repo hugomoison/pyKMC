@@ -249,7 +249,7 @@ class StatesConnectivity:
 
 
 class BasinStatesConnectivity(StatesConnectivity):
-    """Connectivity table with basin exploration specific operations"""
+    """Connectivity table with basin exploration specific operations."""
 
     def change_state_index(self, current_index: int, new_index: int):
         """Update all occurrences of a state index in the connectivity DataFrame.

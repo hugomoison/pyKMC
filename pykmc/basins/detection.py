@@ -6,15 +6,17 @@ from typing import Optional
 
 
 class Detector(ABC):
-    """Abstract base class for basin detection algorithms"""
+    """Abstract base class for basin detection algorithms."""
 
     @abstractmethod
     def detect(self) -> bool:
-        """Detect if current configuration is in a basin"""
+        """Detect if current configuration is in a basin."""
         pass
 
 
 class DetectorThreshold(Detector):
+    """Basin detection based on an energy threshold."""
+
     def detect(
         self,
         pds_selected_active_event: pd.Series,

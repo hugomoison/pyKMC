@@ -28,8 +28,7 @@ class Explorer(ABC):
 
 class BasinGenericEventExplorer(Explorer):
     """
-    Explorer that constructs a `StateConnectivity` object for one state using only the
-    generic events from a reference event table.
+    Explorer that builds the connectivity of one state from generic events.
 
     This explorer inspects a state, identifies all applicable
     generic events, and records the corresponding transitions in a connectivity table.
@@ -62,8 +61,7 @@ class BasinGenericEventExplorer(Explorer):
         self, state: "StateData", state_index: int = 0, start_index: int = 1
     ) -> None:
         """
-        Explore the given state and populate a connectivity table with
-        transition information derived from generic events.
+        Explore a state and fill its connectivity table from generic events.
 
         For each event applicable to the current atomic environment:
             - Determine whether the resulting state is transient or absorbing.

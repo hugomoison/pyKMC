@@ -19,6 +19,8 @@ from .utils import solve_master_equation_last_value
 
 class BisectionSolver:
     """
+    Exit time solver by bisection.
+
     Find the exit time `t_exit` such that:
 
         p_abs(t_exit) = p[-1](t_exit) = r
@@ -83,10 +85,9 @@ class BisectionSolver:
 
     def solve(self) -> Result[BasinExitTimeSolverOutput, ErrorInfo]:
         """
-        Compute the exit time `t_exit` using:
+        Compute the exit time `t_exit`.
 
-        1. determine_tmax()
-        2. determine_texit()
+        Calls determine_tmax() then determine_texit().
 
         Returns
         -------
@@ -106,11 +107,9 @@ class BisectionSolver:
 
     def determine_tmax(self, max_iterations: int = 2000) -> Result[None, ErrorInfo]:
         """
-        Determine a finite upper bound t_max such that:
+        Find a finite upper bound t_max such that p_abs(t_max) >= r.
 
-            p_abs(t_max) >= r
-
-        where p_abs(t) is the absorbing probability p(t)[-1].
+        p_abs(t) is the absorbing probability p(t)[-1].
 
         Strategy:
         ----------

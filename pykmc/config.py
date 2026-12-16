@@ -542,6 +542,7 @@ class PartnConfig(BaseModel):
     @field_validator("nperp", "r_nperp", mode="before")
     @classmethod
     def parse_optional_int(cls, v):
+        """Parse ``None`` or ``"none"`` as None."""
         if v is None or (isinstance(v, str) and v.strip().lower() == "none"):
             return None
         return v
@@ -550,6 +551,7 @@ class PartnConfig(BaseModel):
     @field_validator("nperp_limitation", "r_nperp_limitation", mode="before")
     @classmethod
     def parse_list_of_ints(cls, v):
+        """Parse a list of integers, with or without brackets."""
         v = parse_list(v)
         if isinstance(v, str):  # also accepted without brackets: 4, 8, -1
             v = [x.strip() for x in v.strip("[]").split(",") if x.strip()]
@@ -618,6 +620,7 @@ class LammpsConfig(BaseModel):
     @field_validator("pair_coeff", mode="before")
     @classmethod
     def parse_pair_coeff(cls, v):
+        """Parse one or several ``pair_coeff`` commands."""
         v = parse_list(v)
         # Without brackets the value is one command, kept whole even if it
         # contains a comma (e.g. in a file name).
@@ -647,7 +650,7 @@ class ReconstructionConfig(BaseModel):
 
 
 class BasinConfig(BaseModel):
-    """Basin parameters"""
+    """Basin parameters."""
 
     style: Literal["global", "global/reconstruction"] = Field(
         default="global", description="Basin style used."
@@ -752,6 +755,7 @@ class RegionConfig(BaseModel):
     @field_validator("center", "lo", "hi", mode="before")
     @classmethod
     def parse_float3(cls, v):
+        """Parse three floats separated by spaces."""
         if isinstance(v, str):
             parts = v.split()
             if len(parts) != 3:
@@ -762,6 +766,7 @@ class RegionConfig(BaseModel):
     @field_validator("types", mode="before")
     @classmethod
     def parse_types(cls, v):
+        """Parse a space separated list of types."""
         if isinstance(v, str):
             return [x.strip() for x in v.split() if x.strip()]
         return v
@@ -769,6 +774,7 @@ class RegionConfig(BaseModel):
     @field_validator("indices", mode="before")
     @classmethod
     def parse_indices(cls, v):
+        """Parse a space separated list of atom indices."""
         if isinstance(v, str):
             try:
                 return [int(x.strip()) for x in v.split() if x.strip()]
@@ -899,6 +905,7 @@ class BiasConfig(BaseModel):
     @field_validator("direction", "target_point", mode="before")
     @classmethod
     def parse_float_list(cls, v):
+        """Parse a list of floats, or None."""
         if v is None or isinstance(v, list):
             return v
         if isinstance(v, str):
@@ -916,6 +923,7 @@ class BiasConfig(BaseModel):
     @field_validator("atom_indices", mode="before")
     @classmethod
     def parse_int_list(cls, v):
+        """Parse a list of integers, or None."""
         if v is None or isinstance(v, list):
             return v
         if isinstance(v, str):
@@ -1105,7 +1113,7 @@ class Config(BaseModel):
 
     @model_validator(mode="after")
     def check_event_search_active_volume(self) -> "Config":
-        """The event search active volume radius ``rmov + rbuff`` must exceed ``rcut``."""
+        """Check that ``rmov + rbuff`` is larger than ``rcut``."""
         es = self.eventsearch
         rcut = self.atomicenvironment.rcut
         if es.active_volume and rcut is not None and es.rmov + es.rbuff <= rcut:

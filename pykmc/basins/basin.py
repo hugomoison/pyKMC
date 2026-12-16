@@ -31,6 +31,8 @@ from pykmc.result import Ok, BasinOutput
 
 @dataclass
 class StateData:
+    """State of a basin: system, atomic environment and neighbors list."""
+
     system: Optional[System]
     environment: Optional[AtomicEnvironment]
     neighbors_list: Optional[NeighborsList]
@@ -38,11 +40,12 @@ class StateData:
     visited: bool = False
 
     def release_heavy_objects(self) -> None:
-        """Release heavy objects"""
+        """Release heavy objects."""
         self.neighbors_list = None
         self.environment = None
 
     def ensure_full_state(self, config: Config) -> None:
+        """Build the neighbors list and atomic environment if they are missing."""
         if self.system is not None:
             if self.neighbors_list is None:
                 self.neighbors_list = NeighborsList(
@@ -63,6 +66,8 @@ class StateData:
 
 
 class BasinsGenericEvents:
+    """Basin exploration with generic events and exit event selection."""
+
     def __init__(
         self,
         config: Config,
@@ -92,12 +97,13 @@ class BasinsGenericEvents:
         self.absorbing_saddle_positions: dict[tuple[int, int], np.ndarray] = {}
 
     def detection(self, params) -> bool:
-        """Utility method."""
+        """Detect a basin with the detector."""
         return self.detector.detection(**params)
 
     def execute(self, system):
-        """
-        Run the basin exploration and select an event from a system, corresponding to the first state in the basin, it is assumed that this state is transient.
+        """Explore the basin from ``system`` and select an exit event.
+
+        The first state of the basin is assumed to be transient.
         """
         # initialize the basin
         self._initialize(system)
@@ -153,9 +159,7 @@ class BasinsGenericEvents:
         )
 
     def _initialize(self, system) -> None:
-        """
-        Initialize necessary component after entering in basin. We always enter in state == 0.
-        """
+        """Initialize the basin from its first state (always state 0)."""
         self.current_state = 0
         self.states_to_explore = [0]
         self.explored_states = []
@@ -176,9 +180,7 @@ class BasinsGenericEvents:
         )  # add current state 0 to self.states
 
     def construct_connexion_table(self):
-        """
-        Explore the basin and construct the connextion table
-        """
+        """Explore the basin and build the connectivity table."""
         # Loop over state to explore
         while len(self.states_to_explore) != 0:
             # next state to explore :
@@ -272,18 +274,11 @@ class BasinsGenericEvents:
         return Ok(None)
 
     def select_event(self):
-        """
-        Select an event base on the selector algorithm
-        """
-        pass
-
-    def get_seletec_event(self):
-        """
-        Convinient method
-        """
+        """Select the exit event with the selector algorithm."""
         pass
 
     def get_last_state_index(self):
+        """Return the index of the next new state."""
         if self.current_state == 0:  # connextion table is empty
             new_state_connexion = 1
         else:  # last state connexion +1
@@ -293,6 +288,7 @@ class BasinsGenericEvents:
         return new_state_connexion
 
     def update_to_explore(self):
+        """Update the list of states left to explore."""
         # Find all state index in the connexion table :
         unique_states = set(self.connectivity_table.get_table()["state"]).union(
             set(self.connectivity_table.get_table()["state_connexion"])
@@ -302,7 +298,7 @@ class BasinsGenericEvents:
         )
 
     def system_from_state(self, from_state, event_idx, central_atom, sym_idx):
-        """Reconstruct the generic event to generate new state from state"""
+        """Apply a generic event to a state to build the new state."""
         ref_event = self.reference_table.table[
             self.reference_table.table["idx_ref"] == event_idx
         ]  # event where event_idx == idx_ref
@@ -459,7 +455,7 @@ class BasinsGenericEvents:
         return Ok(new_system)
 
     def refine_absorbing(self, system):
-        """When connectivity table is build, and that we have dict of states, we refine the energy barrier and k_forward of the transient -> absorbing event"""
+        """Refine the energy barrier and rate of the transient to absorbing events."""
         # compute the energy of the state
         # for all row in connectivity table where we need to refine
         futures_context = {}  # idx → { "min": f_min, "saddle": f_sad }
@@ -645,6 +641,7 @@ class BasinsGenericEvents:
         return Ok(None)
 
     def is_new_state(self, system):
+        """Return the index of the known state equivalent to ``system``, or -1 if it is new."""
         # Loop over all other system in self.states to see if system is already known
 
         for state_index, state_data in self.states.items():
@@ -660,7 +657,10 @@ class BasinsGenericEvents:
         return -1
 
     def are_structures_equivalent(self, pos1, typ1, pos2, typ2, cell, tol=0.3):
+        """Return True if every atom of ``pos1`` is within ``tol`` of an atom of ``pos2``.
 
+        In full coloring mode, the types must also match.
+        """
         if len(pos1) != len(pos2):
             return False
 
@@ -679,6 +679,7 @@ class BasinsGenericEvents:
         return np.max(distances) < tol
 
     def is_states_has_unknown_environments(self, state: StateData):
+        """Return True if the state has an environment that is not known."""
         if (
             set(state.environment.atomic_environment_list).difference(
                 self.known_environments

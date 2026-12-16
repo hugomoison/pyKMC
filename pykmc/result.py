@@ -132,7 +132,7 @@ class EventRefinementOutput:
 
 @dataclass
 class ReconstructionOutput:
-    """Store the result of a reconstruction"""
+    """Store the result of a reconstruction."""
 
     min1_positions: np.ndarray
     saddle_positions: np.ndarray
@@ -142,7 +142,7 @@ class ReconstructionOutput:
 
 @dataclass
 class BasinSelectorOutput:
-    """ "Store the result of the selector"""
+    """Store the result of the selector."""
 
     t_exit: float
     exit_state: int
@@ -150,7 +150,7 @@ class BasinSelectorOutput:
 
 @dataclass
 class BasinExitTimeSolverOutput:
-    """Sotre the results of exit time solver"""
+    """Store the result of the exit time solver."""
 
     t_exit: float
 

@@ -70,6 +70,7 @@ def translate(
 
 
 def push_towards(current_positions, target_positions, fraction=0.1, cell=None):
+    """Move positions a ``fraction`` of the way towards the target positions."""
     displacement = target_positions - current_positions
 
     if cell is not None:
@@ -92,6 +93,7 @@ def push_towards(current_positions, target_positions, fraction=0.1, cell=None):
 
 
 def compute_delr(positions_1, positions_2, cell=None):
+    """Return the largest atomic displacement between two sets of positions."""
     displacements = positions_2 - positions_1
 
     if cell is not None:

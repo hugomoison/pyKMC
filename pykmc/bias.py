@@ -365,6 +365,7 @@ class DirectionBias(Bias):
         reference_table: ReferenceEventTable,
         neighbors_list: NeighborsList | None = None,
     ) -> bool:
+        """Accept the event if the displacement along the direction is above the threshold."""
         atom_idx = int(event["atom_index"])
 
         if self._atom_set is None or self.require_center:
@@ -446,6 +447,7 @@ class PointBias(Bias):
         reference_table: ReferenceEventTable,
         neighbors_list: NeighborsList | None = None,
     ) -> bool:
+        """Accept the event if the displacement towards the target point is above the threshold."""
         atom_idx = int(event["atom_index"])
 
         if self._atom_set is None or self.require_center:
@@ -574,6 +576,7 @@ class TopoBias(Bias):
             )
 
     def accept(self, event, system, reference_table, neighbors_list=None) -> bool:
+        """Accept the event if it moves a source atom along the direction or closer to a target."""
         atom_idx = int(event["atom_index"])
         if atom_idx not in self._source_atoms:
             return self.pass_unlisted

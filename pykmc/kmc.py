@@ -799,6 +799,7 @@ class KMC:
         return idx_selected_event, delta_t, ktot
 
     def reconstruction(self, active_table):
+        """Select and reconstruct an event, removing the events that fail."""
         # TODO make a Result
 
         err_reference = []
@@ -1055,9 +1056,7 @@ class KMC:
         return resolve_seed(seed)
 
     def _save_restart_file(self, last_step, last_time):
-        """
-        Save end simulation informations
-        """
+        """Save the restart file."""
         np.savez(
             "restart_" + str(last_step) + ".npz",
             last_step=last_step,

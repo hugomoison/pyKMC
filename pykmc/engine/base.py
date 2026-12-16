@@ -124,6 +124,7 @@ class Engine(Registrable, root=True):
         self._extensions[ext_name] = ext
 
     def __dir__(self) -> list[str]:
+        """List attributes, including the extension methods."""
         names = list(super().__dir__())
         for ext in self._extensions.values():
             names.extend(
@@ -134,6 +135,7 @@ class Engine(Registrable, root=True):
         return names
 
     def __getattr__(self, name: str) -> Any:
+        """Look up a method in the extensions when the engine does not have it."""
         # Called only when `name` is not found through normal attribute lookup.
         # Protects against RecursionError if _extensions is not yet set.
         if name.startswith("_"):

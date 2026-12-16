@@ -309,8 +309,10 @@ def _get_n_cpus() -> int:
 
 
 def _git_info(path: str | None = None) -> tuple[str, str]:
-    """Return (branch, describe) of the git repository holding ``path``
-    (default: the pykmc package), or ("unknown", "unknown") outside git.
+    """Return the git branch and ``git describe`` of ``path``.
+
+    ``path`` defaults to the pykmc package. Outside git, return
+    ("unknown", "unknown").
     """
     path = path or os.path.dirname(os.path.abspath(__file__))
 
@@ -624,7 +626,7 @@ class LogKMC(LogManager):
         self.info(logger_name, " ".join(formatted_values).rstrip())
 
     def events_file_header(self, logger_name: str) -> None:
-        """Write header of the events file
+        """Write the header of the events file.
 
         Parameters
         ----------
@@ -662,7 +664,7 @@ class LogKMC(LogManager):
         self.new_line(logger_name)
 
     def events_file_step_first_line(self, logger_name: str, step: int) -> None:
-        """Write the first line with step informations
+        """Write the first line with the step information.
 
         Parameters
         ----------
@@ -674,6 +676,7 @@ class LogKMC(LogManager):
     def events_applicable_info_line(
         self, logger_name: str, selected_event: int
     ) -> None:
+        """Write the header line of the applicable events."""
         self.info(
             logger_name,
             "========== Applicable Events (Selected={}) ==========".format(
@@ -682,7 +685,7 @@ class LogKMC(LogManager):
         )
 
     def events_basin_info_line(self, logger_name: str, selected_event: int) -> None:
-
+        """Write the header line of the basin exit events."""
         self.info(
             logger_name,
             "========== Basin Exit Events (Selected={}) ==========".format(
