@@ -11,7 +11,7 @@ import configparser
 from typing import Any, Literal
 
 
-def parse_list(v):
+def parse_list(v: Any) -> Any:
     """Shared ``mode="before"`` step of the list-valued fields.
 
     ``"[a, b, c]"`` becomes ``["a", "b", "c"]`` (items stripped, empty items
@@ -541,7 +541,8 @@ class PartnConfig(BaseModel):
     # To deal with nperp None if only using nperp_limitation :
     @field_validator("nperp", "r_nperp", mode="before")
     @classmethod
-    def parse_optional_int(cls, v):
+    def parse_optional_int(cls, v: Any) -> Any:
+        """Parse ``None`` or ``"none"`` as None."""
         if v is None or (isinstance(v, str) and v.strip().lower() == "none"):
             return None
         return v
@@ -549,7 +550,8 @@ class PartnConfig(BaseModel):
     # To deal with list
     @field_validator("nperp_limitation", "r_nperp_limitation", mode="before")
     @classmethod
-    def parse_list_of_ints(cls, v):
+    def parse_list_of_ints(cls, v: Any) -> Any:
+        """Parse a list of integers, with or without brackets."""
         v = parse_list(v)
         if isinstance(v, str):  # also accepted without brackets: 4, 8, -1
             v = [x.strip() for x in v.strip("[]").split(",") if x.strip()]
@@ -617,7 +619,8 @@ class LammpsConfig(BaseModel):
 
     @field_validator("pair_coeff", mode="before")
     @classmethod
-    def parse_pair_coeff(cls, v):
+    def parse_pair_coeff(cls, v: Any) -> Any:
+        """Parse one or several ``pair_coeff`` commands."""
         v = parse_list(v)
         # Without brackets the value is one command, kept whole even if it
         # contains a comma (e.g. in a file name).
@@ -647,7 +650,7 @@ class ReconstructionConfig(BaseModel):
 
 
 class BasinConfig(BaseModel):
-    """Basin parameters"""
+    """Basin parameters."""
 
     style: Literal["global", "global/reconstruction"] = Field(
         default="global", description="Basin style used."
@@ -751,7 +754,8 @@ class RegionConfig(BaseModel):
 
     @field_validator("center", "lo", "hi", mode="before")
     @classmethod
-    def parse_float3(cls, v):
+    def parse_float3(cls, v: Any) -> Any:
+        """Parse three floats separated by spaces."""
         if isinstance(v, str):
             parts = v.split()
             if len(parts) != 3:
@@ -761,19 +765,23 @@ class RegionConfig(BaseModel):
 
     @field_validator("types", mode="before")
     @classmethod
-    def parse_types(cls, v):
+    def parse_types(cls, v: Any) -> Any:
+        """Parse a space separated list of types."""
         if isinstance(v, str):
             return [x.strip() for x in v.split() if x.strip()]
         return v
 
     @field_validator("indices", mode="before")
     @classmethod
-    def parse_indices(cls, v):
+    def parse_indices(cls, v: Any) -> Any:
+        """Parse a space separated list of atom indices."""
         if isinstance(v, str):
             try:
                 return [int(x.strip()) for x in v.split() if x.strip()]
-            except ValueError:
-                raise ValueError(f"Invalid list of integers for indices: {v!r}")
+            except ValueError as err:
+                raise ValueError(
+                    f"Invalid list of integers for indices: {v!r}"
+                ) from err
         return v
 
     @model_validator(mode="after")
@@ -896,7 +904,8 @@ class BiasConfig(BaseModel):
 
     @field_validator("direction", "target_point", mode="before")
     @classmethod
-    def parse_float_list(cls, v):
+    def parse_float_list(cls, v: Any) -> Any:
+        """Parse a list of floats, or None."""
         if v is None or isinstance(v, list):
             return v
         if isinstance(v, str):
@@ -907,13 +916,14 @@ class BiasConfig(BaseModel):
             parts = [p for p in stripped.replace(",", " ").split() if p]
             try:
                 return [float(x) for x in parts]
-            except ValueError:
-                raise ValueError(f"Invalid float list: {v!r}")
+            except ValueError as err:
+                raise ValueError(f"Invalid float list: {v!r}") from err
         return v
 
     @field_validator("atom_indices", mode="before")
     @classmethod
-    def parse_int_list(cls, v):
+    def parse_int_list(cls, v: Any) -> Any:
+        """Parse a list of integers, or None."""
         if v is None or isinstance(v, list):
             return v
         if isinstance(v, str):
@@ -924,8 +934,8 @@ class BiasConfig(BaseModel):
             parts = [p for p in stripped.replace(",", " ").split() if p]
             try:
                 return [int(x) for x in parts]
-            except ValueError:
-                raise ValueError(f"Invalid integer list: {v!r}")
+            except ValueError as err:
+                raise ValueError(f"Invalid integer list: {v!r}") from err
         return v
 
 
@@ -1103,7 +1113,7 @@ class Config(BaseModel):
 
     @model_validator(mode="after")
     def check_event_search_active_volume(self) -> "Config":
-        """The event search active volume radius ``rmov + rbuff`` must exceed ``rcut``."""
+        """Check that ``rmov + rbuff`` is larger than ``rcut``."""
         es = self.eventsearch
         rcut = self.atomicenvironment.rcut
         if es.active_volume and rcut is not None and es.rmov + es.rbuff <= rcut:

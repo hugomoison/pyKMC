@@ -35,14 +35,15 @@ For a new feature or a larger change, open an issue first to discuss it.
 
 2. Work on a branch and open a pull request.
 
-3. Before opening the pull request, run the tests and format the code:
+3. Before opening the pull request, run the tests, format and lint the code:
 
     ```bash
     pytest
     mpirun -n 8 python -m pytest tests/manager tests/engine
     ruff format .
+    ruff check .
     ```
 
-    The formatting is checked by the CI on every pull request.
+    Formatting and linting are checked by the CI on every pull request.
 
 The [developer guide](https://hugomoison.github.io/pyKMC) describes the design of the code.

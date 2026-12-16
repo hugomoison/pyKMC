@@ -89,6 +89,7 @@ class AtomicEnvironment:
         ----------
         id : str
             The match ID.
+
         Returns
         -------
         list[int]
@@ -98,7 +99,7 @@ class AtomicEnvironment:
 
     def get_new_environments(self, visited_environments: set[str]) -> list[str]:
         """
-        Return list of atomic environment ID that are in the current self.environment_list but not in visited_environments
+        Return the environment IDs that are not visited yet.
 
         The list is sorted: iterating over a set of str depends on PYTHONHASHSEED,
         which would make the order of event searches (and the random draws that
@@ -250,7 +251,10 @@ class AtomicEnvironment:
 
         return list_hash
 
-    def compute_diamondgraph(self, neighbors_list, environment_list):
+    def compute_diamondgraph(
+        self, neighbors_list: list[list[int]], environment_list: list[list[int]]
+    ) -> list[str]:
+        """Return the environment IDs with diamond CNA, and graphs for non-crystal atoms."""
         # Compute identify diamant ID
         list_hash = identify_diamond(neighbors_list)
         non_crystal_idx = (

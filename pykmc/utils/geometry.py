@@ -69,7 +69,13 @@ def translate(
     return positions
 
 
-def push_towards(current_positions, target_positions, fraction=0.1, cell=None):
+def push_towards(
+    current_positions: np.ndarray,
+    target_positions: np.ndarray,
+    fraction: float = 0.1,
+    cell: np.ndarray | None = None,
+) -> np.ndarray:
+    """Move positions a ``fraction`` of the way towards the target positions."""
     displacement = target_positions - current_positions
 
     if cell is not None:
@@ -91,7 +97,10 @@ def push_towards(current_positions, target_positions, fraction=0.1, cell=None):
     return new_positions
 
 
-def compute_delr(positions_1, positions_2, cell=None):
+def compute_delr(
+    positions_1: np.ndarray, positions_2: np.ndarray, cell: np.ndarray | None = None
+) -> float:
+    """Return the largest atomic displacement between two sets of positions."""
     displacements = positions_2 - positions_1
 
     if cell is not None:

@@ -309,8 +309,11 @@ def _get_n_cpus() -> int:
 
 
 def _git_info(path: str | None = None) -> tuple[str, str]:
-    """Return (branch, describe) of the git repository holding ``path``
-    (default: the pykmc package), or ("unknown", "unknown") outside git."""
+    """Return the git branch and ``git describe`` of ``path``.
+
+    ``path`` defaults to the pykmc package. Outside git, return
+    ("unknown", "unknown").
+    """
     path = path or os.path.dirname(os.path.abspath(__file__))
 
     def git(*args: str) -> str:
@@ -449,9 +452,9 @@ class LogKMC(LogManager):
         )
 
         max_key_len = 0
-        for section, model in config:
+        for _, model in config:
             if model is not None:
-                for key, value in model:
+                for key, _ in model:
                     max_key_len = max(max_key_len, len(str(key)))
 
         for section, model in config:
@@ -618,12 +621,12 @@ class LogKMC(LogManager):
         )
         formatted_values = [
             fmt.format(v) if v is not None else " " * width
-            for (_, width, fmt), v in zip(self.OUTPUT_COLUMNS, values)
+            for (_, width, fmt), v in zip(self.OUTPUT_COLUMNS, values, strict=True)
         ]
         self.info(logger_name, " ".join(formatted_values).rstrip())
 
     def events_file_header(self, logger_name: str) -> None:
-        """Write header of the events file
+        """Write the header of the events file.
 
         Parameters
         ----------
@@ -661,7 +664,7 @@ class LogKMC(LogManager):
         self.new_line(logger_name)
 
     def events_file_step_first_line(self, logger_name: str, step: int) -> None:
-        """Write the first line with step informations
+        """Write the first line with the step information.
 
         Parameters
         ----------
@@ -673,6 +676,7 @@ class LogKMC(LogManager):
     def events_applicable_info_line(
         self, logger_name: str, selected_event: int
     ) -> None:
+        """Write the header line of the applicable events."""
         self.info(
             logger_name,
             "========== Applicable Events (Selected={}) ==========".format(
@@ -681,7 +685,7 @@ class LogKMC(LogManager):
         )
 
     def events_basin_info_line(self, logger_name: str, selected_event: int) -> None:
-
+        """Write the header line of the basin exit events."""
         self.info(
             logger_name,
             "========== Basin Exit Events (Selected={}) ==========".format(

@@ -1,3 +1,5 @@
+"""Base classes for engines and engine extensions."""
+
 from __future__ import annotations
 from abc import abstractmethod
 from typing import Any
@@ -53,7 +55,7 @@ class Engine(Registrable, root=True):
     All abtract methods are mandatory in order to perform the simulation.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._extensions: dict[str, object] = {}
 
     def register(self, ext: EngineExtension) -> None:
@@ -77,7 +79,6 @@ class Engine(Registrable, root=True):
             method, or if any public method of `ext` conflicts with a method
             already provided by a registered extension.
         """
-
         ext_name = type(ext).__name__
         if ext_name in self._extensions:
             raise ValueError(
@@ -123,6 +124,7 @@ class Engine(Registrable, root=True):
         self._extensions[ext_name] = ext
 
     def __dir__(self) -> list[str]:
+        """List attributes, including the extension methods."""
         names = list(super().__dir__())
         for ext in self._extensions.values():
             names.extend(
@@ -133,6 +135,7 @@ class Engine(Registrable, root=True):
         return names
 
     def __getattr__(self, name: str) -> Any:
+        """Look up a method in the extensions when the engine does not have it."""
         # Called only when `name` is not found through normal attribute lookup.
         # Protects against RecursionError if _extensions is not yet set.
         if name.startswith("_"):

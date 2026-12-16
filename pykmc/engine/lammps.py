@@ -1,10 +1,12 @@
+"""LAMMPS engine."""
+
 from __future__ import annotations
 from lammps import lammps
 import numpy as np
 import ctypes
 import functools
 import os
-from typing import Protocol
+from typing import TYPE_CHECKING, Any, Callable, Protocol
 from .base import Engine
 from ase.cell import Cell
 from ase.data import atomic_masses, atomic_numbers
@@ -32,7 +34,11 @@ from ..result import (
     Ok,
     Err,
     ErrorType,
+    Result,
 )
+
+if TYPE_CHECKING:
+    from ..config import Config
 
 try:
     from lammps import LAMMPSException as _LAMMPSException
@@ -42,7 +48,7 @@ except ImportError:
     _LAMMPS_EXCEPTIONS = ()  # LAMMPS not compiled with -DLAMMPS_EXCEPTIONS=yes — decorator is a no-op
 
 
-def lammps_error_handler(method):
+def lammps_error_handler(method: Callable[..., Any]) -> Callable[..., Any]:
     """Catch LAMMPSException, close the engine, and re-raise as RuntimeError.
 
     Requires LAMMPS compiled with -DLAMMPS_EXCEPTIONS=yes.
@@ -50,7 +56,7 @@ def lammps_error_handler(method):
     """
 
     @functools.wraps(method)
-    def wrapper(self, *args, **kwargs):
+    def wrapper(self: LammpsEngine, *args: Any, **kwargs: Any) -> Any:
         try:
             return method(self, *args, **kwargs)
         except _LAMMPS_EXCEPTIONS as e:
@@ -191,6 +197,7 @@ class LammpsEngine(Engine):
 
     @lammps_error_handler
     def start(self) -> None:
+        """Start LAMMPS, logging to ``lammps.log.{engine_id}`` (no log with verbosity 0)."""
         engine_log = (
             "none" if self.config.verbosity == 0 else f"lammps.log.{self.engine_id}"
         )
@@ -199,12 +206,14 @@ class LammpsEngine(Engine):
         )
 
     def close(self) -> None:
+        """Close LAMMPS."""
         if self.lmp is not None:
             self.lmp.close()
             self.lmp = None
 
     @lammps_error_handler
     def initialize_parameters(self) -> None:
+        """Set metal units, atomic style, and the atom map and sort settings needed by pARTn."""
         self.lmp.command("units metal")
         self.lmp.command("atom_style atomic")
         self.lmp.command("dimension 3")
@@ -266,6 +275,10 @@ class LammpsEngine(Engine):
         pbc: list[bool] | np.ndarray[bool],
         species: list[str] | None = None,
     ) -> None:
+        """Create the box and the atoms in LAMMPS.
+
+        Non orthorhombic cells are converted to the LAMMPS standard form.
+        """
         # system parameters
         natoms = len(types)
         # To deal with Lammps convention if non orthonhombic cell
@@ -318,12 +331,14 @@ class LammpsEngine(Engine):
 
     @lammps_error_handler
     def initialize_potential(self) -> None:
+        """Set ``pair_style`` and ``pair_coeff`` from the config."""
         self.lmp.command("pair_style {}".format(self.config.pair_style))
         for pair_coeff in self.config.pair_coeff:
             self.lmp.command("pair_coeff {}".format(pair_coeff))
 
     @lammps_error_handler
     def get_positions(self) -> np.ndarray | None:
+        """Return the positions on rank 0, None on other ranks."""
         result = self.lmp.gather_atoms("x", 1, 3)
         if self._is_rank0:
             # convert ctype positions into a numpy array
@@ -335,6 +350,7 @@ class LammpsEngine(Engine):
 
     @lammps_error_handler
     def set_positions(self, positions: np.ndarray) -> None:
+        """Set the atomic positions."""
         positions = self._positions_to_lammps(positions=positions)
         positions = positions.flatten().astype(np.float64)
         positions = np.ascontiguousarray(positions)
@@ -345,6 +361,7 @@ class LammpsEngine(Engine):
     def get_total_energy(
         self, positions: np.ndarray = None, recompute: bool = True
     ) -> float | None:
+        """Return the total energy on rank 0, None on other ranks."""
         if positions is not None:
             self.set_positions(positions=positions)
         # Get total energy
@@ -360,6 +377,7 @@ class LammpsEngine(Engine):
     def get_potential_energy(
         self, positions: np.ndarray = None, recompute: bool = True
     ) -> float | None:
+        """Return the potential energy on rank 0, None on other ranks."""
         if positions is not None:
             self.set_positions(positions=positions)
 
@@ -380,6 +398,7 @@ class LammpsEngine(Engine):
 
     @lammps_error_handler
     def minimize(self, positions: np.ndarray = None) -> None:
+        """Minimize the energy with ``min_style`` and ``minimize`` from the config."""
         if positions is not None:
             self.set_positions(positions=positions)
         self.lmp.command("min_style {}".format(self.config.min_style))
@@ -387,6 +406,7 @@ class LammpsEngine(Engine):
 
     @lammps_error_handler
     def get_types(self) -> list[str]:
+        """Not available yet, raise NotImplementedError."""
         # get_category_keywords does not exist — disabled temporarily
         # int_types = self.lmp.gather_atoms("type", 0, 1)
         # labels = self.lmp.get_category_keywords("typelabel")
@@ -397,7 +417,12 @@ class LammpsEngine(Engine):
     # Frozen-atom helpers
     # ------------------------------------------------------------------
 
-    def _make_frozen_group(self, config, positions=None, types=None) -> bool:
+    def _make_frozen_group(
+        self,
+        config: Config,
+        positions: np.ndarray | None = None,
+        types: list[str] | np.ndarray | None = None,
+    ) -> bool:
         """Resolve frozen atoms from config and create g_frozen group. Returns True if any atoms are frozen."""
         if config.frozen_atoms is None:
             return False
@@ -446,7 +471,10 @@ class LammpsEngine(Engine):
 
     @lammps_error_handler
     def minimize_with_results(
-        self, positions=None, config=None, types=None
+        self,
+        positions: np.ndarray | None = None,
+        config: Config | None = None,
+        types: list[str] | np.ndarray | None = None,
     ) -> tuple[np.ndarray, float] | None:
         """Minimize and return (positions, total_energy). Pass config and types to enable frozen-atom support."""
         if positions is not None:
@@ -468,7 +496,7 @@ class LammpsEngine(Engine):
             return None
 
     @lammps_error_handler
-    def minimize_freeze_core(self, core_idx) -> None:
+    def minimize_freeze_core(self, core_idx: list[int] | np.ndarray | None) -> None:
         """Freeze directly translated atoms and minimize to relax surrounding atoms."""
         if core_idx is not None:
             core_ids = [idx + 1 for idx in core_idx]
@@ -486,15 +514,15 @@ class LammpsEngine(Engine):
     @lammps_error_handler
     def partn_search(
         self,
-        config,
+        config: Config,
         central_atom_idx: int,
-        positions=None,
-        cell=None,
-        types=None,
+        positions: np.ndarray | None = None,
+        cell: np.ndarray | None = None,
+        types: list[str] | np.ndarray | None = None,
         rmov: float | None = None,
         rbuff: float | None = None,
         zseed: int = 0,
-    ):
+    ) -> Result[EventSearchOutput, ErrorInfo] | None:
         """Run a pARTn event search around ``central_atom_idx``.
 
         When ``rmov`` and ``rbuff`` are given, the search runs in an active
@@ -682,18 +710,18 @@ class LammpsEngine(Engine):
     @lammps_error_handler
     def partn_refine(
         self,
-        config,
+        config: Config,
         central_atom_idx: int,
-        positions=None,
-        cell=None,
-        types=None,
-        saddle_idx=None,
-        saddle_positions=None,
+        positions: np.ndarray | None = None,
+        cell: np.ndarray | None = None,
+        types: list[str] | np.ndarray | None = None,
+        saddle_idx: list[int] | np.ndarray | None = None,
+        saddle_positions: np.ndarray | None = None,
         minimize_outer_atoms: bool = True,
         rmov: float | None = None,
         rbuff: float | None = None,
         zseed: int = 0,
-    ):
+    ) -> Result[EventRefinementOutput, ErrorInfo] | None:
         """Refine a saddle point with pARTn around ``central_atom_idx``.
 
         When ``rmov`` and ``rbuff`` are given, the refinement runs in an active

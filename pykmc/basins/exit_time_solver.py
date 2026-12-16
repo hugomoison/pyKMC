@@ -1,5 +1,6 @@
+"""Exit time from a basin by bisection on the absorption probability."""
+
 import numpy as np
-from scipy.sparse.linalg import expm
 from numpy.linalg import eig, inv
 from pykmc.result import (
     Result,
@@ -18,6 +19,8 @@ from .utils import solve_master_equation_last_value
 
 class BisectionSolver:
     """
+    Exit time solver by bisection.
+
     Find the exit time `t_exit` such that:
 
         p_abs(t_exit) = p[-1](t_exit) = r
@@ -60,7 +63,7 @@ class BisectionSolver:
         M: np.ndarray,
         p0: np.ndarray,
         r: float,
-        spectral_decomposition=True,
+        spectral_decomposition: bool = True,
         tolerance: float = 1e-3,
     ) -> None:
 
@@ -76,16 +79,15 @@ class BisectionSolver:
         self.t_exit = -1
 
         # Compute only one time eigen values/vector of M when using spectral decomposition
-        if self.spectral_decomposition == True:
+        if self.spectral_decomposition:
             self.Valeig, self.Veceig = eig(self.M)
             self.Veceiginv = inv(self.Veceig)
 
     def solve(self) -> Result[BasinExitTimeSolverOutput, ErrorInfo]:
         """
-        Compute the exit time `t_exit` using:
+        Compute the exit time `t_exit`.
 
-        1. determine_tmax()
-        2. determine_texit()
+        Calls determine_tmax() then determine_texit().
 
         Returns
         -------
@@ -93,7 +95,6 @@ class BisectionSolver:
             - Ok(BasinExitTimeSolverOutput) on success, where BasinExitTimeSolverOutput.t_exit contains the exit time
             - Err(ErrorInfo) if any step fails
         """
-
         result = self.determine_tmax()
         if not result.is_ok():
             return result  # Determine t_max Err
@@ -106,11 +107,9 @@ class BisectionSolver:
 
     def determine_tmax(self, max_iterations: int = 2000) -> Result[None, ErrorInfo]:
         """
-        Determine a finite upper bound t_max such that:
+        Find a finite upper bound t_max such that p_abs(t_max) >= r.
 
-            p_abs(t_max) >= r
-
-        where p_abs(t) is the absorbing probability p(t)[-1].
+        p_abs(t) is the absorbing probability p(t)[-1].
 
         Strategy:
         ----------
@@ -128,7 +127,6 @@ class BisectionSolver:
             - Ok(None) if t_max successfully found
             - Err(ErrorInfo) if no suitable t_max is found
         """
-
         # first guess
         self.t_max = 1.0 / np.sum(np.diag(self.M))
 
@@ -181,7 +179,6 @@ class BisectionSolver:
             - Ok(None) on success (t_exit stored in self.t_exit)
             - Err(ErrorInfo) if tolerance not reached after max_iterations
         """
-
         iterations = 0
 
         while iterations < max_iterations:

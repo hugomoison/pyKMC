@@ -23,8 +23,6 @@ from .result import (
     RefinementsInfo,
     EventRefinementOutput,
     ReconstructionOutput,
-    Err,
-    Ok,
 )
 import numpy as np
 from ase.io import write
@@ -47,7 +45,7 @@ from .eventsearch import EventSearch
 from .refinement import Refinement
 from .log import Colors
 import time
-from .utils import push_towards, compute_delr, per_atom_displacement
+from .utils import per_atom_displacement
 import copy
 from .basins.detection import DetectorThreshold
 from .basins import BasinsGenericEvents
@@ -369,7 +367,6 @@ class KMC:
                         dE_forward=result_basin.ok_value().energy_barrier,
                         num_reference_event=result_basin.ok_value().num_reference_event,
                     )
-                    neighbors = result_basin.ok_value().neighbors
                     tmp_active_table.add_events(tmp_event, self.reference_table)
                     # reconstruct event
                     result_basin_reconstruction = self._reconstruction_active_event(
@@ -802,7 +799,12 @@ class KMC:
             )
         return idx_selected_event, delta_t, ktot
 
-    def reconstruction(self, active_table):
+    def reconstruction(
+        self, active_table: ActiveEventTable
+    ) -> tuple[
+        Result[ReconstructionOutput, ErrorInfo], float, float, int, list[int], list[str]
+    ]:
+        """Select and reconstruct an event, removing the events that fail."""
         # TODO make a Result
 
         err_reference = []
@@ -858,8 +860,8 @@ class KMC:
         )
 
     def _reconstruction_active_event(
-        self, idx_selected_event: int, active_table: AtomicEnvironment
-    ):
+        self, idx_selected_event: int, active_table: ActiveEventTable
+    ) -> Result[ReconstructionOutput, ErrorInfo]:
         event = active_table.table.loc[idx_selected_event]
         central_atom = event.at["atom_index"]
         # The stored positions follow the neighbors order of the step the event was
@@ -914,7 +916,7 @@ class KMC:
         new_positions = active_table.table.loc[idx_selected_event].at["final_positions"]
         self.system.update_positions(new_positions)
 
-    def minimize_system(self, positions=None) -> None:
+    def minimize_system(self, positions: np.ndarray | None = None) -> None:
         """Minimize the system and update its positions."""
         if self.config.control.restart_file is None:
             self.loggers.info("log", ":=> Minimizing the system")
@@ -1058,10 +1060,8 @@ class KMC:
                 )
         return resolve_seed(seed)
 
-    def _save_restart_file(self, last_step, last_time):
-        """
-        Save end simulation informations
-        """
+    def _save_restart_file(self, last_step: int, last_time: float) -> None:
+        """Save the restart file."""
         np.savez(
             "restart_" + str(last_step) + ".npz",
             last_step=last_step,

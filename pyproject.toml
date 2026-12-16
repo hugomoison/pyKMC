@@ -20,7 +20,7 @@ dependencies = ["ase>=3.24.0", "mpi4py>=4.0.2", "numpy>=2.0.2", "pandas>=2.2.3",
 [project.optional-dependencies]
 dev = [
     "pykmc[doc,test]",
-    "ruff",
+    "ruff==0.17.5",
     "ty",
 ]
 doc = [

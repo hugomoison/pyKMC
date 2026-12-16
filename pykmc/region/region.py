@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Iterable
+from typing import Any, Iterable
 
 import numpy as np
 
@@ -174,7 +174,7 @@ class Region:
         types: Iterable[str] = (),
         indices: Iterable[int] = (),
         invert: bool = False,
-        **kwargs,
+        **kwargs: Any,
     ) -> "Region":
         """Build a Region wired with the requested strategy.
 

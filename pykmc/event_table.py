@@ -693,7 +693,7 @@ class ReferenceEventTable:
         return dfevent_forward, dfevent_backward
 
     def max_idx_ref(self) -> int:
-        """Return max value of idx_ref"""
+        """Return the next free ``idx_ref`` (max + 1)."""
         if len(self.table) == 0:
             return 0
         else:
@@ -906,6 +906,7 @@ class ActiveEventTable:
             zip(
                 self.table["atom_index"].astype(int).tolist(),
                 self.table["num_reference_event"].astype(int).tolist(),
+                strict=True,
             )
         )
 
@@ -1003,7 +1004,6 @@ class ActiveEventTable:
             The pd.Series of the event.
 
         """
-
         # k and k_pref are computed by add_events, for all new events at once
         dfactive = pd.Series(
             {
@@ -1021,7 +1021,7 @@ class ActiveEventTable:
         return dfactive
 
     def remove(self, ind: int | list[int]) -> None:
-        """Remove event at row = ind
+        """Remove the event at row ``ind``.
 
         Parameters
         ----------
@@ -1073,9 +1073,10 @@ class ActiveEventTable:
         atom = self.table.at[label, "atom_index"]
         return np.asarray(neighbors_list.get_neighbors("rcut", atom), dtype=int)
 
-    def remove_duplicates(self, cell, neighbors_list: NeighborsList = None) -> None:
+    def remove_duplicates(
+        self, cell: np.ndarray, neighbors_list: NeighborsList = None
+    ) -> None:
         """Loop over all active events in the DataFrame, check if there are duplicates by computing delr."""
-
         duplicates = []
         # 1. Check duplicates on central atoms : to be sure
         # Sub dataframes with events grouped by central_atom and dE

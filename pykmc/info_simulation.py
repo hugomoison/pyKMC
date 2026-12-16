@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 if TYPE_CHECKING:
+    from .basins import StatesConnectivity
+    from .event_table import ActiveEventTable, ReferenceEventTable
     from .kmc import KMC
 import pandas as pd
 
@@ -190,9 +192,12 @@ def info_refinements(
     return RefinementsInfo(n_attempts, n_successes, n_fails)
 
 
-def info_active_events(system_types, reference_table, active_table) -> EventsInfo:
-    """Construct dataclass with active events information"""
-
+def info_active_events(
+    system_types: np.ndarray,
+    reference_table: "ReferenceEventTable",
+    active_table: "ActiveEventTable",
+) -> EventsInfo:
+    """Collect the active events information."""
     # active table data
     central_atom = active_table.table["atom_index"].to_numpy(dtype=int, copy=True)
     types = np.array(system_types)[central_atom]
@@ -203,10 +208,16 @@ def info_active_events(system_types, reference_table, active_table) -> EventsInf
 
     # Needed mapping to access reference table info
     idx_ref = reference_table.table["idx_ref"].values
-    mapping_event_id = dict(zip(idx_ref, reference_table.table["event_id"].values))
-    mapping_dra = dict(zip(idx_ref, reference_table.table["dra"].values))
-    mapping_backward = dict(zip(idx_ref, reference_table.table["idx_backward"].values))
-    mapping_energy = dict(zip(idx_ref, reference_table.table["energy_barrier"].values))
+    mapping_event_id = dict(
+        zip(idx_ref, reference_table.table["event_id"].values, strict=True)
+    )
+    mapping_dra = dict(zip(idx_ref, reference_table.table["dra"].values, strict=True))
+    mapping_backward = dict(
+        zip(idx_ref, reference_table.table["idx_backward"].values, strict=True)
+    )
+    mapping_energy = dict(
+        zip(idx_ref, reference_table.table["energy_barrier"].values, strict=True)
+    )
 
     # get info applying mapping
     # Defensive: KMC.run evicts active rows whose reference event was purged, so
@@ -239,13 +250,15 @@ def info_active_events(system_types, reference_table, active_table) -> EventsInf
 
 
 def info_basin_events(
-    system_types, reference_table, connectivity_table, exit_state
+    system_types: np.ndarray,
+    reference_table: "ReferenceEventTable",
+    connectivity_table: "StatesConnectivity",
+    exit_state: int,
 ) -> EventsInfo:
-    """Construct dataclass with exit basin events"""
-
+    """Collect the basin exit events information."""
     # Only exit state
     data = connectivity_table.df[
-        connectivity_table.df["transient"] == False
+        connectivity_table.df["transient"].eq(False)
     ].reset_index(drop=True)
     idx_selected_event = data.index[data["state_connexion"] == exit_state][0]
 
@@ -259,9 +272,13 @@ def info_basin_events(
 
     # Needed mapping to extract reference table info
     idx_ref = reference_table.table["idx_ref"].values
-    mapping_dra = dict(zip(idx_ref, reference_table.table["dra"].values))
-    mapping_backward = dict(zip(idx_ref, reference_table.table["idx_backward"].values))
-    mapping_energy = dict(zip(idx_ref, reference_table.table["energy_barrier"].values))
+    mapping_dra = dict(zip(idx_ref, reference_table.table["dra"].values, strict=True))
+    mapping_backward = dict(
+        zip(idx_ref, reference_table.table["idx_backward"].values, strict=True)
+    )
+    mapping_energy = dict(
+        zip(idx_ref, reference_table.table["energy_barrier"].values, strict=True)
+    )
 
     # Apply mapping
     dra_i = np.array([mapping_dra[ref] for ref in reference_events])

@@ -1,3 +1,5 @@
+"""Rate constant methods."""
+
 from pykmc._core import autodiscover
 
 from .base import RateConstantStrategy

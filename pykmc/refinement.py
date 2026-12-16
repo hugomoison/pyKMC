@@ -61,7 +61,7 @@ class Refinement:
     def execute(
         self,
         df_reference_events: pd.DataFrame,
-        total_energy,
+        total_energy: float,
         existing_pairs: set[tuple[int, int]] | None = None,
     ) -> None:
         """Execute event refinements for each reference event in the df_reference_events dataframe.
@@ -91,7 +91,7 @@ class Refinement:
         future_context = {}  # mapping future -> contexte
 
         # Launch all refine Jobs
-        for idx, dfevent in df_reference_events.iterrows():
+        for _, dfevent in df_reference_events.iterrows():
             ###=>Find atoms with same atomic environment as the generic event
             atoms_refine_idx = self.atomic_environment.get_atoms_with_id(
                 dfevent["event_id"]
@@ -179,7 +179,6 @@ class Refinement:
         list[Result[EventRefinementOutput, ErrorInfo]]
             list of Result of the refinements.
         """
-
         ##=>PSR between generic event and at_idx environments
 
         # Build the point clouds PointSetRegistration needs: local neighborhood of
@@ -409,7 +408,10 @@ class Refinement:
             supposed_ktot += dfevent.at["k"] * n_atoms
         return total, supposed_ktot
 
-    def get_energy_thr_refine(self, df_reference_events, supposed_ktot):
+    def get_energy_thr_refine(
+        self, df_reference_events: pd.DataFrame, supposed_ktot: float
+    ) -> float:
+        """Return the energy barrier above which events are not refined."""
         tol = self.config.control.refine_thr
         k_thr = supposed_ktot * tol
 

@@ -1,9 +1,10 @@
+"""Worker loop that runs the jobs sent to a session."""
+
 from __future__ import annotations
 from typing import Callable, Any
 from dataclasses import dataclass
 from enum import Enum
 from mpi4py import MPI
-import inspect
 
 
 def build_registry(obj: object | list[object] | None = None) -> dict[str, Callable]:
@@ -46,6 +47,8 @@ def build_registry(obj: object | list[object] | None = None) -> dict[str, Callab
 
 # Convienient part to deal with worker operation that expect a result, or not, and errors.
 class DispatchStatus(Enum):
+    """Status of a dispatched operation."""
+
     SILENT = "silent"
     SUCCESS = "success"
     ERROR = "error"
@@ -53,12 +56,16 @@ class DispatchStatus(Enum):
 
 @dataclass
 class DispatchResult:
+    """Result of a dispatched operation."""
+
     status: DispatchStatus
     value: Any = None
     error: str | None = None
 
 
 class Worker:
+    """MPI worker that runs the operations sent by a Session."""
+
     # Must match Session._TAG_*
     _TAG_CMD = 2
     _TAG_STATUS = 0
@@ -291,7 +298,7 @@ class Worker:
     def _all_objs(self) -> list[object]:
         """Flatten local, global, and group objects into a single list."""
 
-        def _to_list(o):
+        def _to_list(o: object | list[object] | None) -> list[object]:
             if o is None:
                 return []
             if isinstance(o, list):
@@ -313,7 +320,7 @@ class Worker:
 
     # Internal loop and dispatch
     def _loop(self) -> None:
-        """Main loop. All ranks run this until ``_is_alive`` is False."""
+        """Run the main loop on all ranks until ``_is_alive`` is False."""
         while self._is_alive:
             if self.rank == 0:
                 msg = self._read_messages()
@@ -411,6 +418,7 @@ class Worker:
             self.comm.barrier()
 
     def list_ops(self, mode: str = "local") -> list[str]:
+        """Return the operation names available in ``mode``."""
         registries = {
             "local": self.local_registry,
             "global": self.global_registry,
@@ -423,6 +431,7 @@ class Worker:
         return list(registries[mode])
 
     def __repr__(self) -> str:
+        """Show the mode and the available operations."""
         return (
             f"Worker(\n"
             f"  mode     = {self.mode!r},\n"
