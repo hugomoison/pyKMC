@@ -13,15 +13,6 @@ build/
 tests/**/__pycache__/
 tests/**/*.py[cod]
 
-# Benchmarks — keep only scripts
-benchmarks/**
-!benchmarks/*/
-!benchmarks/**/*.py
-!benchmarks/**/*.sh
-
-# Utils
-utils/analyse/*.xyz
-
 # LAMMPS / simulation outputs
 *core
 !**/_core/

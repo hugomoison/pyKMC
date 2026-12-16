@@ -101,10 +101,8 @@ pyKMC/
 ├── pykmc/          Source package (entry point: python -m pykmc); modules are described in the API reference
 ├── examples/       Ready-to-run systems (Ni, Cu, Fe, cSi) with input templates and expected outputs
 ├── tests/          pytest suite, its test data, and regression systems run by hand (tests/regression/)
-├── benchmarks/     Benchmark scripts for individual components
 ├── docs/           Documentation sources (MkDocs); install guides in docs/install/
 ├── scripts/        Install scripts (scripts/installation/) and developer scripts (parameters doc generation, validation)
-├── utils/          Analysis, visualisation and initial-configuration generators
 ├── pyproject.toml  Package metadata and dependencies
 └── mkdocs.yml      Documentation site configuration
 ```

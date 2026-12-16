@@ -57,9 +57,7 @@ convention = "numpy"
 [lint.per-file-ignores]
 # Annotations and docstrings are required in the package only.
 "tests/**" = ["ANN", "D"]
-"benchmarks/**" = ["ANN", "D"]
 "scripts/**" = ["ANN", "D"]
-"utils/**" = ["ANN", "D"]
 
 [format]
 # Like Black, use double quotes for strings.
