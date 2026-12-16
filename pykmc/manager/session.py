@@ -53,7 +53,7 @@ class Session:
         """Stop the worker."""
         self._send_command("shutdown")
 
-    def call(self, op_name: str, **kwargs) -> Any:
+    def call(self, op_name: str, **kwargs: Any) -> Any:
         """Send an operation to the worker and optionally retrieve a result."""
         msg = {"type": op_name}
         if kwargs:

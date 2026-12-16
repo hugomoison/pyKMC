@@ -23,7 +23,7 @@ class DetectorThreshold(Detector):
         df_reference_table: pd.DataFrame,
         energy_threshold: float,
         is_refined: Optional[bool] = False,
-    ):
+    ) -> bool:
         """Check if the current configuration is in a basin.
 
         Returns True if the active event's barrier is below `energy_threshold`

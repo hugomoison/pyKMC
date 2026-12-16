@@ -2,7 +2,7 @@
 
 from pykmc.manager import Manager
 from pykmc import Config
-from pykmc.result import Ok, Err, ReconstructionOutput, ErrorInfo, ErrorType
+from pykmc.result import Ok, Err, ReconstructionOutput, ErrorInfo, ErrorType, Result
 import numpy as np
 import copy
 from pykmc.utils.geometry import push_towards, compute_delr
@@ -15,20 +15,22 @@ import ase.geometry
 class Reconstruction:
     """Reconstruct events from saddle positions."""
 
-    def __init__(self, config: Config, manager: Manager, types=None) -> None:
+    def __init__(
+        self, config: Config, manager: Manager, types: list[str] | None = None
+    ) -> None:
         self.config = config
         self.manager = manager  # Manager objet that can perform minimization and return minimized positions
         self.types = types
 
     def reconstruct(
         self,
-        supposed_min1_positions,
-        supposed_min2_positions,
-        saddle_positions,
-        cell,
-        delr_thr,
-        neighbors=None,
-    ):
+        supposed_min1_positions: np.ndarray,
+        supposed_min2_positions: np.ndarray,
+        saddle_positions: np.ndarray,
+        cell: np.ndarray,
+        delr_thr: float,
+        neighbors: np.ndarray | list[int] | None = None,
+    ) -> Result[ReconstructionOutput, ErrorInfo]:
         """Reconstruct an event from a saddle point.
 
         Check that it matches the expected min1 and min2 positions and that the

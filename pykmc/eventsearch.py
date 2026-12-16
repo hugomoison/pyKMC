@@ -1,5 +1,6 @@
 """Module implementing the EventSearch class that deals with the event search procedure."""
 
+from .config import Config
 from .result import EventSearchOutput
 from .system import System
 from .manager import Manager
@@ -28,7 +29,7 @@ class EventSearch:
 
     def __init__(
         self,
-        config,
+        config: Config,
         system: System,
         manager: Manager,
         loggers: LogKMC,

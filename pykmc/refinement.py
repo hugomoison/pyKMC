@@ -61,7 +61,7 @@ class Refinement:
     def execute(
         self,
         df_reference_events: pd.DataFrame,
-        total_energy,
+        total_energy: float,
         existing_pairs: set[tuple[int, int]] | None = None,
     ) -> None:
         """Execute event refinements for each reference event in the df_reference_events dataframe.
@@ -408,7 +408,9 @@ class Refinement:
             supposed_ktot += dfevent.at["k"] * n_atoms
         return total, supposed_ktot
 
-    def get_energy_thr_refine(self, df_reference_events, supposed_ktot):
+    def get_energy_thr_refine(
+        self, df_reference_events: pd.DataFrame, supposed_ktot: float
+    ) -> float:
         """Return the energy barrier above which events are not refined."""
         tol = self.config.control.refine_thr
         k_thr = supposed_ktot * tol

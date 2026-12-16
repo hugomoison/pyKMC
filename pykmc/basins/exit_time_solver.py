@@ -63,7 +63,7 @@ class BisectionSolver:
         M: np.ndarray,
         p0: np.ndarray,
         r: float,
-        spectral_decomposition=True,
+        spectral_decomposition: bool = True,
         tolerance: float = 1e-3,
     ) -> None:
 

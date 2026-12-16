@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import inspect
 from abc import ABC
-from typing import ClassVar
+from typing import Any, ClassVar
 
 
 class Registrable(ABC):
@@ -40,7 +40,7 @@ class Registrable(ABC):
     _registry: ClassVar[dict[str, type["Registrable"]]]
     _root: ClassVar[type["Registrable"]]
 
-    def __init_subclass__(cls, root: bool = False, **kwargs) -> None:
+    def __init_subclass__(cls, root: bool = False, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
 
         if root:
@@ -74,7 +74,7 @@ class Registrable(ABC):
         registry[name] = cls
 
     @classmethod
-    def create(cls, name: str, **kwargs) -> "Registrable":
+    def create(cls, name: str, **kwargs: Any) -> "Registrable":
         """Instantiate the registered component identified by ``name``.
 
         Parameters

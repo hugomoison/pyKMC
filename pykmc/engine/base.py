@@ -55,7 +55,7 @@ class Engine(Registrable, root=True):
     All abtract methods are mandatory in order to perform the simulation.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._extensions: dict[str, object] = {}
 
     def register(self, ext: EngineExtension) -> None:

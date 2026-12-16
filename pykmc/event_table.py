@@ -1073,7 +1073,9 @@ class ActiveEventTable:
         atom = self.table.at[label, "atom_index"]
         return np.asarray(neighbors_list.get_neighbors("rcut", atom), dtype=int)
 
-    def remove_duplicates(self, cell, neighbors_list: NeighborsList = None) -> None:
+    def remove_duplicates(
+        self, cell: np.ndarray, neighbors_list: NeighborsList = None
+    ) -> None:
         """Loop over all active events in the DataFrame, check if there are duplicates by computing delr."""
         duplicates = []
         # 1. Check duplicates on central atoms : to be sure

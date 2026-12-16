@@ -22,6 +22,7 @@ from .result import (
     ReferenceValidEventsInfo,
     RefinementsInfo,
     EventRefinementOutput,
+    ReconstructionOutput,
 )
 import numpy as np
 from ase.io import write
@@ -798,7 +799,11 @@ class KMC:
             )
         return idx_selected_event, delta_t, ktot
 
-    def reconstruction(self, active_table):
+    def reconstruction(
+        self, active_table: ActiveEventTable
+    ) -> tuple[
+        Result[ReconstructionOutput, ErrorInfo], float, float, int, list[int], list[str]
+    ]:
         """Select and reconstruct an event, removing the events that fail."""
         # TODO make a Result
 
@@ -855,8 +860,8 @@ class KMC:
         )
 
     def _reconstruction_active_event(
-        self, idx_selected_event: int, active_table: AtomicEnvironment
-    ):
+        self, idx_selected_event: int, active_table: ActiveEventTable
+    ) -> Result[ReconstructionOutput, ErrorInfo]:
         event = active_table.table.loc[idx_selected_event]
         central_atom = event.at["atom_index"]
         # The stored positions follow the neighbors order of the step the event was
@@ -911,7 +916,7 @@ class KMC:
         new_positions = active_table.table.loc[idx_selected_event].at["final_positions"]
         self.system.update_positions(new_positions)
 
-    def minimize_system(self, positions=None) -> None:
+    def minimize_system(self, positions: np.ndarray | None = None) -> None:
         """Minimize the system and update its positions."""
         if self.config.control.restart_file is None:
             self.loggers.info("log", ":=> Minimizing the system")
@@ -1055,7 +1060,7 @@ class KMC:
                 )
         return resolve_seed(seed)
 
-    def _save_restart_file(self, last_step, last_time):
+    def _save_restart_file(self, last_step: int, last_time: float) -> None:
         """Save the restart file."""
         np.savez(
             "restart_" + str(last_step) + ".npz",

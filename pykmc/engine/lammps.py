@@ -6,7 +6,7 @@ import numpy as np
 import ctypes
 import functools
 import os
-from typing import Protocol
+from typing import TYPE_CHECKING, Any, Callable, Protocol
 from .base import Engine
 from ase.cell import Cell
 from ase.data import atomic_masses, atomic_numbers
@@ -34,7 +34,11 @@ from ..result import (
     Ok,
     Err,
     ErrorType,
+    Result,
 )
+
+if TYPE_CHECKING:
+    from ..config import Config
 
 try:
     from lammps import LAMMPSException as _LAMMPSException
@@ -44,7 +48,7 @@ except ImportError:
     _LAMMPS_EXCEPTIONS = ()  # LAMMPS not compiled with -DLAMMPS_EXCEPTIONS=yes — decorator is a no-op
 
 
-def lammps_error_handler(method):
+def lammps_error_handler(method: Callable[..., Any]) -> Callable[..., Any]:
     """Catch LAMMPSException, close the engine, and re-raise as RuntimeError.
 
     Requires LAMMPS compiled with -DLAMMPS_EXCEPTIONS=yes.
@@ -52,7 +56,7 @@ def lammps_error_handler(method):
     """
 
     @functools.wraps(method)
-    def wrapper(self, *args, **kwargs):
+    def wrapper(self: LammpsEngine, *args: Any, **kwargs: Any) -> Any:
         try:
             return method(self, *args, **kwargs)
         except _LAMMPS_EXCEPTIONS as e:
@@ -413,7 +417,12 @@ class LammpsEngine(Engine):
     # Frozen-atom helpers
     # ------------------------------------------------------------------
 
-    def _make_frozen_group(self, config, positions=None, types=None) -> bool:
+    def _make_frozen_group(
+        self,
+        config: Config,
+        positions: np.ndarray | None = None,
+        types: list[str] | np.ndarray | None = None,
+    ) -> bool:
         """Resolve frozen atoms from config and create g_frozen group. Returns True if any atoms are frozen."""
         if config.frozen_atoms is None:
             return False
@@ -462,7 +471,10 @@ class LammpsEngine(Engine):
 
     @lammps_error_handler
     def minimize_with_results(
-        self, positions=None, config=None, types=None
+        self,
+        positions: np.ndarray | None = None,
+        config: Config | None = None,
+        types: list[str] | np.ndarray | None = None,
     ) -> tuple[np.ndarray, float] | None:
         """Minimize and return (positions, total_energy). Pass config and types to enable frozen-atom support."""
         if positions is not None:
@@ -484,7 +496,7 @@ class LammpsEngine(Engine):
             return None
 
     @lammps_error_handler
-    def minimize_freeze_core(self, core_idx) -> None:
+    def minimize_freeze_core(self, core_idx: list[int] | np.ndarray | None) -> None:
         """Freeze directly translated atoms and minimize to relax surrounding atoms."""
         if core_idx is not None:
             core_ids = [idx + 1 for idx in core_idx]
@@ -502,15 +514,15 @@ class LammpsEngine(Engine):
     @lammps_error_handler
     def partn_search(
         self,
-        config,
+        config: Config,
         central_atom_idx: int,
-        positions=None,
-        cell=None,
-        types=None,
+        positions: np.ndarray | None = None,
+        cell: np.ndarray | None = None,
+        types: list[str] | np.ndarray | None = None,
         rmov: float | None = None,
         rbuff: float | None = None,
         zseed: int = 0,
-    ):
+    ) -> Result[EventSearchOutput, ErrorInfo] | None:
         """Run a pARTn event search around ``central_atom_idx``.
 
         When ``rmov`` and ``rbuff`` are given, the search runs in an active
@@ -698,18 +710,18 @@ class LammpsEngine(Engine):
     @lammps_error_handler
     def partn_refine(
         self,
-        config,
+        config: Config,
         central_atom_idx: int,
-        positions=None,
-        cell=None,
-        types=None,
-        saddle_idx=None,
-        saddle_positions=None,
+        positions: np.ndarray | None = None,
+        cell: np.ndarray | None = None,
+        types: list[str] | np.ndarray | None = None,
+        saddle_idx: list[int] | np.ndarray | None = None,
+        saddle_positions: np.ndarray | None = None,
         minimize_outer_atoms: bool = True,
         rmov: float | None = None,
         rbuff: float | None = None,
         zseed: int = 0,
-    ):
+    ) -> Result[EventRefinementOutput, ErrorInfo] | None:
         """Refine a saddle point with pARTn around ``central_atom_idx``.
 
         When ``rmov`` and ``rbuff`` are given, the refinement runs in an active

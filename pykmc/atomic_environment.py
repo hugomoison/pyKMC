@@ -251,7 +251,9 @@ class AtomicEnvironment:
 
         return list_hash
 
-    def compute_diamondgraph(self, neighbors_list, environment_list):
+    def compute_diamondgraph(
+        self, neighbors_list: list[list[int]], environment_list: list[list[int]]
+    ) -> list[str]:
         """Return the environment IDs with diamond CNA, and graphs for non-crystal atoms."""
         # Compute identify diamant ID
         list_hash = identify_diamond(neighbors_list)

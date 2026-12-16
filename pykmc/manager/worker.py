@@ -298,7 +298,7 @@ class Worker:
     def _all_objs(self) -> list[object]:
         """Flatten local, global, and group objects into a single list."""
 
-        def _to_list(o):
+        def _to_list(o: object | list[object] | None) -> list[object]:
             if o is None:
                 return []
             if isinstance(o, list):

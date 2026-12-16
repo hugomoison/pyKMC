@@ -561,10 +561,10 @@ class TopoBias(Bias):
 
     def _prepare(
         self,
-        system,
-        reference_table,
-        atomic_environment,
-        neighbors_list=None,
+        system: System,
+        reference_table: ReferenceEventTable,
+        atomic_environment: AtomicEnvironment,
+        neighbors_list: NeighborsList | None = None,
     ) -> None:
         self._source_atoms = set(
             atomic_environment.get_atoms_with_id(self._topo_source)
@@ -575,7 +575,13 @@ class TopoBias(Bias):
                 system.positions[target_atoms] if target_atoms else None
             )
 
-    def accept(self, event, system, reference_table, neighbors_list=None) -> bool:
+    def accept(
+        self,
+        event: pd.Series,
+        system: System,
+        reference_table: ReferenceEventTable,
+        neighbors_list: NeighborsList | None = None,
+    ) -> bool:
         """Accept the event if it moves a source atom along the direction or closer to a target."""
         atom_idx = int(event["atom_index"])
         if atom_idx not in self._source_atoms:

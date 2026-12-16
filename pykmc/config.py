@@ -11,7 +11,7 @@ import configparser
 from typing import Any, Literal
 
 
-def parse_list(v):
+def parse_list(v: Any) -> Any:
     """Shared ``mode="before"`` step of the list-valued fields.
 
     ``"[a, b, c]"`` becomes ``["a", "b", "c"]`` (items stripped, empty items
@@ -541,7 +541,7 @@ class PartnConfig(BaseModel):
     # To deal with nperp None if only using nperp_limitation :
     @field_validator("nperp", "r_nperp", mode="before")
     @classmethod
-    def parse_optional_int(cls, v):
+    def parse_optional_int(cls, v: Any) -> Any:
         """Parse ``None`` or ``"none"`` as None."""
         if v is None or (isinstance(v, str) and v.strip().lower() == "none"):
             return None
@@ -550,7 +550,7 @@ class PartnConfig(BaseModel):
     # To deal with list
     @field_validator("nperp_limitation", "r_nperp_limitation", mode="before")
     @classmethod
-    def parse_list_of_ints(cls, v):
+    def parse_list_of_ints(cls, v: Any) -> Any:
         """Parse a list of integers, with or without brackets."""
         v = parse_list(v)
         if isinstance(v, str):  # also accepted without brackets: 4, 8, -1
@@ -619,7 +619,7 @@ class LammpsConfig(BaseModel):
 
     @field_validator("pair_coeff", mode="before")
     @classmethod
-    def parse_pair_coeff(cls, v):
+    def parse_pair_coeff(cls, v: Any) -> Any:
         """Parse one or several ``pair_coeff`` commands."""
         v = parse_list(v)
         # Without brackets the value is one command, kept whole even if it
@@ -754,7 +754,7 @@ class RegionConfig(BaseModel):
 
     @field_validator("center", "lo", "hi", mode="before")
     @classmethod
-    def parse_float3(cls, v):
+    def parse_float3(cls, v: Any) -> Any:
         """Parse three floats separated by spaces."""
         if isinstance(v, str):
             parts = v.split()
@@ -765,7 +765,7 @@ class RegionConfig(BaseModel):
 
     @field_validator("types", mode="before")
     @classmethod
-    def parse_types(cls, v):
+    def parse_types(cls, v: Any) -> Any:
         """Parse a space separated list of types."""
         if isinstance(v, str):
             return [x.strip() for x in v.split() if x.strip()]
@@ -773,7 +773,7 @@ class RegionConfig(BaseModel):
 
     @field_validator("indices", mode="before")
     @classmethod
-    def parse_indices(cls, v):
+    def parse_indices(cls, v: Any) -> Any:
         """Parse a space separated list of atom indices."""
         if isinstance(v, str):
             try:
@@ -904,7 +904,7 @@ class BiasConfig(BaseModel):
 
     @field_validator("direction", "target_point", mode="before")
     @classmethod
-    def parse_float_list(cls, v):
+    def parse_float_list(cls, v: Any) -> Any:
         """Parse a list of floats, or None."""
         if v is None or isinstance(v, list):
             return v
@@ -922,7 +922,7 @@ class BiasConfig(BaseModel):
 
     @field_validator("atom_indices", mode="before")
     @classmethod
-    def parse_int_list(cls, v):
+    def parse_int_list(cls, v: Any) -> Any:
         """Parse a list of integers, or None."""
         if v is None or isinstance(v, list):
             return v

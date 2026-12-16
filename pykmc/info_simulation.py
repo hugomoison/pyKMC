@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 if TYPE_CHECKING:
+    from .basins import StatesConnectivity
+    from .event_table import ActiveEventTable, ReferenceEventTable
     from .kmc import KMC
 import pandas as pd
 
@@ -190,7 +192,11 @@ def info_refinements(
     return RefinementsInfo(n_attempts, n_successes, n_fails)
 
 
-def info_active_events(system_types, reference_table, active_table) -> EventsInfo:
+def info_active_events(
+    system_types: np.ndarray,
+    reference_table: "ReferenceEventTable",
+    active_table: "ActiveEventTable",
+) -> EventsInfo:
     """Collect the active events information."""
     # active table data
     central_atom = active_table.table["atom_index"].to_numpy(dtype=int, copy=True)
@@ -244,7 +250,10 @@ def info_active_events(system_types, reference_table, active_table) -> EventsInf
 
 
 def info_basin_events(
-    system_types, reference_table, connectivity_table, exit_state
+    system_types: np.ndarray,
+    reference_table: "ReferenceEventTable",
+    connectivity_table: "StatesConnectivity",
+    exit_state: int,
 ) -> EventsInfo:
     """Collect the basin exit events information."""
     # Only exit state

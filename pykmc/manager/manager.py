@@ -5,7 +5,7 @@ from concurrent.futures import Future
 from dataclasses import dataclass, field
 import queue
 import threading
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 
 @dataclass
@@ -78,7 +78,7 @@ class Manager:
         """Return the list of available operations for the given mode."""
         return self.submit("list_ops", mode=mode).result()
 
-    def broadcast(self, op_name: str, **kwargs) -> None:
+    def broadcast(self, op_name: str, **kwargs: Any) -> None:
         """Send the same op to all local sessions sequentially.
 
         Useful for initialisation steps that every worker must run.
@@ -147,7 +147,7 @@ class Manager:
             finally:
                 job_queue.task_done()
 
-    def submit(self, op_name: str, **kwargs) -> Future:
+    def submit(self, op_name: str, **kwargs: Any) -> Future:
         """Submit a job to the local worker pool (async).
 
         If the manager is currently in group or global mode, switches back to
@@ -172,7 +172,7 @@ class Manager:
         self._local_queue.put(job)
         return job.future
 
-    def submit_group(self, op_name: str, **kwargs) -> Any:
+    def submit_group(self, op_name: str, **kwargs: Any) -> Any:
         """Submit a job to the group worker and block until it completes.
 
         The group spans only the subset of workers configured at factory time.
@@ -194,7 +194,7 @@ class Manager:
             self._use_group()
         return self.group_session.call(op_name, **kwargs)
 
-    def submit_global(self, op_name: str, **kwargs) -> Any:
+    def submit_global(self, op_name: str, **kwargs: Any) -> Any:
         """Submit a job to the global worker and block until it completes.
 
         All MPI ranks work collectively, so the call is synchronous.
@@ -215,7 +215,7 @@ class Manager:
             self._use_global()
         return self.global_session.call(op_name, **kwargs)
 
-    def __getattr__(self, name: str):
+    def __getattr__(self, name: str) -> Callable[..., Any]:
         """Auto-generate submit wrappers from attribute access.
 
         mgr.minimize(positions=pos)        → submit("minimize", positions=pos)        → Future

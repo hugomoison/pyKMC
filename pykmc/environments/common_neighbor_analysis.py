@@ -47,7 +47,7 @@ def cna_signature(neighbors_list: list[list[int]]) -> list[str]:
     return all_signatures
 
 
-def cna(neighbors_list):
+def cna(neighbors_list: list[list[int]]) -> list[str]:
     """Label each atom as ``"crystal"`` or ``"noncrystal"`` from its CNA signatures."""
     all_signatures = cna_signature(neighbors_list)
     hash = []
@@ -60,7 +60,7 @@ def cna(neighbors_list):
     return hash
 
 
-def is_crystal(signatures: dict):
+def is_crystal(signatures: dict) -> bool:
     """Return True if the CNA signatures match FCC, HCP, BCC or icosahedral."""
     if not signatures:
         return False
@@ -81,7 +81,7 @@ def is_crystal(signatures: dict):
     return False
 
 
-def is_diamond(signature: dict):
+def is_diamond(signature: dict) -> bool:
     """Return True if the second neighbors signatures match diamond."""
     if not signature:
         return False
@@ -90,7 +90,7 @@ def is_diamond(signature: dict):
     return False
 
 
-def identify_diamond(neighbors_list):
+def identify_diamond(neighbors_list: list[list[int]]) -> list[str]:
     """Label each atom as ``"crystal"`` or ``"noncrystal"`` from the CNA of its second neighbors."""
     # Neet first to have list of second neighbors atoms :
 
