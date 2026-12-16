@@ -340,6 +340,20 @@ On restart:
 
 _A restart file is written only when all `n_steps` steps are completed. It is not written if the simulation stops earlier._
 
+## Reproducing a simulation
+
+Random numbers are used to select the events, to choose the atoms on which event searches are run, to exit basins, and to set the seed of each pARTn search and refinement. They all come from the `seed` key of the `[Control]` section:
+
+```INI
+[Control]
+...
+seed = 12345
+```
+
+With the default `seed = 0`, pyKMC draws a random seed and writes it in `pykmc.log`, so any run can be replayed afterwards by setting `seed` to that value. The seed must be lower than 2^32-1.
+
+A run is reproduced exactly only with the same seed and the same MPI layout: same number of ranks, same `n_sessions` and same `group_size`. The seed is also saved in the restart file, so a restarted simulation keeps the same random sequence.
+
 ## Running a simulation
 
 pyKMC requires MPI and must be run with at least two MPI ranks: rank 0 runs the main KMC loop, and the other ranks run the LAMMPS instance(s).
