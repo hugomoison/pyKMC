@@ -19,49 +19,56 @@ The full guide (using an existing LAMMPS, mpi4py, clusters, troubleshooting) is 
 
 ### Automated install
 
-One-shot scripts build the whole stack (pyKMC + LAMMPS + pARTn + IRA) into a `pykmc/` folder under the current directory: [`install_pykmc_linux.sh`](docs/install/install_pykmc_linux.sh), [`install_pykmc_mac.sh`](docs/install/install_pykmc_mac.sh).
+One-shot scripts build the whole stack (pyKMC + LAMMPS + pARTn + IRA) into a `pykmc_install/` folder under the current directory: [`install_pykmc_linux.sh`](scripts/installation/install_pykmc_linux.sh), [`install_pykmc_mac.sh`](scripts/installation/install_pykmc_mac.sh).
 
 ### Manual install
 
-1. **pyKMC**, in a dedicated virtual environment:
+<!-- --8<-- [start:manual-install] -->
+1. **pyKMC**, in a dedicated virtual environment (the default branch `main` holds the latest release. To install a given release, clone its tag, e.g. `git clone -b v1.0.0 ...`):
 
-   ```bash
-   python3 -m venv /path/to/pykmc_env
-   source /path/to/pykmc_env/bin/activate
-   cd /path/to/pyKMC
-   pip install -e .
-   ```
+    ```bash
+    git clone https://github.com/hugomoison/pyKMC.git
+    python3 -m venv /path/to/pykmc_env
+    source /path/to/pykmc_env/bin/activate
+    cd pyKMC
+    pip install -e .
+    ```
 
 2. **LAMMPS** (tested with `stable_22Jul2025_update3`), built with cmake (the make build no longer supports the PLUGIN package), then installed into the venv:
 
-   ```bash
-   cd /path/to/lammps && mkdir build && cd build
-   cmake ../cmake \
-     -DBUILD_SHARED_LIBS=on -DLAMMPS_EXCEPTIONS=on \
-     -DPKG_KSPACE=on -DPKG_MANYBODY=on -DPKG_MOLECULE=on -DPKG_RIGID=on \
-     -DPKG_EXTRA-COMPUTE=on -DPKG_PLUGIN=on -DPKG_PHONON=on \
-     -DCMAKE_BUILD_TYPE=Release \
-     -DCMAKE_CXX_COMPILER=mpicxx -DCMAKE_C_COMPILER=mpicc -DCMAKE_Fortran_COMPILER=mpif90 \
-     -DPython_EXECUTABLE=$(which python)
-   make -j$(nproc)
-   make install-python
-   ```
+    ```bash
+    git clone -b stable_22Jul2025_update3 --depth 1 https://github.com/lammps/lammps.git
+    cd lammps && mkdir build && cd build
+    cmake ../cmake \
+      -DBUILD_SHARED_LIBS=on -DLAMMPS_EXCEPTIONS=on \
+      -DPKG_KSPACE=on -DPKG_MANYBODY=on -DPKG_MOLECULE=on -DPKG_RIGID=on \
+      -DPKG_EXTRA-COMPUTE=on -DPKG_PLUGIN=on \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_CXX_COMPILER=mpicxx -DCMAKE_C_COMPILER=mpicc -DCMAKE_Fortran_COMPILER=mpif90 \
+      -DPython_EXECUTABLE=$(which python)
+    make -j$(nproc)
+    make install-python
+    ```
 
 3. **pARTn** `v1.1.0` (later versions may introduce breaking changes), which installs the `pypARTn` module into the venv:
 
-   ```bash
-   git clone -b v1.1.0 --depth 1 https://gitlab.com/mammasmias/artn-plugin.git
-   cd artn-plugin
-   cmake -B build -DWITH_LAMMPS=ON -DLAMMPS_PATH=/path/to/lammps/build -DARTN_INSTALL_PYTHON=ON
-   cmake --build build && cmake --install build
-   ```
+    ```bash
+    git clone -b v1.1.0 --depth 1 https://gitlab.com/mammasmias/artn-plugin.git
+    cd artn-plugin
+    cmake -B build -DWITH_LAMMPS=ON -DLAMMPS_PATH=/path/to/lammps/build -DARTN_INSTALL_PYTHON=ON \
+          -DCMAKE_CXX_FLAGS_INIT="-std=c++17"
+    cmake --build build && cmake --install build
+    ```
 
-4. **IRA**:
+4. **IRA**, at the revision validated with pyKMC (IRA has no usable release tag):
 
-   ```bash
-   cd /path/to/ira
-   pip install .
-   ```
+    ```bash
+    git clone https://github.com/mammasmias/IterativeRotationsAssignments.git
+    cd IterativeRotationsAssignments
+    git checkout 3cb0c299e2e664f8131948b90f9926869d42459c
+    pip install .
+    ```
+<!-- --8<-- [end:manual-install] -->
 
 Check the installation:
 
@@ -85,8 +92,8 @@ pyKMC/
 ├── examples/       Ready-to-run systems (Ni, Cu, Fe, NiCr, cSi…) with input templates and expected outputs
 ├── tests/          pytest suite and its test data
 ├── benchmarks/     Benchmark scripts for individual components
-├── docs/           Documentation sources (MkDocs); install guides and scripts in docs/install/
-├── scripts/        Developer scripts (parameters doc generation, validation)
+├── docs/           Documentation sources (MkDocs); install guides in docs/install/
+├── scripts/        Install scripts (scripts/installation/) and developer scripts (parameters doc generation, validation)
 ├── utils/          Analysis, visualisation and initial-configuration generators
 ├── pyproject.toml  Package metadata and dependencies
 └── mkdocs.yml      Documentation site configuration
