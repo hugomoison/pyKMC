@@ -1,10 +1,7 @@
 import pytest
-from pykmc import System, Config, AtomicEnvironment, NeighborsList
+from pykmc import System, Config, AtomicEnvironment, NeighborsList, ReferenceEventTable
 import numpy as np
-from pykmc.basins import (
-    StateData,
-    ReferenceEventTable,
-)
+from pykmc.basins import StateData
 from copy import deepcopy
 import logging
 from unittest.mock import Mock
