@@ -36,6 +36,8 @@ nav:
       - Atomic Environment: atomic_environments.md
       - Event Recycling: recycling.md
       - Active Volumes: active_volumes.md
+      - Basins: basins.md
+      - Symmetries: symmetries.md
   - Troubleshooting: troubleshooting.md
   - KMC Parameters: parameters.md
   - Developer Guide: 
@@ -47,29 +49,45 @@ nav:
       - Random numbers : dev_random.md
       - Code formatting : dev_code_formatting.md
   - API Reference: 
-      - System: api/system.md
-      - NeighborsList: api/neighbors_list.md
-      - AtomicEnvironment: api/atomic_environment.md
-      - Config: api/config.md
-      - Log: api/log.md
+      - Simulation:
+          - KMC: api/kmc.md
+          - Initializer: api/initializer.md
+          - Run: api/run.md
+          - Config: api/config.md
+          - Log: api/log.md
+          - Info: api/info_simulation.md
+      - State:
+          - System: api/system.md
+          - NeighborsList: api/neighbors_list.md
+          - AtomicEnvironment: api/atomic_environment.md
+          - Environments: api/environments.md
+      - Region: api/region.md
+      - Events:
+          - EventTable: api/event_table.md
+          - EventRecycling: api/event_recycling.md
+          - Reconstruction: api/reconstruction.md
+      - Saddle:
+          - EventSearch: api/eventsearch.md
+          - Refinement: api/refinement.md
+      - Matching:
+          - PointSetRegistration: api/point_set_registration.md
+          - Symmetries: api/symmetries.md
+      - RateConstant: api/rate_constant.md
       - Algorithms: api/algorithms.md
-      - Rng: api/rng.md
-      - KMC: api/kmc.md 
-      - Environments: api/environments.md
-      - Engine: api/engine.md
-      - LammpsEngine: api/lammpsengine.md
-      - EventTable : api/event_table.md
-      - EventRecycling : api/event_recycling.md
-      - EventSearch : api/eventsearch.md
-      - Refinement : api/refinement.md
-      - PointSetRegistration : api/point_set_registration.md
-      - Symmetries : api/symmetries.md
-      - RateConstante : api/rate_constant.md
-      - Initialize : api/initializer.md
-      - Result : api/result.md
-      - Info: api/info_simulations.md
-      - Utils: api/utils.md
-      - run : api/run.md
+      - Bias: api/bias.md
+      - Basins: api/basins.md
+      - ActiveVolume: api/active_volume.md
+      - Engine and parallelism:
+          - Engine: api/engine.md
+          - LammpsEngine: api/lammpsengine.md
+          - Manager: api/manager.md
+          - Factory: api/factory.md
+      - Core:
+          - Result: api/result.md
+          - Core: api/core.md
+          - Rng: api/rng.md
+          - Constants: api/constants.md
+          - Utils: api/utils.md
 
 markdown_extensions:
   - pymdownx.arithmatex:
