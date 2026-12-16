@@ -1,6 +1,6 @@
 # Examples
 
-Each subdirectory is a ready-to-run system with its input template and the outputs of a reference run in `expected_outputs/`.
+Each subdirectory is a ready-to-run system with its input template and the outputs of a reference run in `expected_outputs/` (`pykmc.out`, `pykmc.events`, `pykmc.info`, `pykmc.log`). The reference outputs were generated with `v1.0.0-rc1`, whose code is identical to `v1.0.0`. To compare a run with them, see `compare_outputs.py`.
 
 ## How to run an example
 

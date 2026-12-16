@@ -25,9 +25,9 @@ One line per KMC step, to follow the simulated time, the energy and the selected
 
 Step     dT(s)         T(s)          E(eV)             Ea(eV)      Ref   k_evt(ps-1)   k_tot(ps-1)   drmax(A)  drtot(A)  Nmoved  dWall(s)   Wall(s)      CPU(s)
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------
-0        0.000000e+00  0.000000e+00                                                                                                         0.49         3.94
-1        1.127534e+06  1.127534e+06  -9107.5785784     1.1880506   0     1.100580e-19  1.320696e-18  2.43      2.43      1       16.19      17.16        137.27
-2        8.720308e+05  1.999565e+06  -9107.5785784     1.1880500   0     1.100605e-19  1.320717e-18  2.43      2.43      1       3.15       20.56        164.47
+0        0.000000e+00  0.000000e+00                                                                                                         0.47         3.77
+1        4.549616e+05  4.549616e+05  -9107.5785784     1.1880400   0     1.101029e-19  1.321235e-18  2.43      2.43      1       9.49       10.23        81.84
+2        2.481373e+06  2.936335e+06  -9107.5785784     1.1880395   0     1.101053e-19  1.321258e-18  2.43      2.43      1       2.59       12.97        103.77
 ```
 
 ## `pykmc.events`
@@ -36,11 +36,11 @@ The applicable events of each step and the index of the selected one. The `Refin
 
 ```
 #Step: 1
-========== Applicable Events (Selected=11) ==========
+========== Applicable Events (Selected=6) ==========
    Types  Central Atom  Ref Event  dE forward  dE backward   dE asym             k     dra_i     dra_f Refined
-0     Ni          1165          0    1.188051     1.188128  0.000078  1.100580e-19  1.214003  1.214003       T
-1     Ni          1170          0    1.188051     1.188128  0.000078  1.100580e-19  1.214003  1.214003       T
-2     Ni          1139          0    1.188051     1.188128  0.000078  1.100580e-19  1.214003  1.214003       T
+0     Ni          1388          0     1.18804     1.188358  0.000318  1.101029e-19  1.213885  1.213885       T
+1     Ni          1139          0     1.18804     1.188358  0.000318  1.101029e-19  1.213885  1.213885       T
+2     Ni          1164          0     1.18804     1.188358  0.000318  1.101029e-19  1.213885  1.213885       T
 ...
 ```
 
@@ -57,10 +57,10 @@ atomic_environment_info:
   n_new_atomic_environments: 1
 reference_event_searches_info:
   total_event_searches: 10
-  n_successes: 4
+  n_successes: 2
   n_fails:
-    no_event_found: 4
-    minima_not_matching_positions: 2
+    no_event_found: 8
+    minima_not_matching_positions: 0
 valid_event_info:
   n_valid_events: 1
   invalid_events:
@@ -68,7 +68,7 @@ valid_event_info:
     dE < emin_event: 0
     dE inverse < emin_event: 0
     Event asymmetric: 0
-    Event already in reference table: 2
+    Event already in reference table: 0
 refinements_info:
   n_attempts: 12
   n_sucesses: 12
@@ -80,6 +80,12 @@ refinements_info:
 The main log: pyKMC version and git commit, number of MPI ranks, parameters of the run, random seed, and what happens at each step.
 
 ```
+pyKMC version : 1.0.0
+Git branch    : release/1.0.0
+Git commit    : v1.0.0-rc1
+MPI ranks     : 8
+...
+:=> Random seed = 12345
 Step : 1
 	 :=> 1 new atomic environments found
 	 :=> Searching 10 reference events
