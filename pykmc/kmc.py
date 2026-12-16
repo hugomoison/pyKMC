@@ -22,9 +22,6 @@ from .result import (
     ReferenceValidEventsInfo,
     RefinementsInfo,
     EventRefinementOutput,
-    ReconstructionOutput,
-    Err,
-    Ok,
 )
 import numpy as np
 from ase.io import write
@@ -47,7 +44,7 @@ from .eventsearch import EventSearch
 from .refinement import Refinement
 from .log import Colors
 import time
-from .utils import push_towards, compute_delr, per_atom_displacement
+from .utils import per_atom_displacement
 import copy
 from .basins.detection import DetectorThreshold
 from .basins import BasinsGenericEvents

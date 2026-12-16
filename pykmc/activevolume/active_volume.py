@@ -10,7 +10,7 @@ def make_AV(engine, engine_buffer_ids) -> None:
         engine.command(f"group buffer id {' '.join(map(str, engine_buffer_ids))}")
         engine.command("fix f_buffer buffer setforce 0.0 0.0 0.0")
     else:
-        engine.command(f"group buffer empty")
+        engine.command("group buffer empty")
         engine.command("fix f_buffer buffer setforce 0.0 0.0 0.0")
         print("No buffer atoms defined")
 
@@ -102,7 +102,6 @@ def partn_refine_AV(
     With ``debug``, the energy of the active volume is printed before and after
     a short minimization, to check that the active volume is large enough.
     """
-
     atom_map, central_lammps_id = partn_search_AV(
         engine, central_atom_idx, positions, cell, type, rmov, rbuff
     )

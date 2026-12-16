@@ -1,9 +1,7 @@
 import pandas as pd
 from ase import Atoms
-from ase.io import read
 from ase.visualize import view
 import numpy as np
-from ase.neighborlist import NeighborList
 
 catalog_file_path = "./NiSIAandVacancy/event_searches/catalog.pickle"
 catalog = pd.read_pickle(catalog_file_path)

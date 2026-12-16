@@ -192,7 +192,6 @@ def info_refinements(
 
 def info_active_events(system_types, reference_table, active_table) -> EventsInfo:
     """Construct dataclass with active events information"""
-
     # active table data
     central_atom = active_table.table["atom_index"].to_numpy(dtype=int, copy=True)
     types = np.array(system_types)[central_atom]
@@ -242,7 +241,6 @@ def info_basin_events(
     system_types, reference_table, connectivity_table, exit_state
 ) -> EventsInfo:
     """Construct dataclass with exit basin events"""
-
     # Only exit state
     data = connectivity_table.df[
         connectivity_table.df["transient"] == False

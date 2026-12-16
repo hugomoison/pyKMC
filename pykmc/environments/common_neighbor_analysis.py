@@ -18,7 +18,6 @@ def cna_signature(neighbors_list: list[list[int]]) -> list[str]:
         'crystal' or 'noncrystal' classification for each atom.
 
     """
-
     all_signatures = []
     # Compute signature
     for i, neighbors_i in enumerate(neighbors_list):

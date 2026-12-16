@@ -44,7 +44,6 @@ def solve_master_equation(
     np.ndarray
         Probability vector p(t) of size n
     """
-
     if spectral_decomposition:
         # Check if eigenvalues are provided :
         if Valeig is None or Veceig is None or Veceiginv is None:

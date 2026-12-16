@@ -139,7 +139,6 @@ class StatesConnectivity:
             - If `as_tuples` is False:
                 - Returns a pandas DataFrame containing the matching row(s).
         """
-
         # Find sub dataframe with state_connexion == target_state
         sub_df = self.df[self.df["state_connexion"] == target_state]
 
@@ -189,7 +188,6 @@ class StatesConnectivity:
         dict[int, int]
             Mapping from old state index to new state index.
         """
-
         # All states :
         unique_states = sorted(set(self.df["state"]) | set(self.df["state_connexion"]))
 

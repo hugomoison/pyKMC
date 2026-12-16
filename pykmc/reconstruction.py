@@ -2,7 +2,7 @@
 
 from pykmc.manager import Manager
 from pykmc import Config
-from pykmc.result import Result, Ok, Err, ReconstructionOutput, ErrorInfo, ErrorType
+from pykmc.result import Ok, Err, ReconstructionOutput, ErrorInfo, ErrorType
 import numpy as np
 import copy
 from pykmc.utils.geometry import push_towards, compute_delr
@@ -56,7 +56,6 @@ class Reconstruction:
             _description_, by default None
             typically the neighors list of the in the atomic environment of the atom on which we apply the event
         """
-
         if neighbors is None:  # len min1 == len min2 == len saddle pos
             neighbors = np.arange(len(saddle_positions))
 

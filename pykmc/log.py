@@ -310,7 +310,8 @@ def _get_n_cpus() -> int:
 
 def _git_info(path: str | None = None) -> tuple[str, str]:
     """Return (branch, describe) of the git repository holding ``path``
-    (default: the pykmc package), or ("unknown", "unknown") outside git."""
+    (default: the pykmc package), or ("unknown", "unknown") outside git.
+    """
     path = path or os.path.dirname(os.path.abspath(__file__))
 
     def git(*args: str) -> str:

@@ -89,6 +89,7 @@ class AtomicEnvironment:
         ----------
         id : str
             The match ID.
+
         Returns
         -------
         list[int]

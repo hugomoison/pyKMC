@@ -83,7 +83,6 @@ class BasinGenericEventExplorer(Explorer):
         -------
         None
         """
-
         # Find all applicable events on the state
         df_applicable_events = self.reference_table.has_id_subset_table(
             state.environment.atomic_environment_list

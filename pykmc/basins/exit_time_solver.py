@@ -1,5 +1,4 @@
 import numpy as np
-from scipy.sparse.linalg import expm
 from numpy.linalg import eig, inv
 from pykmc.result import (
     Result,
@@ -93,7 +92,6 @@ class BisectionSolver:
             - Ok(BasinExitTimeSolverOutput) on success, where BasinExitTimeSolverOutput.t_exit contains the exit time
             - Err(ErrorInfo) if any step fails
         """
-
         result = self.determine_tmax()
         if not result.is_ok():
             return result  # Determine t_max Err
@@ -128,7 +126,6 @@ class BisectionSolver:
             - Ok(None) if t_max successfully found
             - Err(ErrorInfo) if no suitable t_max is found
         """
-
         # first guess
         self.t_max = 1.0 / np.sum(np.diag(self.M))
 
@@ -181,7 +178,6 @@ class BisectionSolver:
             - Ok(None) on success (t_exit stored in self.t_exit)
             - Err(ErrorInfo) if tolerance not reached after max_iterations
         """
-
         iterations = 0
 
         while iterations < max_iterations:

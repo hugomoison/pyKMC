@@ -37,7 +37,6 @@ class DetectorThreshold(Detector):
         idx_reference_event : Optional[int]
             Index of the generic event in `df_reference_table` of the `pds_selected_active_event`.
         """
-
         dE_forward = pds_selected_active_event["energy_barrier"]
 
         if dE_forward >= energy_threshold:

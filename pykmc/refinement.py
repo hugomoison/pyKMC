@@ -179,7 +179,6 @@ class Refinement:
         list[Result[EventRefinementOutput, ErrorInfo]]
             list of Result of the refinements.
         """
-
         ##=>PSR between generic event and at_idx environments
 
         # Build the point clouds PointSetRegistration needs: local neighborhood of

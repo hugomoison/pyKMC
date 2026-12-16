@@ -1,15 +1,12 @@
-from .detection import Detector
-from .exploration import Explorer, BasinGenericEventExplorer
+from .exploration import BasinGenericEventExplorer
 from .connectivity import BasinStatesConnectivity
 from .selection import FPTASelector
-from dataclasses import dataclass, field
-from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from pykmc import (
     System,
     Config,
     NeighborsList,
     AtomicEnvironment,
-    ReferenceEventTable,
     PointSetRegistration,
     Reconstruction,
 )
@@ -18,8 +15,6 @@ from ..utils import geometry
 from ..log import LogKMC
 from ..rate_constant import RateConstant, RateRequest
 from ..rng import draw_seed
-import pandas as pd
-import copy
 import numpy as np
 from scipy.spatial import cKDTree
 from pykmc.result import Ok, BasinOutput
@@ -100,7 +95,7 @@ class BasinsGenericEvents:
 
     def execute(self, system):
         """
-        run the basin exploration and select an event from a system, corresponding to the first state in the basin, it is assumed that this state is transient.
+        Run the basin exploration and select an event from a system, corresponding to the first state in the basin, it is assumed that this state is transient.
         """
         # initialize the basin
         self._initialize(system)
@@ -180,7 +175,7 @@ class BasinsGenericEvents:
 
     def construct_connexion_table(self):
         """
-        explore the basin and construct the connextion table
+        Explore the basin and construct the connextion table
         """
         # Loop over state to explore
         while len(self.states_to_explore) != 0:
@@ -276,13 +271,13 @@ class BasinsGenericEvents:
 
     def select_event(self):
         """
-        select an event base on the selector algorithm
+        Select an event base on the selector algorithm
         """
         pass
 
     def get_seletec_event(self):
         """
-        convinient method
+        Convinient method
         """
         pass
 
@@ -306,7 +301,6 @@ class BasinsGenericEvents:
 
     def system_from_state(self, from_state, event_idx, central_atom, sym_idx):
         """Reconstruct the generic event to generate new state from state"""
-
         ref_event = self.reference_table.table[
             self.reference_table.table["idx_ref"] == event_idx
         ]  # event where event_idx == idx_ref

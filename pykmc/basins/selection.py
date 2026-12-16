@@ -64,7 +64,6 @@ class FPTASelector:
             - Ok(BasinSelectorOutput(t_exit, exit_state) ) on success.
             - Err(ErrorInfo) if exit time solver failed.
         """
-
         # Number of transient states
         n_transient_states = len(set(connectivity_table.df["state"]))
 
@@ -104,10 +103,8 @@ class FPTASelector:
 
         Returns
         -------
-
         None
         """
-
         # Build empty Absorbin markoc chain transition matrix
         n_states = (
             max(
@@ -153,7 +150,6 @@ class FPTASelector:
         -----
         Reducing the absorbing block reduces the matrix size and accelerates computation of exp(-M_abs * t).
         """
-
         self.M_abs_reduced = np.zeros((n_transient_states + 1, n_transient_states + 1))
         # Copy the transient part
         self.M_abs_reduced[:n_transient_states, :n_transient_states] = self.M_abs[
@@ -174,7 +170,6 @@ class FPTASelector:
             - Ok(result) containing t_exit on success.
             - Err(ErrorInfo) if solver failed.
         """
-
         # Initialize
         p0 = np.zeros(len(self.M_abs_reduced))
         p0[0] = 1  # we are always in state 0 when entering the basin
@@ -203,7 +198,6 @@ class FPTASelector:
             Index of the absorbing state selected (matching the original
             numbering of the full matrix M_abs).
         """
-
         # Compute full probability vector
         # initial vector
         p0 = np.zeros(len(self.M_abs))

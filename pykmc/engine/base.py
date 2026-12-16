@@ -77,7 +77,6 @@ class Engine(Registrable, root=True):
             method, or if any public method of `ext` conflicts with a method
             already provided by a registered extension.
         """
-
         ext_name = type(ext).__name__
         if ext_name in self._extensions:
             raise ValueError(

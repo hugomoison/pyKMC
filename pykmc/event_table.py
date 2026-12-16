@@ -1003,7 +1003,6 @@ class ActiveEventTable:
             The pd.Series of the event.
 
         """
-
         # k and k_pref are computed by add_events, for all new events at once
         dfactive = pd.Series(
             {
@@ -1075,7 +1074,6 @@ class ActiveEventTable:
 
     def remove_duplicates(self, cell, neighbors_list: NeighborsList = None) -> None:
         """Loop over all active events in the DataFrame, check if there are duplicates by computing delr."""
-
         duplicates = []
         # 1. Check duplicates on central atoms : to be sure
         # Sub dataframes with events grouped by central_atom and dE
