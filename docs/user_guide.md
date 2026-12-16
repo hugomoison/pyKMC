@@ -1,7 +1,5 @@
 # User Guide 
 
-_This is a temporary user guide that aim to provide basic information on the simulation workflow and how to choose simulation's parameters_ 
-
 pyKMC is an on-the-fly kinetic Monte Carlo (KMC) program.
 
 At each step, if a new atomic environment is encountered, pyKMC performs event searches and adds the resulting generic events to a reference event table.

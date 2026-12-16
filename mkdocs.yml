@@ -32,6 +32,7 @@ nav:
           - Overview and manual install: install/installation.md
           - Linux: install/pykmc_linux_Compile_Instructions.md
           - macOS: install/pykmc_mac_Compile_Instructions.md
+      - General Algorithm: general_algorithm.md
       - User Guide: user_guide.md
       - Output Files: output_files.md
       - Atomic Environment: atomic_environments.md
@@ -91,6 +92,7 @@ nav:
 
 markdown_extensions:
   - pymdownx.arithmatex:
+      generic: true
   - mdx_include:
   - pymdownx.highlight:
       anchor_linenums: true
@@ -131,6 +133,10 @@ plugins:
   - mkdocs-jupyter:
 extra_css:
   - stylesheets/gruvbox.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
 
 use_directory_urls: false
 site_url: https://hugomoison.github.io/pyKMC/
