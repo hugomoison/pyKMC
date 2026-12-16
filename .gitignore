@@ -13,6 +13,13 @@ build/
 tests/**/__pycache__/
 tests/**/*.py[cod]
 
+# Regression systems: ignore run outputs
+tests/regression/**/artn.out.*
+tests/regression/**/lammps.log*
+tests/regression/**/*.pickle
+tests/regression/**/restart_*.npz
+tests/regression/**/trajkmc*
+
 # LAMMPS / simulation outputs
 *core
 !**/_core/
