@@ -1,9 +1,10 @@
 [Control] 
 initial_config = initial_config.xyz
-n_steps = 100
+n_steps = 10
 engine = lammps
 verbosity = 1
 n_sessions = 7
+seed = 12345
 
 [Lammps] 
 pair_style = sw

@@ -4,6 +4,7 @@ n_steps = 100
 engine = lammps
 verbosity = 1
 n_sessions = 7
+seed = 12345
 
 [Lammps] 
 pair_style = eam/alloy 
