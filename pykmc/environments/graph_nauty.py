@@ -8,6 +8,7 @@ def graph(
     neighbors_list: list[list[int]],
     environment_list: list[list[int]],
     atom_idx: list[int] = None,
+    types: list[str] = None,
 ) -> list[str]:
     """Compute atoms's graph ID.
 
@@ -19,6 +20,9 @@ def graph(
         Lists of atoms in environments.
     atom_idx : list[int], optional
         List of atom index for which we compute their graph ID, if set to None compute for all atoms, by default None.
+    types : list[str], optional
+        Element of each atom, used to color the graph vertices. Colorless
+        graph if None.
 
     Returns
     -------
@@ -26,39 +30,41 @@ def graph(
         List of graph ID
 
     """
-    #from mpi4py import MPI
+    # from mpi4py import MPI
 
     ## MPI
-    #comm = MPI.COMM_WORLD
-    #rank = comm.Get_rank()
-    #nprocs = comm.Get_size()
+    # comm = MPI.COMM_WORLD
+    # rank = comm.Get_rank()
+    # nprocs = comm.Get_size()
 
     ## Split index atoms in approximatively even number sublist
     if atom_idx is None:  # graph for all atoms in system
-
         local_index = np.arange(len(neighbors_list))
-    else : 
+    else:
         local_index = atom_idx
     #    split = np.array_split(range(len(neighbors_list)), nprocs)
-    #else:
+    # else:
     #    split = np.array_split(atom_idx, nprocs)  # when using cna/graph
-    #local_index = split[rank]
-    list_g = make_graph(local_index, neighbors_list, environment_list)
+    # local_index = split[rank]
+    list_g = make_graph(local_index, neighbors_list, environment_list, types)
 
     list_hash = []
 
     for g in list_g:
         list_hash.append(pynauty.certificate(g).hex())
-    #list_hash = comm.gather(list_hash, root=0)
-    #if rank == 0:
-#    list_hash = [gcertificate for e in list_hash for gcertificate in e]
+    # list_hash = comm.gather(list_hash, root=0)
+    # if rank == 0:
+    #    list_hash = [gcertificate for e in list_hash for gcertificate in e]
     return list_hash
-    #else:
+    # else:
     #    return None
 
 
 def make_graph(
-    atoms_idx: int, neighbors_list: list[list[int]], environment_list: list[list[int]]
+    atoms_idx: int,
+    neighbors_list: list[list[int]],
+    environment_list: list[list[int]],
+    types: list[str] = None,
 ) -> list[pynauty.Graph]:
     """Create graphs.
 
@@ -69,7 +75,10 @@ def make_graph(
     neighbors_list : list[list[int]]
         First neighbors lists.
     environment_list : list[list[int]]
-       Lists of atoms in environments.
+        Lists of atoms in environments.
+    types : list[str], optional
+        Element of each atom, used to color the graph vertices. Colorless
+        graph if None.
 
     Returns
     -------
@@ -92,12 +101,23 @@ def make_graph(
             for neighbor in neighbors_list[at]:
                 if neighbor in environment_list[idx]:
                     adjacency_dict[i].append(global_to_local[neighbor])
-        graph = pynauty.Graph(
+        # Build vertex coloring from element types if provided
+        vertex_coloring = []
+        if types is not None:
+            local_types = [types[global_idx] for global_idx in environment_list[idx]]
+            unique_types = sorted(set(local_types))
+            for element in unique_types:
+                vertex_coloring.append(
+                    {i for i, t in enumerate(local_types) if t == element}
+                )
+
+        g = pynauty.Graph(
             number_of_vertices=len(environment_list[idx]),
             adjacency_dict=adjacency_dict,
             directed=False,
+            vertex_coloring=vertex_coloring,
         )
 
-        list_g.append(graph)
+        list_g.append(g)
 
     return list_g

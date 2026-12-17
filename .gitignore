@@ -1,36 +1,54 @@
-# Examples : 
-# Ignore everything in examples by default
-examples/**
-# Whitelist
-!examples/*/
-!examples/README.md
-!examples/**/input.in.template
-!examples/**/initial_config.xyz
-!examples/**/Ni_v6_2.0_LKBeland2016.eam
-!examples/**/Cu01.eam.alloy
-!examples/**/FeC-Becquart2013.eam
-!examples/**/Si.sw
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
 
-
-# Utils : 
-utils/analyse/*.xyz
-
-# Benchmarks 
-benchmarks/** 
-!benchmarks/**/*.py
-
-*__pycache__/
-*.pyc
-*=5
-*initial_config_minimization.lmp
+# Tests — whitelist everything, then re-ignore generated files
 *test*
 !tests/
 !tests/**/*
-__pycache__/
-*.py[cod]
+tests/**/__pycache__/
+tests/**/*.py[cod]
+
+# Regression systems: ignore run outputs
+tests/regression/**/artn.out.*
+tests/regression/**/lammps.log*
+tests/regression/**/*.pickle
+tests/regression/**/restart_*.npz
+tests/regression/**/trajkmc*
+
+# LAMMPS / simulation outputs
 *core
-*pykmc.egg-info/*
-*PKG-INFO 
-*SOURCES.txt 
-*requires.txt
-*__pycache__
+!**/_core/
+!**/_core/**
+**/_core/__pycache__/
+**/_core/**/*.py[cod]
+log.lammps
+pykmc.*
+
+# IDE
+.vscode/**
+.idea/**
+.claude/**
+
+# OS
+.DS_Store
+
+# Examples — ignore everything except inputs, potentials and expected_outputs/
+# (kept last so it overrides global patterns such as pykmc.*)
+examples/**
+!examples/**/
+!examples/README.md
+!examples/compare_outputs.py
+!examples/*/input.in.template
+!examples/*/initial_config.xyz
+!examples/*/*.eam
+!examples/*/*.eam.alloy
+!examples/*/*.eam.fs
+!examples/*/*.sw
+!examples/*/*.tersoff
+!examples/*/*.almtp
+!examples/*/expected_outputs/**

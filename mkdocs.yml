@@ -20,50 +20,97 @@ theme:
         name: Switch to light mode
   
   features:
-  - content.code.copy  
-  - content.code.annotate  
-  - content.code.highlight  
+  - content.code.copy
+  - content.code.annotate
+  - content.code.highlight
+  - content.tabs.link
 
 nav:
   - Home: index.md
   - Getting Started:
-      - Installation: install/installation.md
+      - Installation:
+          - Overview and manual install: install/installation.md
+          - Linux: install/pykmc_linux_Compile_Instructions.md
+          - macOS: install/pykmc_mac_Compile_Instructions.md
+      - General Algorithm: general_algorithm.md
       - User Guide: user_guide.md
-  - Troubleshooting: troubleshooting.md
+      - Output Files: output_files.md
+      - Atomic Environment: atomic_environments.md
+      - Event Recycling: recycling.md
+      - Active Volumes: active_volumes.md
+      - Basins: basins.md
+      - Symmetries: symmetries.md
   - KMC Parameters: parameters.md
-  - Developer Guide: developer_guide.md
+  - Developer Guide: 
+      - Strategy pattern : dev_strategy_pattern.md
+      - Result type : dev_results.md
+      - Engine : dev_engine.md
+      - Region : dev_region.md
+      - Manager and Parallelization : dev_parallelization_manager.md
+      - Random numbers : dev_random.md
+      - Code formatting : dev_code_formatting.md
   - API Reference: 
-      - System: api/system.md
-      - NeighborsList: api/neighbors_list.md
-      - AtomicEnvironment: api/atomic_environment.md
-      - Config: api/config.md
-      - Log: api/log.md
+      - Simulation:
+          - KMC: api/kmc.md
+          - Initializer: api/initializer.md
+          - Run: api/run.md
+          - Config: api/config.md
+          - Log: api/log.md
+          - Info: api/info_simulation.md
+      - State:
+          - System: api/system.md
+          - NeighborsList: api/neighbors_list.md
+          - AtomicEnvironment: api/atomic_environment.md
+          - Environments: api/environments.md
+      - Region: api/region.md
+      - Events:
+          - EventTable: api/event_table.md
+          - EventRecycling: api/event_recycling.md
+          - Reconstruction: api/reconstruction.md
+      - Saddle:
+          - EventSearch: api/eventsearch.md
+          - Refinement: api/refinement.md
+      - Matching:
+          - PointSetRegistration: api/point_set_registration.md
+          - Symmetries: api/symmetries.md
+      - RateConstant: api/rate_constant.md
       - Algorithms: api/algorithms.md
-      - KMC: api/kmc.md 
-      - Environments: api/environments.md
-      - Engine: api/engine.md
-      - LammpsEngine: api/lammpsengine.md
-      - EventTable : api/event_table.md
-      - EventSearch : api/eventsearch.md
-      - Refinement : api/refinement.md
-      - PointSetRegistration : api/point_set_registration.md
-      - Symmetries : api/symmetries.md
-      - RateConstante : api/rate_constant.md
-      - Initialize : api/initializer.md
-      - Result : api/result.md
-      - Info: api/info_simulations.md
-      - Utils: api/utils.md
-      - run : api/run.md
+      - Bias: api/bias.md
+      - Basins: api/basins.md
+      - ActiveVolume: api/active_volume.md
+      - Engine and parallelism:
+          - Engine: api/engine.md
+          - LammpsEngine: api/lammpsengine.md
+          - Manager: api/manager.md
+          - Factory: api/factory.md
+      - Core:
+          - Result: api/result.md
+          - Core: api/core.md
+          - Rng: api/rng.md
+          - Constants: api/constants.md
+          - Utils: api/utils.md
 
 markdown_extensions:
   - pymdownx.arithmatex:
+      generic: true
   - mdx_include:
   - pymdownx.highlight:
       anchor_linenums: true
       line_spans: __span
       pygments_lang_class: true
   - pymdownx.inlinehilite
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  # Lets docs include a marked section of another file, e.g.
+  # --8<-- "README.md:manual-install" (single source for the manual install)
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
 
 extra:
   version:
@@ -86,6 +133,10 @@ plugins:
   - mkdocs-jupyter:
 extra_css:
   - stylesheets/gruvbox.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
 
 use_directory_urls: false
 site_url: https://hugomoison.github.io/pyKMC/

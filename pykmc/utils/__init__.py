@@ -1,3 +1,17 @@
-from .geometry import *
+"""Utility functions."""
 
-__all__ = ["transform_positions", "translate", "push_towards", "compute_delr"]
+from .geometry import (
+    transform_positions,
+    translate,
+    push_towards,
+    compute_delr,
+    per_atom_displacement,
+)
+
+__all__ = [
+    "transform_positions",
+    "translate",
+    "push_towards",
+    "compute_delr",
+    "per_atom_displacement",
+]

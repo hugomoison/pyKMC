@@ -1,10 +1,12 @@
 """Module implementing the EventSearch class that deals with the event search procedure."""
 
+from .config import Config
 from .result import EventSearchOutput
 from .system import System
-from .enginemanager.lmpi.pool import Manager
+from .manager import Manager
 from .log import LogKMC
 from .utils.geometry import translate
+from .rng import draw_seed
 import numpy as np
 
 
@@ -13,20 +15,33 @@ class EventSearch:
 
     Parameters
     ----------
+    config : Config
+        The configuration of the simulation.
     system : System
         The atomic system.
-    engine : Engine
-        The engine used to perform the event search.
+    manager : Manager
+        Manager that dispatches the searches to the workers.
     loggers : LogKMC
         The KMC simulation loggers.
+    rng : np.random.Generator, optional
+        Generator used to draw the seed of each search. A fresh unseeded one
+        is used if None.
 
     """
 
-    def __init__(self, config, system: System, manager: Manager, loggers: LogKMC) -> None:
+    def __init__(
+        self,
+        config: Config,
+        system: System,
+        manager: Manager,
+        loggers: LogKMC,
+        rng: np.random.Generator | None = None,
+    ) -> None:
         self.config = config
         self.system = system
         self.manager = manager
         self.loggers = loggers
+        self.rng = rng if rng is not None else np.random.default_rng()
         self.results = None
 
     def execute(self, central_atom_research_list: list[int]) -> None:
@@ -47,22 +62,40 @@ class EventSearch:
                 len(central_atom_research_list)
             ),
         )
-        if self.config.control.active_volume==True:
-            if self.config.activevolume.ract <= self.config.atomicenvironment.rcut:
-                raise ValueError('Active Volume radius is smaller than cutoff radius. Please increase ract or decrease rcut')
-            futures = self.manager.partn_search(config=self.config, central_atom=central_atom_research_list, positions=self.system.positions.copy(), cell=self.system.cell.copy(), type=self.system.types.copy())
+        if self.config.eventsearch.active_volume:
+            futures = [
+                self.manager.partn_search(
+                    config=self.config,
+                    central_atom_idx=atom,
+                    positions=self.system.positions.copy(),
+                    cell=self.system.cell.copy(),
+                    types=self.system.types.copy(),
+                    rmov=self.config.eventsearch.rmov,
+                    rbuff=self.config.eventsearch.rbuff,
+                    zseed=draw_seed(self.rng),
+                )
+                for atom in central_atom_research_list
+            ]
         else:
-            futures = self.manager.partn_search(config=self.config, central_atom=central_atom_research_list,
-                                                positions=self.system.positions.copy())
-        for f in futures :
+            futures = [
+                self.manager.partn_search(
+                    config=self.config,
+                    central_atom_idx=atom,
+                    positions=self.system.positions.copy(),
+                    types=self.system.types.copy(),
+                    zseed=draw_seed(self.rng),
+                )
+                for atom in central_atom_research_list
+            ]
+        for f in futures:
             self.results.append(f.result())
 
-            self.loggers.progress_bar("progress", len(self.results), len(central_atom_research_list))
-        #self.results = [f.result() for f in futures]
-        
+            self.loggers.progress_bar(
+                "progress", len(self.results), len(central_atom_research_list)
+            )
+        # self.results = [f.result() for f in futures]
 
-
-        #for i, at_idx in enumerate(central_atom_research_list):
+        # for i, at_idx in enumerate(central_atom_research_list):
         #    event_search_output = self.engine.search_event(self.system, at_idx)
         #    self.results.append(event_search_output)
         #    self.loggers.progress_bar(
@@ -91,7 +124,7 @@ class EventSearch:
         cell = self.system.cell
         ax, ay, az = cell[0][0], cell[1][1], cell[2][2]
         # displacement
-        move_atom_idx = event_search_output.move_atom_index
+        move_atom_idx = event_search_output.move1_atom_index
         dx, dy, dz = (
             ax / 2 - event_search_output.min1_positions[move_atom_idx][0],
             ay / 2 - event_search_output.min1_positions[move_atom_idx][1],

@@ -13,6 +13,8 @@ from .system import System
 from .neighbors_list import NeighborsList
 from .atomic_environment import AtomicEnvironment
 from .event_table import ReferenceEventTable
+from .rate_constant import RateConstant
+from .bias import DirectionBias, PointBias, TopoBias
 import pickle
 
 
@@ -33,30 +35,38 @@ class Initializer:
         """Initialize the entire KMC object before starting the simulation."""
         self.initialize_loggers()
         self.initialize_system()
+        self.initialize_engine()
         self.initialize_neighbors_list()
         self.initialize_atomic_environments()
+        self.initialize_rate_constant()
         self.initialize_reference_table()
         self._initialize_visited_environments()
+        self.initialize_bias()
 
         self.kmc.loggers.new_line("log")
         self.kmc.loggers.info("log", "===========================")
         self.kmc.loggers.info("log", "= Starting KMC simulation =")
         self.kmc.loggers.info("log", "===========================")
 
-        if self.kmc.config.control.restart_file is None : 
+        if self.kmc.config.control.restart_file is None:
             self.kmc.loggers.table_line_info_kmc(
-            "output", 0, 0.0, 0.0, None, None, None, None, self.kmc.total_energy
-        )
-        else : 
+                "output", 0, 0.0, 0.0, self.kmc.total_energy
+            )
+        else:
             self.kmc.loggers.info("log", ":=> Restarting")
 
     def initialize_loggers(self) -> None:
         """Initialize the loggers and create their files."""
-        self.kmc.loggers = LogKMC(LOGGING_CONFIG, verbosity=self.kmc.config.control.verbosity)
+        self.kmc.loggers = LogKMC(
+            LOGGING_CONFIG, verbosity=self.kmc.config.control.verbosity
+        )
         self.kmc.loggers.title("log")
+        self.kmc.loggers.write_build_info("log")
         self.kmc.loggers.write_parameters("log", self.kmc.config)
-        if self.kmc.config.control.restart_file is None : 
-            self.kmc.loggers.output_file_header("output")
+        if self.kmc.config.control.restart_file is None:
+            self.kmc.loggers.output_file_header(
+                "output", disp_thr=self.kmc.config.control.disp_thr
+            )
             self.kmc.loggers.events_file_header("events")
 
     def initialize_system(self) -> None:
@@ -70,6 +80,30 @@ class Initializer:
         self.kmc.system = System.create_from_file(
             self.kmc.config.control.initial_config
         )
+
+    def initialize_engine(self) -> None:
+        """Start and initialize the engine workers (local and group)."""
+        system = self.kmc.system
+        self.kmc.manager.broadcast("start")
+        self.kmc.manager.broadcast("initialize_parameters")
+        self.kmc.manager.broadcast(
+            "initialize_system",
+            types=system.types,
+            positions=system.positions,
+            cell=system.cell,
+            pbc=system.pbc,
+        )
+        self.kmc.manager.broadcast("initialize_potential")
+        self.kmc.manager.submit_group("start")
+        self.kmc.manager.submit_group("initialize_parameters")
+        self.kmc.manager.submit_group(
+            "initialize_system",
+            types=system.types,
+            positions=system.positions,
+            cell=system.cell,
+            pbc=system.pbc,
+        )
+        self.kmc.manager.submit_group("initialize_potential")
 
     def initialize_neighbors_list(self) -> None:
         """Construct a new Neighbors List."""
@@ -88,6 +122,16 @@ class Initializer:
             self.kmc.neighbors_list.neighbors_list["rnei"],
             self.kmc.neighbors_list.neighbors_list["rcut"],
             self.kmc.config.atomicenvironment.neighbors_add,
+            coordination_threshold=self.kmc.config.atomicenvironment.coordination_threshold,
+            types=self.kmc.system.types,
+            coloring_mode=self.kmc.config.atomicenvironment.atom_coloring_mode,
+        )
+
+    def initialize_rate_constant(self) -> None:
+        """Initialize the rate constant shared by the event tables."""
+        rateconstant = self.kmc.config.rateconstant
+        self.kmc.rate_constant = RateConstant.create(
+            rateconstant.style, T=rateconstant.T, config=rateconstant
         )
 
     def initialize_reference_table(self) -> None:
@@ -101,7 +145,53 @@ class Initializer:
             )
         else:
             self.kmc.loggers.info("log", ":=> Generate a empty reference table")
-        self.kmc.reference_table = ReferenceEventTable(self.kmc.config)
+        self.kmc.reference_table = ReferenceEventTable(
+            self.kmc.config,
+            rate_constant=self.kmc.rate_constant,
+            loggers=self.kmc.loggers,
+        )
+
+    def initialize_bias(self) -> None:
+        """Instantiate the bias object from the config, or set it to None."""
+        bc = self.kmc.config.bias
+        if bc is None or not self.kmc.config.control.bias:
+            self.kmc.bias = None
+            return
+        match bc.style:
+            case "direction":
+                self.kmc.bias = DirectionBias(
+                    bc.direction,
+                    bc.atom_indices,
+                    bc.threshold,
+                    mode=bc.mode,
+                    bias_weight=bc.bias_weight,
+                    pass_unlisted=bc.pass_unlisted,
+                    require_center=bc.require_center,
+                    thr_boost=bc.thr_boost,
+                )
+            case "point":
+                self.kmc.bias = PointBias(
+                    bc.target_point,
+                    bc.atom_indices,
+                    bc.threshold,
+                    mode=bc.mode,
+                    bias_weight=bc.bias_weight,
+                    pass_unlisted=bc.pass_unlisted,
+                    require_center=bc.require_center,
+                    thr_boost=bc.thr_boost,
+                )
+            case "topo":
+                self.kmc.bias = TopoBias(
+                    bc.atom_source_idx,
+                    self.kmc.atomic_environment,
+                    atom_target_idx=bc.atom_target_idx,
+                    direction=bc.direction,
+                    threshold=bc.threshold,
+                    mode=bc.mode,
+                    bias_weight=bc.bias_weight,
+                    pass_unlisted=bc.pass_unlisted,
+                    thr_boost=bc.thr_boost,
+                )
 
     def _initialize_visited_environments(self) -> None:
         """Initialize visited environment from file if specified, else initialize as {'crystal'}."""
