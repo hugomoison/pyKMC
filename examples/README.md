@@ -37,3 +37,4 @@ Stronger elastic effects than nickel.
 ## Silicon
 
 - `cSi_511at_monovacancy`: one vacancy in diamond silicon, with a Stillinger-Weber potential.
+- `cSi_8000at_vac+sia`: vacancies and SIA in diamond silicon, with a Stillinger-Weber potential. For recombination.

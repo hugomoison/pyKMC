@@ -1,0 +1,383 @@
+---
+step: 1
+atomic_environment_info:
+  total_atomic_environments_encounter: 21
+  n_current_atomic_environments: 21
+  n_new_atomic_environments: 20
+reference_event_searches_info:
+  total_event_searches: 100
+  n_successes: 33
+  n_fails:
+    no_event_found: 65
+    minima_not_matching_positions: 2
+valid_event_info:
+  n_valid_events: 27
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 6
+refinements_info:
+  n_attempts: 506
+  n_sucesses: 505
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 1
+      ref_event: [40]
+      matching_score: [0.11904151101431272]
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 2
+atomic_environment_info:
+  total_atomic_environments_encounter: 21
+  n_current_atomic_environments: 21
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 506
+  n_sucesses: 505
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 1
+      ref_event: [40]
+      matching_score: [0.11872919940015851]
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 3
+atomic_environment_info:
+  total_atomic_environments_encounter: 21
+  n_current_atomic_environments: 20
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 507
+  n_sucesses: 506
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 1
+      ref_event: [40]
+      matching_score: [0.11873785834543998]
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 4
+atomic_environment_info:
+  total_atomic_environments_encounter: 22
+  n_current_atomic_environments: 21
+  n_new_atomic_environments: 1
+reference_event_searches_info:
+  total_event_searches: 5
+  n_successes: 0
+  n_fails:
+    no_event_found: 5
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 505
+  n_sucesses: 497
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 8
+      ref_event: [2, 2, 6, 6, 8, 8, 40, 48]
+      matching_score: [0.14049451332547433, 0.1360594281522407, 0.13786481358755615,
+        0.1321168106593063, 0.1351199397358228, 0.1366990372407705, 0.11885981972646256,
+        0.12789470555412485]
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 5
+atomic_environment_info:
+  total_atomic_environments_encounter: 22
+  n_current_atomic_environments: 21
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 506
+  n_sucesses: 498
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 8
+      ref_event: [2, 2, 6, 6, 8, 8, 40, 48]
+      matching_score: [0.14053775011419295, 0.1361330465640923, 0.1379158873964926,
+        0.1321888340611759, 0.13516685291935884, 0.1367708857187503, 0.11890580799545754,
+        0.1279902850969011]
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 6
+atomic_environment_info:
+  total_atomic_environments_encounter: 22
+  n_current_atomic_environments: 21
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 506
+  n_sucesses: 498
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 8
+      ref_event: [2, 2, 6, 6, 8, 8, 40, 48]
+      matching_score: [0.14043003782053845, 0.1361610589677312, 0.13782700847374615,
+        0.1322296569924806, 0.1350676607331713, 0.13681810191868005, 0.11889979343245889,
+        0.1279490295401829]
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 7
+atomic_environment_info:
+  total_atomic_environments_encounter: 22
+  n_current_atomic_environments: 21
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 506
+  n_sucesses: 498
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 8
+      ref_event: [2, 2, 6, 6, 8, 8, 40, 48]
+      matching_score: [0.14059345378774052, 0.13606726856324589, 0.13802204182448147,
+        0.13211211154133237, 0.1352462721258655, 0.13669414288683782, 0.11906169251226745,
+        0.12804446844785225]
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 8
+atomic_environment_info:
+  total_atomic_environments_encounter: 22
+  n_current_atomic_environments: 22
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 504
+  n_sucesses: 496
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 8
+      ref_event: [2, 2, 6, 6, 8, 8, 40, 48]
+      matching_score: [0.14117164250900321, 0.13558317378503248, 0.13855703369957204,
+        0.13154487453929292, 0.1358049380157982, 0.13608765661618547, 0.11927244480724336,
+        0.12804971375919386]
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 9
+atomic_environment_info:
+  total_atomic_environments_encounter: 22
+  n_current_atomic_environments: 22
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 503
+  n_sucesses: 493
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 10
+      ref_event: [2, 2, 4, 6, 6, 8, 8, 35, 40, 48]
+      matching_score: [0.14120009024679533, 0.13563743018883356, 0.13918238673992256,
+        0.13858574913997299, 0.13159716611041894, 0.13583346213478933, 0.13613924219738752,
+        0.13681484898569363, 0.11953810805521374, 0.12811297436480246]
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 10
+atomic_environment_info:
+  total_atomic_environments_encounter: 22
+  n_current_atomic_environments: 21
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 499
+  n_sucesses: 492
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 7
+      ref_event: [2, 4, 6, 8, 35, 40, 48]
+      matching_score: [0.506534875521795, 0.13913684645306834, 0.5109609952834011,
+        0.5053802273198865, 0.13676673751991944, 0.1194703841969483, 0.14218818440178613]
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
