@@ -1,7 +1,10 @@
 """Manages rate constant computation methods."""
 
+from __future__ import annotations
+
 import math
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 from pykmc import constants
 from pykmc._core.result import Err, ErrorInfo, Ok, Result
@@ -9,6 +12,13 @@ from pykmc._core.result import Err, ErrorInfo, Ok, Result
 from .request import RateRequest
 from .result import RateConstantOutput
 from .strategies import RateConstantStrategy
+
+if TYPE_CHECKING:
+    from pykmc.config import Config
+    from pykmc.engine.base import EngineExtension
+    from pykmc.log import LogKMC
+    from pykmc.manager import Manager
+    from pykmc.system import System
 
 
 class RateConstant:
@@ -33,6 +43,30 @@ class RateConstant:
     def __init__(self, strategy: RateConstantStrategy, T: float) -> None:
         self._strategy = strategy
         self.T = T
+
+    @property
+    def engine_extensions(self) -> tuple[type[EngineExtension], ...]:
+        """Engine extensions every session must load for the strategy."""
+        return self._strategy.engine_extensions
+
+    def setup(
+        self, config: Config, manager: Manager, system: System, loggers: LogKMC
+    ) -> None:
+        """Give the strategy what it needs beyond its own config, once the engines exist.
+
+        Parameters
+        ----------
+        config : Config
+            The full simulation configuration.
+        manager : Manager
+            The engine session pool.
+        system : System
+            The simulated system.
+        loggers : LogKMC
+            The simulation loggers.
+
+        """
+        self._strategy.setup(config, manager, system, loggers)
 
     def compute(
         self, requests: list[RateRequest]
