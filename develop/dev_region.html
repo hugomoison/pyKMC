@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="stylesheets/gruvbox.css">
     
-    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -732,6 +732,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#labels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Labels
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#usage" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -748,17 +759,6 @@
     <span class="md-ellipsis">
       
         Core and shell: one distance computation, two layers
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#mask-and-select" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        mask and select
       
     </span>
   </a>
@@ -1583,6 +1583,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#labels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Labels
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#usage" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1599,17 +1610,6 @@
     <span class="md-ellipsis">
       
         Core and shell: one distance computation, two layers
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#mask-and-select" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        mask and select
       
     </span>
   </a>
@@ -1666,9 +1666,9 @@
 <li><a href="#region-module">Region module</a><ul>
 <li><a href="#why-this-module-exists">Why this module exists</a></li>
 <li><a href="#architecture">Architecture</a></li>
+<li><a href="#labels">Labels</a></li>
 <li><a href="#usage">Usage</a><ul>
 <li><a href="#core-and-shell-one-distance-computation-two-layers">Core and shell: one distance computation, two layers</a></li>
-<li><a href="#mask-and-select">mask and select</a></li>
 </ul>
 </li>
 <li><a href="#selection-rules">Selection rules</a></li>
@@ -1677,7 +1677,7 @@
 </li>
 </ul>
 </div>
-<p>The <code>Region</code> module selects atoms by chemical type, by index, or by a geometric shape (sphere, shell, core and shell, box, plane). It answers a single question: <em>given the current positions, which atoms belong to this region?</em></p>
+<p>The <code>Region</code> module selects atoms by chemical type, by index, or by a geometric shape (sphere, shell, core and shell, box, plane). It answers a single question: <em>given the current positions, in which zone of this region is each atom?</em></p>
 <h2 id="why-this-module-exists">Why this module exists</h2>
 <p>Several parts of pyKMC need to select a subset of atoms:</p>
 <ul>
@@ -1688,52 +1688,76 @@
 <p>The module follows the <a href="dev_strategy_pattern.html">facade/strategy architecture</a>: each shape is a strategy.</p>
 <h2 id="architecture">Architecture</h2>
 <pre class="mermaid"><code>graph LR;
-A("Region.create(shape, config=...)")
---&gt; B("&lt;br&gt;Region (facade)&lt;br&gt;types | indices | shape&lt;br&gt;invert&lt;br&gt;mask() / select()&lt;br&gt;");
-B --&gt; C("&lt;br&gt;RegionStrategy ABC&lt;br&gt;contains(positions, cell)&lt;br&gt;");
+A("Region.create(style, config=...)")
+--&gt; B("&lt;br&gt;Region (facade)&lt;br&gt;types | indices | strategy&lt;br&gt;invert&lt;br&gt;compute() / select(label)&lt;br&gt;");
+B --&gt; C("&lt;br&gt;RegionStrategy ABC&lt;br&gt;contains(positions, cell)&lt;br&gt;labels(positions, cell)&lt;br&gt;");
 subgraph registry["shape registry with auto-discovery"]
 C --&gt; D["Sphere&lt;br&gt;'sphere'"];
 D --&gt; E["Shell&lt;br&gt;'shell'"];
-D --&gt; H["CoreShell&lt;br&gt;'core_shell'&lt;br&gt;+ partition()"];
+D --&gt; H["CoreShell&lt;br&gt;'core_shell'&lt;br&gt;labels(): core / shell"];
 C --&gt; F["Box&lt;br&gt;'box'"];
 C --&gt; G["Plane&lt;br&gt;'plane'"];
 end</code></pre>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pykmc/region/
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  region.py             # Region facade
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  strategies/
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    base.py             # RegionStrategy(Registrable, root=True)
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    sphere.py           # Sphere, SphereConfig
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    shell.py            # Shell(Sphere), ShellConfig
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    core_shell.py       # CoreShell(Sphere), CoreShellConfig
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    box.py              # Box, BoxConfig
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    plane.py            # Plane, PlaneConfig
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  labels.py             # Label (zones convention), LabelName
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>  strategies/
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    base.py             # RegionStrategy(Registrable, root=True)
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    sphere.py           # Sphere, SphereConfig
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    shell.py            # Shell(Sphere), ShellConfig
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    core_shell.py       # CoreShell(Sphere), CoreShellConfig
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    box.py              # Box, BoxConfig
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    plane.py            # Plane, PlaneConfig
 </span></code></pre></div>
 <p>The responsibilities are split as follows:</p>
 <ul>
-<li>A <strong>strategy</strong> (<code>RegionStrategy</code>) only answers the geometric question: <code>contains(positions, cell=None)</code> returns a boolean mask of shape <code>(N,)</code>.</li>
-<li>The <strong>facade</strong> (<code>Region</code>) combines the shape with selection by <code>types</code> and <code>indices</code>, and applies the <code>invert</code> flag.</li>
+<li>A <strong>strategy</strong> (<code>RegionStrategy</code>) only answers the geometric question: <code>contains(positions, cell=None)</code> returns a boolean mask of shape <code>(N,)</code>, and <code>labels(positions, cell=None)</code> the zone of each position (by default <code>inside</code> where <code>contains</code> is True, <code>outside</code> elsewhere).</li>
+<li>The <strong>facade</strong> (<code>Region</code>) combines the shape with selection by <code>types</code> and <code>indices</code>, applies the <code>invert</code> flag, keeps the labels computed for given positions and selects the atoms of a zone.</li>
 </ul>
+<h2 id="labels">Labels</h2>
+<p>Each atom gets a label, its zone in the region. The labels are a convention shared by every shape (<code>pykmc/region/labels.py</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>outside</code></td>
+<td>0</td>
+<td>not in the region</td>
+</tr>
+<tr>
+<td><code>inside</code></td>
+<td>1</td>
+<td>in the region; asking for it returns the whole region, sub-zones included</td>
+</tr>
+<tr>
+<td><code>shell</code></td>
+<td>2</td>
+<td>generic sub-zone: outer layer</td>
+</tr>
+<tr>
+<td><code>core</code></td>
+<td>3</td>
+<td>generic sub-zone: inner core</td>
+</tr>
+</tbody>
+</table>
+<p>The labels are hierarchical: each atom carries its most precise label, and <code>inside</code> covers every sub-zone. A shape without sub-zones (<code>sphere</code>, <code>shell</code>, <code>box</code>, <code>plane</code>) gives only <code>outside</code> or <code>inside</code>. <code>shell</code> and <code>core</code> are not specific to <code>core_shell</code>: any shape made of an inner core and an outer layer uses them. They are geometric: the caller gives them their meaning (for an active volume, the core holds the movable atoms and the shell the fixed buffer).</p>
+<p>Note that the <code>shell</code> <strong>shape</strong> has no sub-zones: it gives <code>inside</code>, not the <code>shell</code> label, so <code>Region.create("shell", ...).compute(...).select("shell")</code> is empty. Use <code>select("inside")</code>.</p>
+<p>Values 0 to 3 are reserved. A new kind of sub-zone takes the next free value (4, 5, ...) in <code>Label</code>, and its name is added to <code>LabelName</code>.</p>
 <h2 id="usage">Usage</h2>
-<p>From the input file, <code>AtomicEnvironment.compute_region</code> passes the <code>RegionConfig</code> (<code>[inactive_atoms]</code>/<code>[frozen_atoms]</code>) directly to <code>Region.create(config.region_type, config=config, types=..., indices=..., invert=config.side == "outside")</code>; <code>shape=None</code> selects by <code>types</code>/<code>indices</code> only. From code, <code>Region.create</code> with the shape's <code>Params</code> dataclass (<code>SphereParams</code>, <code>ShellParams</code>, <code>CoreShellParams</code>, <code>BoxParams</code>, <code>PlaneParams</code>). Each shape checks its parameters when it is built:</p>
+<p><code>compute()</code> evaluates the labels for the given positions, keeps them and returns the region; <code>select(label)</code> then returns the sorted indices of the atoms of a zone, given by its name:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pykmc.region</span><span class="w"> </span><span class="kn">import</span> <span class="n">Region</span><span class="p">,</span> <span class="n">SphereParams</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Sphere of radius 6 Å around atom 12, with periodic boundary conditions</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">region</span> <span class="o">=</span> <span class="n">Region</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="s2">"sphere"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">SphereParams</span><span class="p">(</span><span class="n">center_atom</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">radius</span><span class="o">=</span><span class="mf">6.0</span><span class="p">))</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">idx</span> <span class="o">=</span> <span class="n">region</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">cell</span><span class="o">=</span><span class="n">cell</span><span class="p">)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">idx</span> <span class="o">=</span> <span class="n">region</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">cell</span><span class="o">=</span><span class="n">cell</span><span class="p">)</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"inside"</span><span class="p">)</span>
 </span></code></pre></div>
-<h3 id="core-and-shell-one-distance-computation-two-layers">Core and shell: one distance computation, two layers</h3>
-<p><code>core_shell</code> is a sphere of radius <code>core_radius + shell_thickness</code>: as a shape, <code>contains</code> returns the whole sphere. Its strategy also has <code>partition(positions, cell=None)</code>, which returns the masks of the core (<code>d &lt;= core_radius</code>) and of the shell (<code>core_radius &lt; d &lt;= core_radius + shell_thickness</code>) from a single distance computation. <code>partition</code> is not part of the <code>Region</code> facade, so call it on the strategy:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pykmc.region</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoreShellParams</span><span class="p">,</span> <span class="n">RegionStrategy</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># Active volume: movable core of radius rmov, fixed buffer of thickness rbuff</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">av</span> <span class="o">=</span> <span class="n">RegionStrategy</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="s2">"core_shell"</span><span class="p">,</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">config</span><span class="o">=</span><span class="n">CoreShellParams</span><span class="p">(</span><span class="n">center_atom</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">core_radius</span><span class="o">=</span><span class="n">rmov</span><span class="p">,</span> <span class="n">shell_thickness</span><span class="o">=</span><span class="n">rbuff</span><span class="p">),</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">)</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">movable</span><span class="p">,</span> <span class="n">buffer</span> <span class="o">=</span> <span class="n">av</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">cell</span><span class="p">)</span>
-</span></code></pre></div>
-<p>The geometry of the active volume lives here; <code>pykmc/activevolume/active_volume.py</code> (<code>partn_search_AV</code>) only passes the selected atoms and the buffer to the engine.</p>
-<h3 id="mask-and-select"><code>mask</code> and <code>select</code></h3>
 <table>
 <thead>
 <tr>
@@ -1743,19 +1767,42 @@ end</code></pre>
 </thead>
 <tbody>
 <tr>
-<td><code>mask(positions, atom_types=None, cell=None)</code></td>
-<td><code>np.ndarray[bool]</code> of shape <code>(N,)</code></td>
+<td><code>compute(positions, atom_types=None, cell=None)</code></td>
+<td>the region itself, to chain with <code>select</code></td>
 </tr>
 <tr>
-<td><code>select(positions, atom_types=None, cell=None)</code></td>
-<td>sorted <code>list[int]</code> of selected indices</td>
+<td><code>select(label)</code></td>
+<td>sorted <code>list[int]</code> of the atoms in the zone <code>label</code></td>
+</tr>
+<tr>
+<td><code>labels</code> (property)</td>
+<td><code>np.ndarray[int8]</code> of shape <code>(N,)</code>, the label of each atom</td>
 </tr>
 </tbody>
 </table>
-<p><code>atom_types</code> is required only when the region selects by <code>types</code>, otherwise a <code>ValueError</code> is raised.</p>
+<ul>
+<li><code>label</code> is required, and given by its name (<code>"outside"</code>, <code>"inside"</code>, <code>"shell"</code>, <code>"core"</code>, any case). An unknown name raises a <code>ValueError</code>.</li>
+<li>The labels are those of the positions given to the last <code>compute()</code> call: call it again whenever the positions change. <code>select</code> and <code>labels</code> raise a <code>RuntimeError</code> if <code>compute()</code> has never been called.</li>
+<li><code>atom_types</code> is required only when the region selects by <code>types</code>, otherwise a <code>ValueError</code> is raised.</li>
+</ul>
+<p>From the input file, <code>AtomicEnvironment.compute_region</code> passes the <code>RegionConfig</code> (<code>[inactive_atoms]</code>/<code>[frozen_atoms]</code>) directly to <code>Region.create(config.region_type, config=config, types=..., indices=..., invert=config.side == "outside")</code>; <code>style=None</code> selects by <code>types</code>/<code>indices</code> only. From code, <code>Region.create</code> with the shape's <code>Params</code> dataclass (<code>SphereParams</code>, <code>ShellParams</code>, <code>CoreShellParams</code>, <code>BoxParams</code>, <code>PlaneParams</code>). Each shape checks its parameters when it is built.</p>
+<h3 id="core-and-shell-one-distance-computation-two-layers">Core and shell: one distance computation, two layers</h3>
+<p><code>core_shell</code> is a sphere of radius <code>core_radius + shell_thickness</code>. Its labels are <code>core</code> for the core (<code>d &lt;= core_radius</code>) and <code>shell</code> for the shell (<code>core_radius &lt; d &lt;= core_radius + shell_thickness</code>), from a single distance computation:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pykmc.region</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoreShellParams</span><span class="p">,</span> <span class="n">Region</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># Active volume: movable core of radius rmov, fixed buffer of thickness rbuff</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">av</span> <span class="o">=</span> <span class="n">Region</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="s2">"core_shell"</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">config</span><span class="o">=</span><span class="n">CoreShellParams</span><span class="p">(</span><span class="n">center_atom</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">core_radius</span><span class="o">=</span><span class="n">rmov</span><span class="p">,</span> <span class="n">shell_thickness</span><span class="o">=</span><span class="n">rbuff</span><span class="p">),</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">)</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">cell</span><span class="o">=</span><span class="n">cell</span><span class="p">)</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">everything</span> <span class="o">=</span> <span class="n">av</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"inside"</span><span class="p">)</span>  <span class="c1"># core + shell</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">movable</span> <span class="o">=</span> <span class="n">av</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"core"</span><span class="p">)</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="n">buffer</span> <span class="o">=</span> <span class="n">av</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"shell"</span><span class="p">)</span>
+</span></code></pre></div>
+<p>The geometry of the active volume lives here; <code>pykmc/activevolume/active_volume.py</code> (<code>partn_search_AV</code>) only passes the selected atoms and the buffer (the <code>shell</code> atoms) to the engine.</p>
 <h2 id="selection-rules">Selection rules</h2>
-<p><strong>Union.</strong> An atom is selected if its type is in <code>types</code>, OR its index is in <code>indices</code>, OR it is in the shape. <code>shape</code> also accepts a list of strategies: the atom is then selected if it is in at least one of them. For anything more complex (intersection, per-shape inversion), combine the masks of several <code>Region</code> yourself.</p>
-<p><strong>Inversion.</strong> <code>invert=True</code> (<code>side = outside</code> in the input file) selects the atoms outside the shape (outside all of them for a list). It applies to the shape only, never to <code>types</code> and <code>indices</code>.</p>
+<p><strong>Union.</strong> An atom is in the region if its type is in <code>types</code>, OR its index is in <code>indices</code>, OR it is in the shape. <code>Region(strategy=...)</code> also accepts a list of strategies: the atom is then in the region if it is in at least one of them. When an atom lies in several shapes, <strong>the first shape of the list gives its label</strong>. Atoms selected by <code>types</code> or <code>indices</code> are <code>inside</code>, unless a shape already gave them a label. For anything more complex (intersection, per-shape inversion), combine the selections of several <code>Region</code> yourself.</p>
+<p><strong>Inversion.</strong> <code>invert=True</code> (<code>side = outside</code> in the input file) selects the atoms outside the shape (outside all of them for a list): they become <code>inside</code>, and the atoms in the shape <code>outside</code>. Sub-zones are lost. It applies to the shape only, never to <code>types</code> and <code>indices</code>.</p>
 <p><strong>Bounds are included</strong>, except the inner bound of a shell: a sphere of radius <code>r1</code> and a shell <code>(r1, r2)</code> split a sphere of radius <code>r2</code> without overlap.</p>
 <p><strong>Shapes.</strong></p>
 <table>
@@ -1780,7 +1827,7 @@ end</code></pre>
 <tr>
 <td><code>core_shell</code></td>
 <td><code>center</code> or <code>center_atom</code>, <code>core_radius</code>, <code>shell_thickness</code></td>
-<td><code>d &lt;= core_radius + shell_thickness</code> (see <code>partition</code>)</td>
+<td><code>d &lt;= core_radius + shell_thickness</code> (<code>core</code> / <code>shell</code>, see above)</td>
 </tr>
 <tr>
 <td><code>box</code></td>
@@ -1825,7 +1872,7 @@ end</code></pre>
 </span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">        </span><span class="sd">"""Return True for positions inside the shape."""</span>
 </span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>        <span class="o">...</span>
 </span></code></pre></div>
-<p><code>Region.create("my_shape", config=...)</code> works immediately, with no other step.</p>
+<p><code>Region.create("my_shape", config=...)</code> works immediately, with no other step. The default <code>labels()</code> gives <code>inside</code>/<code>outside</code> from <code>contains</code>. A shape with sub-zones overrides <code>labels()</code> and returns a <code>Label</code> value per position (e.g. <code>Label.CORE</code> and <code>Label.SHELL</code>), adding a new member to <code>Label</code> (value 4 or more) and its name to <code>LabelName</code> if no existing label fits.</p>
 <p><strong>2.</strong> To make the shape available from the input file, add <code>"my_shape"</code> to <code>RegionConfig.region_type</code>, add its parameters to <code>RegionConfig</code> and their checks to <code>RegionConfig.check_fields</code> in <code>pykmc/config.py</code>, then regenerate <code>docs/parameters_details.md</code>.</p>
 <p><strong>3.</strong> Add tests in <code>tests/region/</code>, including a case at the bound and a case with <code>cell</code>.</p>
 
