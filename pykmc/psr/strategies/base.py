@@ -2,6 +2,8 @@
 
 from abc import abstractmethod
 
+import numpy as np
+
 from pykmc._core import Registrable
 
 from ...result import ErrorInfo, Result
@@ -21,12 +23,12 @@ class PSRStrategy(Registrable, root=True):
         self,
         nat1: int,
         typ1: list,
-        coords1,
+        coords1: np.ndarray,
         nat2: int,
         typ2: list,
-        coords2,
-        candidate1=None,
-        candidate2=None,
+        coords2: np.ndarray,
+        candidate1: int | np.ndarray | None = None,
+        candidate2: int | np.ndarray | None = None,
     ) -> Result[PSROutput, ErrorInfo]:
         """Register two point sets.
 

@@ -1,3 +1,5 @@
+"""Engines for operations based on energies and forces."""
+
 from .base import Engine, EngineExtension
 from pykmc._core import autodiscover
 

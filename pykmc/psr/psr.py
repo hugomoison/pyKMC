@@ -1,5 +1,9 @@
 """Manages Point Set Registration (shape matching) methods."""
 
+from typing import Any
+
+import numpy as np
+
 from ..result import Err, ErrorInfo, Result
 from .result import PSROutput, PSRError
 from .strategies import PSRStrategy
@@ -22,14 +26,14 @@ class PointSetRegistration:
 
     def match(
         self,
-        nat1,
-        typ1,
-        coords1,
-        nat2,
-        typ2,
-        coords2,
-        candidate1=None,
-        candidate2=None,
+        nat1: int,
+        typ1: list,
+        coords1: np.ndarray,
+        nat2: int,
+        typ2: list,
+        coords2: np.ndarray,
+        candidate1: int | np.ndarray | None = None,
+        candidate2: int | np.ndarray | None = None,
     ) -> Result[PSROutput, ErrorInfo]:
         """Try to match two point sets using the configured strategy.
 
@@ -72,15 +76,15 @@ class PointSetRegistration:
 
     def match_and_check(
         self,
-        nat1,
-        typ1,
-        coords1,
-        nat2,
-        typ2,
-        coords2,
+        nat1: int,
+        typ1: list,
+        coords1: np.ndarray,
+        nat2: int,
+        typ2: list,
+        coords2: np.ndarray,
         matching_score_thr: float,
-        candidate1=None,
-        candidate2=None,
+        candidate1: int | np.ndarray | None = None,
+        candidate2: int | np.ndarray | None = None,
     ) -> Result[PSROutput, ErrorInfo]:
         """Try to match two point sets and reject the result if its score is above threshold.
 
@@ -124,7 +128,7 @@ class PointSetRegistration:
         return result
 
     @classmethod
-    def create(cls, style: str, **kwargs) -> "PointSetRegistration":
+    def create(cls, style: str, **kwargs: Any) -> "PointSetRegistration":
         """Build a PointSetRegistration wired with the requested strategy.
 
         Parameters

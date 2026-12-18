@@ -1,8 +1,11 @@
 import importlib
 import pkgutil
+from collections.abc import Iterable
 
 
-def autodiscover(package_name: str, package_path) -> dict[str, ImportError]:
+def autodiscover(
+    package_name: str, package_path: Iterable[str]
+) -> dict[str, ImportError]:
     """Import every submodule so components register themselves.
 
     Modules that fail to import are skipped silently. The returned mapping

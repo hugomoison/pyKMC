@@ -36,7 +36,8 @@ from pykmc.engine.lammps import LammpsEngine  # noqa: E402
 _CELL = np.diag([20.0, 20.0, 50.0])
 _EAM_FILE = (
     Path(__file__).resolve().parents[1]
-    / "examples"
+    / "tests"
+    / "regression"
     / "NiCr_fcc_447at_slab_monovacancy"
     / "Bonny_2013_NiFeCr.eam"
 )

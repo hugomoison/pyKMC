@@ -13,14 +13,12 @@ build/
 tests/**/__pycache__/
 tests/**/*.py[cod]
 
-# Benchmarks — keep only scripts
-benchmarks/**
-!benchmarks/*/
-!benchmarks/**/*.py
-!benchmarks/**/*.sh
-
-# Utils
-utils/analyse/*.xyz
+# Regression systems: ignore run outputs
+tests/regression/**/artn.out.*
+tests/regression/**/lammps.log*
+tests/regression/**/*.pickle
+tests/regression/**/restart_*.npz
+tests/regression/**/trajkmc*
 
 # LAMMPS / simulation outputs
 *core
@@ -44,6 +42,7 @@ pykmc.*
 examples/**
 !examples/**/
 !examples/README.md
+!examples/compare_outputs.py
 !examples/*/input.in.template
 !examples/*/initial_config.xyz
 !examples/*/*.eam

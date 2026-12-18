@@ -1,3 +1,5 @@
+"""Master-worker distribution of engine jobs over MPI."""
+
 from .worker import Worker
 from .session import Session
 from .manager import Manager

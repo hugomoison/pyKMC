@@ -75,6 +75,7 @@ class Initializer:
             LOGGING_CONFIG, verbosity=self.kmc.config.control.verbosity
         )
         self.kmc.loggers.title("log")
+        self.kmc.loggers.write_build_info("log")
         self.kmc.loggers.write_parameters("log", self.kmc.config)
         if self.kmc.config.control.restart_file is None:
             self.kmc.loggers.output_file_header(

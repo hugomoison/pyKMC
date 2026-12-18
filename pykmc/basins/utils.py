@@ -1,3 +1,5 @@
+"""Master equation solvers for basins."""
+
 import numpy as np
 from scipy.sparse.linalg import expm
 from numpy.linalg import eig, inv
@@ -44,7 +46,6 @@ def solve_master_equation(
     np.ndarray
         Probability vector p(t) of size n
     """
-
     if spectral_decomposition:
         # Check if eigenvalues are provided :
         if Valeig is None or Veceig is None or Veceiginv is None:
@@ -67,8 +68,7 @@ def solve_master_equation_last_value(
     Veceiginv: np.ndarray = None,
 ) -> np.ndarray:
     """
-    Compute only the absorbing probability p_abs(t),
-    i.e. the last component of p(t).
+    Compute only the absorbing probability p_abs(t), the last component of p(t).
 
     Optimized to avoid constructing the full vector if spectral
     decomposition is used.

@@ -1,25 +1,29 @@
+"""Detection of events that belong to a basin."""
+
 from abc import ABC, abstractmethod
 import pandas as pd
 from typing import Optional
 
 
 class Detector(ABC):
-    """Abstract base class for basin detection algorithms"""
+    """Abstract base class for basin detection algorithms."""
 
     @abstractmethod
     def detect(self) -> bool:
-        """Detect if current configuration is in a basin"""
+        """Detect if current configuration is in a basin."""
         pass
 
 
 class DetectorThreshold(Detector):
+    """Basin detection based on an energy threshold."""
+
     def detect(
         self,
         pds_selected_active_event: pd.Series,
         df_reference_table: pd.DataFrame,
         energy_threshold: float,
         is_refined: Optional[bool] = False,
-    ):
+    ) -> bool:
         """Check if the current configuration is in a basin.
 
         Returns True if the active event's barrier is below `energy_threshold`
@@ -34,10 +38,10 @@ class DetectorThreshold(Detector):
             A pandas DataFrame with all generic events.
         energy_threshold : float
             Energy threshold to considere the system in a basin.
-        idx_reference_event : Optional[int]
-            Index of the generic event in `df_reference_table` of the `pds_selected_active_event`.
+        is_refined : bool, optional
+            If True, the selected event is an active event and its reference
+            event is looked up through ``num_reference_event``. By default False.
         """
-
         dE_forward = pds_selected_active_event["energy_barrier"]
 
         if dE_forward >= energy_threshold:

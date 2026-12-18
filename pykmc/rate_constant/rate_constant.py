@@ -2,6 +2,7 @@
 
 import math
 from dataclasses import replace
+from typing import Any
 
 from pykmc import constants
 from pykmc._core.result import Err, ErrorInfo, Ok, Result
@@ -95,7 +96,7 @@ class RateConstant:
         return math.exp(-dE / (constants.KB * self.T))
 
     @classmethod
-    def create(cls, style: str, T: float, **kwargs) -> "RateConstant":
+    def create(cls, style: str, T: float, **kwargs: Any) -> "RateConstant":
         """Build a RateConstant wired with the requested strategy.
 
         Parameters

@@ -16,7 +16,7 @@ class AtomicEnvironment:
     style : str
         The atomic environment style (e.g., 'cna', 'graph', 'cna/graph').
     neighbors_list : list[list[int]]
-       first neighbors lists
+        first neighbors lists
     environment_list : list[list[int]] or None
         Optional. lists of atoms in environments (used for 'graph' or 'cna/graph' styles).
     neighbors_add : int or None
@@ -89,6 +89,7 @@ class AtomicEnvironment:
         ----------
         id : str
             The match ID.
+
         Returns
         -------
         list[int]
@@ -98,10 +99,16 @@ class AtomicEnvironment:
 
     def get_new_environments(self, visited_environments: set[str]) -> list[str]:
         """
-        Return list of atomic environment ID that are in the current self.environment_list but not in visited_environments
+        Return the environment IDs that are not visited yet.
+
+        The list is sorted: iterating over a set of str depends on PYTHONHASHSEED,
+        which would make the order of event searches (and the random draws that
+        follow) change from one run to the next even with a fixed seed.
         """
         # return list([]) #Set if you want to only test refinements
-        return list(set(self.atomic_environment_list).difference(visited_environments))
+        return sorted(
+            set(self.atomic_environment_list).difference(visited_environments)
+        )
 
     def compute_region(
         self,
@@ -244,7 +251,10 @@ class AtomicEnvironment:
 
         return list_hash
 
-    def compute_diamondgraph(self, neighbors_list, environment_list):
+    def compute_diamondgraph(
+        self, neighbors_list: list[list[int]], environment_list: list[list[int]]
+    ) -> list[str]:
+        """Return the environment IDs with diamond CNA, and graphs for non-crystal atoms."""
         # Compute identify diamant ID
         list_hash = identify_diamond(neighbors_list)
         non_crystal_idx = (

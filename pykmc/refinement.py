@@ -9,6 +9,7 @@ from .neighbors_list import NeighborsList
 from .log import LogKMC
 from .atomic_environment import AtomicEnvironment
 from .manager import Manager
+from .rng import draw_seed
 import ase.geometry
 import numpy as np
 import pandas as pd
@@ -30,8 +31,11 @@ class Refinement:
         The neighbors lists of the system.
     atomic_environment : AtomicEnvironment
         The atomic environment of the system.
-    engine : Engine
-        The engine to use for the refinement.
+    manager : Manager
+        Manager that dispatches the refinements to the workers.
+    rng : np.random.Generator, optional
+        Generator used to draw the seed of each refinement. A fresh unseeded
+        one is used if None.
 
     """
 
@@ -43,6 +47,7 @@ class Refinement:
         neighbors_list: NeighborsList,
         atomic_environment: AtomicEnvironment,
         manager: Manager,
+        rng: np.random.Generator | None = None,
     ) -> None:
         self.config = config
         self.loggers = loggers
@@ -50,12 +55,13 @@ class Refinement:
         self.neighbors_list = neighbors_list
         self.atomic_environment = atomic_environment
         self.manager = manager
+        self.rng = rng if rng is not None else np.random.default_rng()
         self.results = None
 
     def execute(
         self,
         df_reference_events: pd.DataFrame,
-        total_energy,
+        total_energy: float,
         existing_pairs: set[tuple[int, int]] | None = None,
     ) -> None:
         """Execute event refinements for each reference event in the df_reference_events dataframe.
@@ -66,6 +72,8 @@ class Refinement:
         ----------
         df_reference_events : pd.DataFrame
             dataframe of reference events to refine.
+        total_energy : float
+            Total energy of the current configuration.
         existing_pairs : set[tuple[int, int]] | None, optional
             `(atom_index, num_reference_event)` pairs already present in the
             active event table (carried over from the previous step). These
@@ -85,7 +93,7 @@ class Refinement:
         future_context = {}  # mapping future -> contexte
 
         # Launch all refine Jobs
-        for idx, dfevent in df_reference_events.iterrows():
+        for _, dfevent in df_reference_events.iterrows():
             ###=>Find atoms with same atomic environment as the generic event
             atoms_refine_idx = self.atomic_environment.get_atoms_with_id(
                 dfevent["event_id"]
@@ -127,8 +135,8 @@ class Refinement:
                 # rebuilt every step, so a recycled event cannot re-derive it.
                 res.ok_value().neighbors = np.asarray(ctx["neighbors"], dtype=int)
                 # Now check if energy barrier consistent with generic one
-                # TODO partn should not return different things depending on AV or not. We get the total energy at the saddle point or dE, but not both.
-                # TODO and to be consistent, you should modify res.ok_value().E_saddle.
+                # TODO: with the active volume, E_saddle holds the barrier instead of
+                # the saddle total energy. Return the same quantity in both cases.
                 if self.config.eventsearch.active_volume:
                     res.ok_value().dE_forward = res.ok_value().E_saddle
                 else:
@@ -165,15 +173,19 @@ class Refinement:
             index of the central atom for which we perform the refinement.
         dfevent : pd.Series
             a Series of the reference event to refine.
-        count : int
-            number of refinements already done.
+        total_energy : float
+            Total energy of the current configuration.
+        future_context : dict
+            Maps each submitted future to its context. Filled by this method.
+        e_thr : float
+            Reference events with a higher barrier are not refined, their
+            reference values are used.
 
         Returns
         -------
         list[Result[EventRefinementOutput, ErrorInfo]]
             list of Result of the refinements.
         """
-
         ##=>PSR between generic event and at_idx environments
 
         # Build the point clouds PointSetRegistration needs: local neighborhood of
@@ -284,7 +296,7 @@ class Refinement:
                 ):  # We dont refine, we use generic date
                     # create a fake future to store the result
                     f = concurrent.futures.Future()
-                    # TODO I don't like that we don't gibe the same information to E_saddle depending on AV or not
+                    # TODO: same as in execute(), E_saddle differs with the active volume.
                     f.set_result(
                         Ok(
                             EventRefinementOutput(
@@ -299,10 +311,10 @@ class Refinement:
                     )
 
                 else:  # we refine
-                    # TODO : same here, we should send the same information to the partn_refine function
-                    # TODO : when AV, partn_refine needs the minimum positions to compute the initial energy with AV
-                    # TODO : but this is the third parameter here, and without AV, the third parameter is the saddle positions.
-                    # TODO : and with AV, you only need to send saddle positions in the rcut, while without we send all saddle positions, this is just too confusing
+                    # TODO: partn_refine takes different inputs with and without the
+                    # active volume. With it: the minimum positions plus the saddle
+                    # positions of the rcut atoms. Without it: all saddle positions.
+                    # Use the same inputs in both cases.
                     if self.config.eventsearch.active_volume:
                         # add a job to manager queue
                         f = self.manager.partn_refine(
@@ -317,6 +329,7 @@ class Refinement:
                             ],
                             rmov=self.config.eventsearch.rmov,
                             rbuff=self.config.eventsearch.rbuff,
+                            zseed=draw_seed(self.rng),
                         )  # send copy not reference !
                     else:
                         # add a job to manager queue
@@ -326,6 +339,7 @@ class Refinement:
                             positions=self.system.positions.copy(),
                             types=self.system.types.copy(),
                             saddle_idx=neighbors.copy(),
+                            zseed=draw_seed(self.rng),
                         )  # send copy not reference !
                 futures.append(f)
 
@@ -401,7 +415,10 @@ class Refinement:
             supposed_ktot += dfevent.at["k"] * n_atoms
         return total, supposed_ktot
 
-    def get_energy_thr_refine(self, df_reference_events, supposed_ktot):
+    def get_energy_thr_refine(
+        self, df_reference_events: pd.DataFrame, supposed_ktot: float
+    ) -> float:
+        """Return the energy barrier above which events are not refined."""
         tol = self.config.control.refine_thr
         k_thr = supposed_ktot * tol
 

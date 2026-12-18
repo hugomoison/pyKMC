@@ -3,10 +3,12 @@
 It also contains custom handlers/formatters for diverse console and file output
 """
 
+import os
 import sys
 import time
 import logging
 import logging.config
+import subprocess
 from typing import Any, TextIO
 from enum import Enum
 import re
@@ -306,6 +308,31 @@ def _get_n_cpus() -> int:
         return 1
 
 
+def _git_info(path: str | None = None) -> tuple[str, str]:
+    """Return the git branch and ``git describe`` of ``path``.
+
+    ``path`` defaults to the pykmc package. Outside git, return
+    ("unknown", "unknown").
+    """
+    path = path or os.path.dirname(os.path.abspath(__file__))
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", "-C", path, *args],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        ).stdout.strip()
+
+    try:
+        branch = git("rev-parse", "--abbrev-ref", "HEAD")
+        describe = git("describe", "--tags", "--match", "v[0-9]*", "--always")
+        return branch, describe
+    except (OSError, subprocess.SubprocessError):
+        return "unknown", "unknown"
+
+
 class LogKMC(LogManager):
     """Manage logging for the KMC, offering dynamic verbosity control.
 
@@ -385,12 +412,22 @@ class LogKMC(LogManager):
             the logger name.
 
         """
-        self.info(logger_name, "          |              ")
-        self.info(logger_name, ",---.,   .|__/ ,-.-.,---.")
-        self.info(logger_name, "|   ||   ||  \ | | ||    ")
-        self.info(logger_name, "|---'`---|`   `` ' '`---'")
-        self.info(logger_name, "|    `---              ")
+        self.info(logger_name, r"          |              ")
+        self.info(logger_name, r",---.,   .|__/ ,-.-.,---.")
+        self.info(logger_name, r"|   ||   ||  \ | | ||    ")
+        self.info(logger_name, r"|---'`---|`   `` ' '`---'")
+        self.info(logger_name, r"|    `---              ")
         self.info(logger_name, "\n")
+
+    def write_build_info(self, logger_name: str) -> None:
+        """Write the pyKMC version, the git branch/commit and the number of MPI ranks."""
+        from . import __version__
+
+        branch, commit = _git_info()
+        self.info(logger_name, "pyKMC version : {}".format(__version__))
+        self.info(logger_name, "Git branch    : {}".format(branch))
+        self.info(logger_name, "Git commit    : {}".format(commit))
+        self.info(logger_name, "MPI ranks     : {}".format(self._n_cpus))
 
     def write_parameters(
         self, logger_name: str, config: Config, width: int = 60, indent: int = 4
@@ -416,9 +453,9 @@ class LogKMC(LogManager):
         )
 
         max_key_len = 0
-        for section, model in config:
+        for _, model in config:
             if model is not None:
-                for key, value in model:
+                for key, _ in model:
                     max_key_len = max(max_key_len, len(str(key)))
 
         for section, model in config:
@@ -454,7 +491,7 @@ class LogKMC(LogManager):
 
         Parameters
         ----------
-        logger_name: str
+        logger_name : str
             The logger name.
         disp_thr : float, optional
             Displacement threshold (A) used to count moved atoms, by default 0.05.
@@ -585,16 +622,16 @@ class LogKMC(LogManager):
         )
         formatted_values = [
             fmt.format(v) if v is not None else " " * width
-            for (_, width, fmt), v in zip(self.OUTPUT_COLUMNS, values)
+            for (_, width, fmt), v in zip(self.OUTPUT_COLUMNS, values, strict=True)
         ]
         self.info(logger_name, " ".join(formatted_values).rstrip())
 
     def events_file_header(self, logger_name: str) -> None:
-        """Write header of the events file
+        """Write the header of the events file.
 
         Parameters
         ----------
-        logger_name: str
+        logger_name : str
             The logger name.
         """
         self.info(logger_name, "#Actif Events Informations File")
@@ -628,18 +665,21 @@ class LogKMC(LogManager):
         self.new_line(logger_name)
 
     def events_file_step_first_line(self, logger_name: str, step: int) -> None:
-        """Write the first line with step informations
+        """Write the first line with the step information.
 
         Parameters
         ----------
-        logger_name: str
+        logger_name : str
             The logger name.
+        step : int
+            The KMC step.
         """
         self.info(logger_name, "#Step: {}".format(step))
 
     def events_applicable_info_line(
         self, logger_name: str, selected_event: int
     ) -> None:
+        """Write the header line of the applicable events."""
         self.info(
             logger_name,
             "========== Applicable Events (Selected={}) ==========".format(
@@ -648,7 +688,7 @@ class LogKMC(LogManager):
         )
 
     def events_basin_info_line(self, logger_name: str, selected_event: int) -> None:
-
+        """Write the header line of the basin exit events."""
         self.info(
             logger_name,
             "========== Basin Exit Events (Selected={}) ==========".format(
@@ -662,7 +702,7 @@ class LogKMC(LogManager):
         Parameters
         ----------
         logger_name : str
-           The logger name.
+            The logger name.
 
         """
         self.info(logger_name, "")

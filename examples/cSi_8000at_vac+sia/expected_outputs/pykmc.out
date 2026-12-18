@@ -1,0 +1,31 @@
+# Simulation Progress Tracking File
+
+# Column Details:
+#   Step        : Simulation step number.
+#   dT(s)       : Time elapsed for this specific step.
+#   T(s)        : Total time since simulation start.
+#   E(eV)       : Energy of the system.
+#   Ea(eV)      : Activation energy barrier of the selected event.
+#   Ref         : Index in the reference table of the selected event.
+#   k_evt(ps-1) : Rate constant of the selected event.
+#   k_tot(ps-1) : Total rate constant of all possible events at this step.
+#   drmax(A)    : Maximum atomic displacement since the previous step.
+#   drtot(A)    : Sum of displacements of atoms displaced by more than 0.05 A since the previous step.
+#   Nmoved      : Number of atoms displaced by more than 0.05 A since the previous step.
+#   dWall(s)    : Wall time of this step.
+#   Wall(s)     : Total wall time since simulation start.
+#   CPU(s)      : Total CPU time (Wall(s) x 8 CPUs).
+
+Step     dT(s)         T(s)          E(eV)             Ea(eV)      Ref   k_evt(ps-1)   k_tot(ps-1)   drmax(A)  drtot(A)  Nmoved  dWall(s)   Wall(s)      CPU(s)
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+0        0.000000e+00  0.000000e+00                                                                                                         0.96         7.68
+1        5.558426e-10  5.558426e-10  -34647.2631478    0.5109976   20    7.069177e-05  1.801497e-03  1.22      6.60      37      79.08      81.58        652.61
+2        1.095434e-09  1.651277e-09  -34647.2543976    0.5163496   20    6.243433e-05  1.792758e-03  1.22      6.60      37      9.14       91.36        730.89
+3        1.548696e-09  3.199972e-09  -34647.2475669    0.5120119   20    6.904717e-05  1.890957e-03  1.22      6.61      37      7.93       100.01       800.10
+4        1.717900e-10  3.371762e-09  -34647.2503924    0.5140294   20    6.588859e-05  1.943072e-03  1.22      6.59      37      10.83      111.53       892.28
+5        1.407191e-10  3.512482e-09  -34647.2604938    0.5062589   20    7.891013e-05  1.926885e-03  1.22      6.60      37      8.19       120.34       962.71
+6        1.361998e-09  4.874479e-09  -34647.2609931    0.5135262   20    6.666248e-05  1.911992e-03  1.22      6.59      37      7.87       128.82       1030.56
+7        1.028342e-09  5.902821e-09  -34647.2574577    0.5150245   20    6.438434e-05  1.898722e-03  1.22      6.60      37      8.10       137.57       1100.55
+8        4.223602e-10  6.325181e-09  -34647.2618038    0.5119277   20    6.918220e-05  1.838591e-03  1.22      6.60      37      7.57       145.77       1166.17
+9        2.264334e-10  6.551615e-09  -34647.2686887    0.5126939   20    6.796284e-05  1.829556e-03  1.22      6.59      37      7.52       153.87       1230.96
+10       8.533263e-10  7.404941e-09  -34647.2627088    0.5183775   20    5.956391e-05  1.611157e-03  1.22      6.60      37      7.41       161.97       1295.80

@@ -1,34 +1,39 @@
-"""Module to reconstruct an event from saddle positions"""
+"""Reconstruct an event from saddle positions."""
 
 from pykmc.manager import Manager
 from pykmc import Config
-from pykmc.result import Result, Ok, Err, ReconstructionOutput, ErrorInfo, ErrorType
+from pykmc.result import Ok, Err, ReconstructionOutput, ErrorInfo, ErrorType, Result
 import numpy as np
 import copy
 from pykmc.utils.geometry import push_towards, compute_delr
 import ase.geometry
 
-# TODO: Use it in KMC
 # TODO: Clean reconstruct/split the method
 
 
 class Reconstruction:
-    def __init__(self, config: Config, manager: Manager, types=None) -> None:
+    """Reconstruct events from saddle positions."""
+
+    def __init__(
+        self, config: Config, manager: Manager, types: list[str] | None = None
+    ) -> None:
         self.config = config
         self.manager = manager  # Manager objet that can perform minimization and return minimized positions
         self.types = types
 
     def reconstruct(
         self,
-        supposed_min1_positions,
-        supposed_min2_positions,
-        saddle_positions,
-        cell,
-        delr_thr,
-        neighbors=None,
-    ):
-        """From a saddle point, try to reconstruct the event to see if it matches the
-        supposed min1 and min2 positions, and that the to minima are connected.
+        supposed_min1_positions: np.ndarray,
+        supposed_min2_positions: np.ndarray,
+        saddle_positions: np.ndarray,
+        cell: np.ndarray,
+        delr_thr: float,
+        neighbors: np.ndarray | list[int] | None = None,
+    ) -> Result[ReconstructionOutput, ErrorInfo]:
+        """Reconstruct an event from a saddle point.
+
+        Check that it matches the expected min1 and min2 positions and that the
+        two minima are connected.
 
         Since we generaly save only the atomic environment of the central atom
         we can specified neighbors which correspond to the list index of atoms in
@@ -43,20 +48,27 @@ class Reconstruction:
 
         Parameters
         ----------
-        supposed_min1_positions : _type_
-            _description_
-        supposed_min2_positions : _type_
-            _description_
-        saddle_positions : _type_
-            _description_
-        central_atom : _type_
-            _description_
-        cell :
-        neighbors : _type_, optional
-            _description_, by default None
-            typically the neighors list of the in the atomic environment of the atom on which we apply the event
-        """
+        supposed_min1_positions : np.ndarray
+            Expected positions of the initial minimum, for the atoms in ``neighbors``.
+        supposed_min2_positions : np.ndarray
+            Expected positions of the final minimum, for the atoms in ``neighbors``.
+        saddle_positions : np.ndarray
+            Positions of the whole system at the saddle point.
+        cell : np.ndarray
+            Simulation cell.
+        delr_thr : float
+            Largest displacement allowed between a minimized position and the
+            expected one.
+        neighbors : np.ndarray | list[int] | None, optional
+            Atoms pushed toward the minima, usually the atomic environment of the
+            central atom. All atoms if None.
 
+        Returns
+        -------
+        Result[ReconstructionOutput, ErrorInfo]
+            Ok with the min1, saddle and min2 positions, Err if a minimum does
+            not match.
+        """
         if neighbors is None:  # len min1 == len min2 == len saddle pos
             neighbors = np.arange(len(saddle_positions))
 
@@ -82,7 +94,7 @@ class Reconstruction:
         delr1 = compute_delr(
             supposed_min1_positions, t1[neighbors], cell
         )  # I guess we need to be carefull here, if atom_modify sort 0 it's ok
-        if delr1 > self.config.psr.matching_score_thr:
+        if delr1 > delr_thr:
             return Err(
                 ErrorInfo(
                     type=ErrorType.RECONSTRUCTION_INVALID_MIN1,
@@ -111,7 +123,7 @@ class Reconstruction:
             t2 = ase.geometry.wrap_positions(positions=min2_pos, cell=cell, pbc=True)
             # delr2 = compute_delr(supposed_min2_positions, min2_pos[neighbors], cell)
             delr2 = compute_delr(supposed_min2_positions, t2[neighbors], cell)
-            if delr2 > self.config.psr.matching_score_thr:
+            if delr2 > delr_thr:
                 return Err(
                     ErrorInfo(
                         type=ErrorType.RECONSTRUCTION_INVALID_MIN2,

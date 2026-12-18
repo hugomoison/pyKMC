@@ -5,6 +5,10 @@
 |    `---              
 
 
+pyKMC version : 1.0.0
+Git branch    : release/1.0.0
+Git commit    : v1.0.0-rc1
+MPI ranks     : 8
 
 ============================================================
                    SIMULATION PARAMETERS                    
@@ -18,16 +22,16 @@ control
     visited_environments        : None
     restart_file                : None
     reconstruction              : True
-    n_steps                     : 100
+    n_steps                     : 10
     engine                      : lammps
     n_sessions                  : 7
     group_size                  : -1
     engine_use_rank_0           : False
     verbosity                   : 1
+    seed                        : 12345
     disp_thr                    : 0.05
     refine_thr                  : 0.9999
     basin                       : False
-    active_volume               : False
     recycle                     : False
     bias                        : False
     max_physical_time           : None
@@ -45,9 +49,13 @@ eventsearch
     emin_event                  : 0.0
     backward_emin_event         : 0.0
     energy_asymmetry            : 5
+    self_reverse_energy_thr     : 0.25
     refined_minimum_delr_thr    : 0.1
     refined_energy_thr          : 0.05
     delr_thr                    : 0.5
+    active_volume               : False
+    rmov                        : None
+    rbuff                       : None
 psr
     style                       : ira
     matching_score_thr          : 0.3
@@ -57,7 +65,7 @@ rateconstant
     T                           : 300.0
 lammps
     pair_style                  : eam/alloy
-    pair_coeff                  : * * FeC-Becquart2013.eam Fe
+    pair_coeff                  : ['* * FeC-Becquart2013.eam Fe']
     min_style                   : cg
     minimize                    : 1e-10 1e-12 1000 1000
     frz_min                     : 1.0e-6 1.0e-8 10 10
@@ -65,7 +73,6 @@ lammps
 partn
     verbosity                   : 2
     delr_thr                    : 0.1
-    zseed                       : 0
     push_mode                   : rad
     push_dist_thr               : 1.0
     push_step_size              : 0.4
@@ -114,7 +121,6 @@ ira
 basin
 reconstruction
     push_fraction               : 0.15
-activevolume
 eventrecycling
 inactive_atoms
 frozen_atoms
@@ -129,6 +135,7 @@ bias
 = Starting KMC simulation =
 ===========================
 :=> Minimizing the system
+:=> Random seed = 12345
 Step : 1
 	 :=> 2 new atomic environments found
 	 :=> Searching 20 reference events
@@ -139,29 +146,64 @@ Step : 1
 Step : 2
 	 :=> 5 new atomic environments found
 	 :=> Searching 50 reference events
-	 :=> Adding 1 events to the reference table
-	 :=> Refining 4 events
-	 :=> 4 active events after removing duplicates.
+	 :=> Adding 0 events to the reference table
+	 :=> Refining 2 events
+	 :=> 2 active events after removing duplicates.
 	 :=> Event Reconstruction
 Step : 3
-	 :=> 0 new atomic environments found
-
-...
-
-
-	 :=> Event Reconstruction
-Step : 99
 	 :=> 0 new atomic environments found
 	 :=> Searching 0 reference events
 	 :=> Adding 0 events to the reference table
 	 :=> Refining 14 events
 	 :=> 14 active events after removing duplicates.
 	 :=> Event Reconstruction
-Step : 100
+Step : 4
 	 :=> 0 new atomic environments found
 	 :=> Searching 0 reference events
 	 :=> Adding 0 events to the reference table
-	 :=> Refining 4 events
-	 :=> 4 active events after removing duplicates.
+	 :=> Refining 2 events
+	 :=> 2 active events after removing duplicates.
+	 :=> Event Reconstruction
+Step : 5
+	 :=> 0 new atomic environments found
+	 :=> Searching 0 reference events
+	 :=> Adding 0 events to the reference table
+	 :=> Refining 14 events
+	 :=> 14 active events after removing duplicates.
+	 :=> Event Reconstruction
+Step : 6
+	 :=> 0 new atomic environments found
+	 :=> Searching 0 reference events
+	 :=> Adding 0 events to the reference table
+	 :=> Refining 2 events
+	 :=> 2 active events after removing duplicates.
+	 :=> Event Reconstruction
+Step : 7
+	 :=> 0 new atomic environments found
+	 :=> Searching 0 reference events
+	 :=> Adding 0 events to the reference table
+	 :=> Refining 14 events
+	 :=> 14 active events after removing duplicates.
+	 :=> Event Reconstruction
+Step : 8
+	 :=> 0 new atomic environments found
+	 :=> Searching 0 reference events
+	 :=> Adding 0 events to the reference table
+	 :=> Refining 2 events
+	 :=> 2 active events after removing duplicates.
+	 :=> Event Reconstruction
+Step : 9
+	 :=> 0 new atomic environments found
+	 :=> Searching 0 reference events
+	 :=> Adding 0 events to the reference table
+	 :=> Refining 14 events
+	 :=> 14 active events after removing duplicates.
+	 :=> Event Reconstruction
+Step : 10
+	 :=> 0 new atomic environments found
+	 :=> Searching 0 reference events
+	 :=> Adding 0 events to the reference table
+	 :=> Refining 2 events
+	 :=> 2 active events after removing duplicates.
 	 :=> Event Reconstruction
 :=> End of simulation

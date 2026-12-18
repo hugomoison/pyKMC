@@ -1,3 +1,5 @@
+"""Connectivity table between the states of a basin."""
+
 import pandas as pd
 
 # TODO: See if separated StatesConnectivity and BasinsStateConnectivity is really usefull.
@@ -49,16 +51,16 @@ class StatesConnectivity:
 
     def add_connectivity(
         self,
-        state,
-        state_connexion,
-        event_connexion,
-        central_atom,
-        sym,
-        transient,
-        dE_forward,
-        k_forward,
-        dE_backward,
-        k_backward,
+        state: int,
+        state_connexion: int,
+        event_connexion: int,
+        central_atom: int,
+        sym: int,
+        transient: bool,
+        dE_forward: float,
+        k_forward: float,
+        dE_backward: float,
+        k_backward: float,
     ) -> None:
         """
         Add a new connectivity entry to the internal DataFrame.
@@ -139,7 +141,6 @@ class StatesConnectivity:
             - If `as_tuples` is False:
                 - Returns a pandas DataFrame containing the matching row(s).
         """
-
         # Find sub dataframe with state_connexion == target_state
         sub_df = self.df[self.df["state_connexion"] == target_state]
 
@@ -189,7 +190,6 @@ class StatesConnectivity:
         dict[int, int]
             Mapping from old state index to new state index.
         """
-
         # All states :
         unique_states = sorted(set(self.df["state"]) | set(self.df["state_connexion"]))
 
@@ -230,7 +230,7 @@ class StatesConnectivity:
         """
         self.df.to_pickle(outfile)
 
-    def clear(self):
+    def clear(self) -> None:
         """Reset the connectivity table to an empty DataFrame."""
         self.df = pd.DataFrame(
             columns=[
@@ -249,9 +249,9 @@ class StatesConnectivity:
 
 
 class BasinStatesConnectivity(StatesConnectivity):
-    """Connectivity table with basin exploration specific operations"""
+    """Connectivity table with basin exploration specific operations."""
 
-    def change_state_index(self, current_index: int, new_index: int):
+    def change_state_index(self, current_index: int, new_index: int) -> None:
         """Update all occurrences of a state index in the connectivity DataFrame.
 
         This method is used during basin exploration when a state that needs to be
@@ -271,7 +271,7 @@ class BasinStatesConnectivity(StatesConnectivity):
             new_index
         )
 
-    def change_state_to_absorbing(self, state_connexion):
+    def change_state_to_absorbing(self, state_connexion: int) -> None:
         """
         Mark a state as absorbing in the connectivity table.
 
@@ -286,7 +286,7 @@ class BasinStatesConnectivity(StatesConnectivity):
         """
         self.df.loc[self.df["state_connexion"] == state_connexion, "transient"] = False
 
-    def merge(self, states_connectivity: "StatesConnectivity"):
+    def merge(self, states_connectivity: "StatesConnectivity") -> None:
         """Merge another StatesConnectivity's DataFrame into this connectivity table.
 
         This method appends the DataFrame from `states_connectivity` to the internal

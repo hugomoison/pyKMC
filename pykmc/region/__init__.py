@@ -1,3 +1,5 @@
+"""Selection of atoms by type, index and geometric region."""
+
 from .labels import Label, LabelName
 from .strategies import RegionStrategy
 from .strategies.box import BoxParams

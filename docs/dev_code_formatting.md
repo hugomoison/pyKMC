@@ -22,6 +22,14 @@ ruff format .
 ruff format --check .
 ```
 
+### Linting
+
+```bash
+ruff check .
+```
+
+The CI also runs this check. The selected rules are `E4, E7, E9, F, B, Q, ANN, D` with the numpy docstring convention. Annotations and docstrings are required in `pykmc/` only.
+
 Configuration lives in `ruff.toml` at the repo root. Key settings: line length 88, Python 3.10 target, double quotes.
 
 ### Editor Setup

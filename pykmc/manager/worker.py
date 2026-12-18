@@ -1,9 +1,10 @@
+"""Worker loop that runs the jobs sent to a session."""
+
 from __future__ import annotations
 from typing import Callable, Any
 from dataclasses import dataclass
 from enum import Enum
 from mpi4py import MPI
-import inspect
 
 
 def build_registry(obj: object | list[object] | None = None) -> dict[str, Callable]:
@@ -46,6 +47,8 @@ def build_registry(obj: object | list[object] | None = None) -> dict[str, Callab
 
 # Convienient part to deal with worker operation that expect a result, or not, and errors.
 class DispatchStatus(Enum):
+    """Status of a dispatched operation."""
+
     SILENT = "silent"
     SUCCESS = "success"
     ERROR = "error"
@@ -53,12 +56,16 @@ class DispatchStatus(Enum):
 
 @dataclass
 class DispatchResult:
+    """Result of a dispatched operation."""
+
     status: DispatchStatus
     value: Any = None
     error: str | None = None
 
 
 class Worker:
+    """MPI worker that runs the operations sent by a Session."""
+
     # Must match Session._TAG_*
     _TAG_CMD = 2
     _TAG_STATUS = 0
@@ -120,17 +127,25 @@ class Worker:
 
         Parameters
         ----------
-        local_obj   : object | list | None
-        local_comm  : MPI.Comm
-        worker_id   : int
-        global_obj  : object | list | None
+        local_obj : object | list | None
+            Object whose methods are run by this worker alone.
+        local_comm : MPI.Comm
+            Communicator of this worker.
+        worker_id : int
+            Index of this worker.
+        global_obj : object | list | None
+            Object whose methods are run by all workers together.
         global_comm : MPI.Comm | None
-        group_obj   : object | list | None
-        group_comm  : MPI.Comm | None
-        extra_ops   : dict[str, Callable] | None
+            Communicator spanning all workers.
+        group_obj : object | list | None
+            Object whose methods are run by the workers of a group.
+        group_comm : MPI.Comm | None
+            Communicator of the group this worker belongs to.
+        extra_ops : dict[str, Callable] | None
             Keys must not clash with object method names, nor with builtin
             names (use_local, use_group, use_global, close).
-        world_comm  : MPI.Comm | None  Defaults to MPI.COMM_WORLD.
+        world_comm : MPI.Comm | None
+            Communicator used to receive messages. Defaults to MPI.COMM_WORLD.
 
         Raises
         ------
@@ -291,7 +306,7 @@ class Worker:
     def _all_objs(self) -> list[object]:
         """Flatten local, global, and group objects into a single list."""
 
-        def _to_list(o):
+        def _to_list(o: object | list[object] | None) -> list[object]:
             if o is None:
                 return []
             if isinstance(o, list):
@@ -313,7 +328,7 @@ class Worker:
 
     # Internal loop and dispatch
     def _loop(self) -> None:
-        """Main loop. All ranks run this until ``_is_alive`` is False."""
+        """Run the main loop on all ranks until ``_is_alive`` is False."""
         while self._is_alive:
             if self.rank == 0:
                 msg = self._read_messages()
@@ -411,6 +426,7 @@ class Worker:
             self.comm.barrier()
 
     def list_ops(self, mode: str = "local") -> list[str]:
+        """Return the operation names available in ``mode``."""
         registries = {
             "local": self.local_registry,
             "global": self.global_registry,
@@ -423,6 +439,7 @@ class Worker:
         return list(registries[mode])
 
     def __repr__(self) -> str:
+        """Show the mode and the available operations."""
         return (
             f"Worker(\n"
             f"  mode     = {self.mode!r},\n"

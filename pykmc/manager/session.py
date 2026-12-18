@@ -1,3 +1,5 @@
+"""A group of MPI ranks that runs one job at a time."""
+
 from __future__ import annotations
 from mpi4py import MPI
 from typing import Any
@@ -36,18 +38,22 @@ class Session:
         )
 
     def use_local(self) -> None:
+        """Switch the worker to local mode."""
         self._send_command("use_local")
 
     def use_group(self) -> None:
+        """Switch the worker to group mode."""
         self._send_command("use_group")
 
     def use_global(self) -> None:
+        """Switch the worker to global mode."""
         self._send_command("use_global")
 
     def shutdown(self) -> None:
+        """Stop the worker."""
         self._send_command("shutdown")
 
-    def call(self, op_name: str, **kwargs) -> Any:
+    def call(self, op_name: str, **kwargs: Any) -> Any:
         """Send an operation to the worker and optionally retrieve a result."""
         msg = {"type": op_name}
         if kwargs:

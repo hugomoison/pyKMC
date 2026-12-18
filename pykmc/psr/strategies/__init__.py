@@ -1,3 +1,5 @@
+"""Point set registration methods."""
+
 from pykmc._core import autodiscover
 
 from .base import PSRStrategy

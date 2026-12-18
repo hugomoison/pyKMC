@@ -1,7 +1,5 @@
 # User Guide 
 
-_This is a temporary user guide that aim to provide basic information on the simulation workflow and how to choose simulation's parameters_ 
-
 pyKMC is an on-the-fly kinetic Monte Carlo (KMC) program.
 
 At each step, if a new atomic environment is encountered, pyKMC performs event searches and adds the resulting generic events to a reference event table.
@@ -339,6 +337,20 @@ On restart:
 - The trajectory and output files are appended to instead of being overwritten.
 
 _A restart file is written only when all `n_steps` steps are completed. It is not written if the simulation stops earlier._
+
+## Reproducing a simulation
+
+Random numbers are used to select the events, to choose the atoms on which event searches are run, to exit basins, and to set the seed of each pARTn search and refinement. They all come from the `seed` key of the `[Control]` section:
+
+```INI
+[Control]
+...
+seed = 12345
+```
+
+With the default `seed = 0`, pyKMC draws a random seed and writes it in `pykmc.log`, so any run can be replayed afterwards by setting `seed` to that value. The seed must be lower than 2^32-1.
+
+A run is reproduced exactly only with the same seed and the same MPI layout: same number of ranks, same `n_sessions` and same `group_size`. The seed is also saved in the restart file, so a restarted simulation keeps the same random sequence.
 
 ## Running a simulation
 

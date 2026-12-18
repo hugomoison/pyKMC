@@ -1,10 +1,12 @@
 """Module implementing the EventSearch class that deals with the event search procedure."""
 
+from .config import Config
 from .result import EventSearchOutput
 from .system import System
 from .manager import Manager
 from .log import LogKMC
 from .utils.geometry import translate
+from .rng import draw_seed
 import numpy as np
 
 
@@ -13,22 +15,33 @@ class EventSearch:
 
     Parameters
     ----------
+    config : Config
+        The configuration of the simulation.
     system : System
         The atomic system.
-    engine : Engine
-        The engine used to perform the event search.
+    manager : Manager
+        Manager that dispatches the searches to the workers.
     loggers : LogKMC
         The KMC simulation loggers.
+    rng : np.random.Generator, optional
+        Generator used to draw the seed of each search. A fresh unseeded one
+        is used if None.
 
     """
 
     def __init__(
-        self, config, system: System, manager: Manager, loggers: LogKMC
+        self,
+        config: Config,
+        system: System,
+        manager: Manager,
+        loggers: LogKMC,
+        rng: np.random.Generator | None = None,
     ) -> None:
         self.config = config
         self.system = system
         self.manager = manager
         self.loggers = loggers
+        self.rng = rng if rng is not None else np.random.default_rng()
         self.results = None
 
     def execute(self, central_atom_research_list: list[int]) -> None:
@@ -59,6 +72,7 @@ class EventSearch:
                     types=self.system.types.copy(),
                     rmov=self.config.eventsearch.rmov,
                     rbuff=self.config.eventsearch.rbuff,
+                    zseed=draw_seed(self.rng),
                 )
                 for atom in central_atom_research_list
             ]
@@ -69,6 +83,7 @@ class EventSearch:
                     central_atom_idx=atom,
                     positions=self.system.positions.copy(),
                     types=self.system.types.copy(),
+                    zseed=draw_seed(self.rng),
                 )
                 for atom in central_atom_research_list
             ]
