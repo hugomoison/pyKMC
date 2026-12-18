@@ -29,6 +29,10 @@
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/dev_random.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
          <loc>https://hugomoison.github.io/pyKMC/develop/dev_region.html</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
@@ -45,6 +49,10 @@
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/output_files.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
          <loc>https://hugomoison.github.io/pyKMC/develop/parameters.html</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
@@ -57,19 +65,15 @@
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://hugomoison.github.io/pyKMC/develop/reference.html</loc>
-         <lastmod>2026-12-18</lastmod>
-    </url>
-    <url>
          <loc>https://hugomoison.github.io/pyKMC/develop/symmetries.html</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://hugomoison.github.io/pyKMC/develop/troubleshooting.html</loc>
+         <loc>https://hugomoison.github.io/pyKMC/develop/user_guide.html</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://hugomoison.github.io/pyKMC/develop/user_guide.html</loc>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/active_volume.html</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
@@ -81,7 +85,27 @@
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/basins.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/bias.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
          <loc>https://hugomoison.github.io/pyKMC/develop/api/config.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/constants.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/core.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/engine.html</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
@@ -101,11 +125,15 @@
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/factory.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
          <loc>https://hugomoison.github.io/pyKMC/develop/api/info_simulation.html</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://hugomoison.github.io/pyKMC/develop/api/initialized.html</loc>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/initializer.html</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
@@ -113,7 +141,15 @@
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/lammpsengine.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
          <loc>https://hugomoison.github.io/pyKMC/develop/api/log.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/manager.html</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
@@ -129,11 +165,23 @@
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/reconstruction.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
          <loc>https://hugomoison.github.io/pyKMC/develop/api/refinement.html</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/region.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
          <loc>https://hugomoison.github.io/pyKMC/develop/api/result.html</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://hugomoison.github.io/pyKMC/develop/api/rng.html</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>

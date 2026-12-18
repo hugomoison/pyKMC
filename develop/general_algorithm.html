@@ -11,6 +11,10 @@
         <link rel="canonical" href="https://hugomoison.github.io/pyKMC/develop/general_algorithm.html">
       
       
+        <link rel="prev" href="install/pykmc_mac_Compile_Instructions.html">
+      
+      
+        <link rel="next" href="user_guide.html">
       
       
         
@@ -21,7 +25,7 @@
     
     
       
-        <title>KMC Algorithm Overview - pyKMC</title>
+        <title>General Algorithm - pyKMC</title>
       
     
     
@@ -76,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#kmc-algorithm-overview" class="md-skip">
+        <a href="#general-algorithm" class="md-skip">
           Skip to content
         </a>
       
@@ -116,7 +120,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              KMC Algorithm Overview
+              General Algorithm
             
           </span>
         </div>
@@ -262,18 +266,20 @@
       
   
   
+    
   
   
+  
     
     
     
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
         
           
           <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
@@ -294,12 +300,59 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_2">
             <span class="md-nav__icon md-icon"></span>
             
   
     Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_1" id="__nav_2_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Installation
   
 
           </label>
@@ -319,7 +372,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Overview and manual install
   
 
     
@@ -340,6 +393,294 @@
   
   
     <li class="md-nav__item">
+      <a href="install/pykmc_linux_Compile_Instructions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="install/pykmc_mac_Compile_Instructions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    macOS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    General Algorithm
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="general_algorithm.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    General Algorithm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#code-organization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Code organization
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parallel-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parallel layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#initialization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Initialization
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-kmc-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One KMC step
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="One KMC step">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-new-atomic-environments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. New atomic environments
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-event-searches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Event searches
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-reference-event-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Reference event table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-refinement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Refinement
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-selection-and-reconstruction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Selection and reconstruction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-basin-acceleration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Basin acceleration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-apply-the-event" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Apply the event
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Update
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#end-of-the-simulation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        End of the simulation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="user_guide.html" class="md-nav__link">
         
   
@@ -348,6 +689,34 @@
     
   
     User Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="output_files.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output Files
   
 
     
@@ -445,28 +814,21 @@
 
               
             
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
+              
+                
   
   
   
   
     <li class="md-nav__item">
-      <a href="troubleshooting.html" class="md-nav__link">
+      <a href="basins.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Troubleshooting
+    Basins
   
 
     
@@ -475,6 +837,42 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="symmetries.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Symmetries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -521,10 +919,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
             
   
   
@@ -542,8 +940,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -700,6 +1098,34 @@
   
   
     <li class="md-nav__item">
+      <a href="dev_random.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Random numbers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="dev_code_formatting.html" class="md-nav__link">
         
   
@@ -743,10 +1169,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
             
   
   
@@ -764,12 +1190,282 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
     API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_1" id="__nav_5_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Simulation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/kmc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KMC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/initializer.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Initializer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/run.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/config.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/log.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/info_simulation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Info
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    State
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    State
   
 
           </label>
@@ -866,118 +1562,6 @@
   
   
     <li class="md-nav__item">
-      <a href="api/config.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Config
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="api/log.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Log
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="api/algorithms.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Algorithms
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="api/kmc.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    KMC
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="api/environments.html" class="md-nav__link">
         
   
@@ -999,6 +1583,14 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
               
                 
   
@@ -1006,14 +1598,14 @@
   
   
     <li class="md-nav__item">
-      <a href="api/engine.md" class="md-nav__link">
+      <a href="api/region.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Engine
+    Region
   
 
     
@@ -1033,15 +1625,26 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="api/lammpsengine.md" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
     
   
-    LammpsEngine
+    Events
   
 
     
@@ -1049,11 +1652,19 @@
   
   
 
-      </a>
-    </li>
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Events
   
 
-              
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
             
               
                 
@@ -1118,6 +1729,89 @@
   
   
     <li class="md-nav__item">
+      <a href="api/reconstruction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reconstruction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Saddle
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Saddle
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="api/eventsearch.html" class="md-nav__link">
         
   
@@ -1166,6 +1860,61 @@
   
 
               
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matching
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Matching
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
             
               
                 
@@ -1223,6 +1972,14 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
               
                 
   
@@ -1237,7 +1994,7 @@
   <span class="md-ellipsis">
     
   
-    RateConstante
+    RateConstant
   
 
     
@@ -1258,14 +2015,14 @@
   
   
     <li class="md-nav__item">
-      <a href="api/initializer.md" class="md-nav__link">
+      <a href="api/algorithms.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Initialize
+    Algorithms
   
 
     
@@ -1278,6 +2035,304 @@
   
 
               
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/bias.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bias
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/basins.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Basins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/active_volume.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ActiveVolume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_12" id="__nav_5_12_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engine and parallelism
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Engine and parallelism
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/engine.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/lammpsengine.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LammpsEngine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/manager.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/factory.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Factory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_13" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_13" id="__nav_5_13_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_13">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Core
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
             
               
                 
@@ -1314,14 +2369,70 @@
   
   
     <li class="md-nav__item">
-      <a href="api/info_simulations.md" class="md-nav__link">
+      <a href="api/core.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Info
+    Core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/rng.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rng
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/constants.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Constants
   
 
     
@@ -1363,29 +2474,9 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="api/run.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    run
-  
-
-    
-  </span>
-  
-  
-
-      </a>
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1418,6 +2509,163 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#code-organization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Code organization
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parallel-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parallel layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#initialization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Initialization
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-kmc-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One KMC step
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="One KMC step">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-new-atomic-environments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. New atomic environments
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-event-searches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Event searches
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-reference-event-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Reference event table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-refinement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Refinement
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-selection-and-reconstruction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Selection and reconstruction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-basin-acceleration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Basin acceleration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-apply-the-event" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Apply the event
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Update
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#end-of-the-simulation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        End of the simulation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -1433,85 +2681,196 @@
 
 
 
-<h1 id="kmc-algorithm-overview">KMC Algorithm Overview</h1>
-<p>To implement
-- Symmetry : Il faudrait quand on ajoute l'évènement générique au catalog, regarder toutes les symmétries avec SOFI. Et on ajoute une colonne au catalog avec les symmetries. 
-- Specific event 
-- Basin </p>
-<ol>
-<li>
-<p>Initialization </p>
+<h1 id="general-algorithm">General algorithm</h1>
+<p>pyKMC is an on-the-fly kinetic Monte Carlo program. Events are not given in advance: they are found during the simulation with saddle point searches, stored in a reference event table, and reused each time the same local atomic environment appears again.</p>
+<p>This page follows one simulation from start to end and names the classes and methods involved. Each name links to its page in the API reference.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Initialization
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>     │
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>     ▼
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>┌─► 1. Find the new atomic environments
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│   2. Search events around atoms in these environments
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│   3. Add the valid events to the reference table
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│   4. Refine the reference events on every matching atom  ──► active event table
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>│   5. Select an event and reconstruct it
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>│   6. Basin acceleration (optional)
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>│   7. Apply the event, advance the clock, write outputs
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>│   8. Update neighbors lists and atomic environments
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>└── next step, until a stop condition is met
+</span></code></pre></div>
+<h2 id="code-organization">Code organization</h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run.py</code>, <code>__main__.py</code></td>
+<td>Entry point: reads the input file, starts the engines and the manager, runs the KMC loop.</td>
+</tr>
+<tr>
+<td><code>config.py</code></td>
+<td>Input file sections and their parameters, validated with pydantic.</td>
+</tr>
+<tr>
+<td><code>initializer.py</code></td>
+<td>Sets up the <code>KMC</code> object before the first step.</td>
+</tr>
+<tr>
+<td><code>kmc.py</code></td>
+<td>The KMC loop.</td>
+</tr>
+<tr>
+<td><code>system.py</code></td>
+<td>Atomic positions, types, cell and periodic boundary conditions.</td>
+</tr>
+<tr>
+<td><code>neighbors_list.py</code></td>
+<td>Neighbors lists within <code>rnei</code> and <code>rcut</code>.</td>
+</tr>
+<tr>
+<td><code>atomic_environment.py</code>, <code>environments/</code></td>
+<td>Atomic environment IDs (CNA, graph, coordination).</td>
+</tr>
+<tr>
+<td><code>region/</code></td>
+<td>Geometric regions used to select atoms (active volume, frozen and inactive atoms).</td>
+</tr>
+<tr>
+<td><code>eventsearch.py</code></td>
+<td>Saddle point searches.</td>
+</tr>
+<tr>
+<td><code>event_table.py</code></td>
+<td>Reference event table and active event table.</td>
+</tr>
+<tr>
+<td><code>refinement.py</code></td>
+<td>Refinement of reference events on the current configuration.</td>
+</tr>
+<tr>
+<td><code>psr/</code>, <code>symmetries.py</code></td>
+<td>Point set registration (IRA) and event symmetries.</td>
+</tr>
+<tr>
+<td><code>reconstruction.py</code></td>
+<td>Reconstruction of the selected event.</td>
+</tr>
+<tr>
+<td><code>event_recycling.py</code></td>
+<td>Event recycling between steps.</td>
+</tr>
+<tr>
+<td><code>rate_constant/</code></td>
+<td>Rate constants.</td>
+</tr>
+<tr>
+<td><code>algorithms.py</code></td>
+<td>Rejection-free event selection.</td>
+</tr>
+<tr>
+<td><code>bias.py</code></td>
+<td>Biased event selection.</td>
+</tr>
+<tr>
+<td><code>basins/</code></td>
+<td>Basin detection, exploration and exit.</td>
+</tr>
+<tr>
+<td><code>activevolume/</code></td>
+<td>Active volume for pARTn searches and refinements.</td>
+</tr>
+<tr>
+<td><code>engine/</code></td>
+<td>Engine interface and its LAMMPS implementation.</td>
+</tr>
+<tr>
+<td><code>manager/</code>, <code>factory.py</code></td>
+<td>Distribution of the engine jobs over MPI.</td>
+</tr>
+<tr>
+<td><code>log.py</code>, <code>info_simulation.py</code></td>
+<td>Output files.</td>
+</tr>
+<tr>
+<td><code>result.py</code>, <code>_core/</code></td>
+<td>Result types, strategy registration.</td>
+</tr>
+<tr>
+<td><code>rng.py</code></td>
+<td>Random number generators.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="parallel-layout">Parallel layout</h2>
+<p>pyKMC runs under MPI. Rank 0 runs the KMC loop described below. The other ranks run the LAMMPS instances, one per session (<code>n_sessions</code>). The <a href="api/manager.html"><code>Manager</code></a> sends them the event searches, refinements and minimizations and collects the results, so that the searches and refinements of one step run in parallel. See <a href="dev_parallelization_manager.html">Manager and Parallelization</a>.</p>
+<h2 id="initialization">Initialization</h2>
+<p><code>python -m pykmc</code> (<a href="api/run.html"><code>run.main</code></a>) reads the input file into a <a href="api/config.html"><code>Config</code></a>, starts the LAMMPS instances and the manager, and creates a <a href="api/kmc.html"><code>KMC</code></a> object. <a href="api/initializer.html"><code>Initializer.initialize</code></a> then sets up, in this order:</p>
 <ul>
-<li>Log </li>
-<li>System</li>
-<li>Engine </li>
-<li>Minimization with engine and update positions System </li>
-<li>NeighborsList </li>
-<li>AtomicEnvironment </li>
-<li>
-<p>Catalog </p>
-</li>
-<li>
-<p>visited environment (set('crystal')) </p>
-</li>
-<li>
-<p>time = 0 </p>
-</li>
-<li>append snapshot to trajectory</li>
+<li>the loggers (<a href="api/log.html"><code>LogKMC</code></a>),</li>
+<li>the <a href="api/system.html"><code>System</code></a>, read from <code>initial_config</code>,</li>
+<li>the engine,</li>
+<li>the <a href="api/neighbors_list.html"><code>NeighborsList</code></a> and the <a href="api/atomic_environment.html"><code>AtomicEnvironment</code></a>,</li>
+<li>the <a href="api/rate_constant.html"><code>RateConstant</code></a>,</li>
+<li>the <a href="api/event_table.html"><code>ReferenceEventTable</code></a>, loaded from <code>reference_table</code> if given,</li>
+<li>the set of visited environments, loaded from <code>visited_environments</code> if given,</li>
+<li>the bias, if enabled (<a href="api/bias.html"><code>Bias</code></a>).</li>
 </ul>
-</li>
-</ol>
-<p>Enter KMC LOOP </p>
-<ol>
-<li>Find new non visited environments <ul>
-<li>difference between visited environment and atomic environment hash list</li>
+<p><a href="api/kmc.html"><code>KMC.run</code></a> then minimizes the system, builds the neighbors lists and atomic environments of the minimized configuration, sends the positions to all LAMMPS instances, reads the restart file if one is given, and sets the random seed (see <a href="user_guide.html#reproducing-a-simulation">Reproducing a simulation</a>).</p>
+<h2 id="one-kmc-step">One KMC step</h2>
+<h3 id="1-new-atomic-environments">1. New atomic environments</h3>
+<p>Each atom has an atomic environment ID computed from its neighbors (see <a href="atomic_environments.html">Atomic Environment</a>). <code>KMC.get_new_environments</code> returns the IDs of the current configuration that are not in the set of visited environments.</p>
+<h3 id="2-event-searches">2. Event searches</h3>
+<p>For each new environment, <code>KMC.central_atoms_research</code> draws <code>nsearch</code> atoms having that environment. <a href="api/eventsearch.html"><code>EventSearch.execute</code></a> runs one pARTn saddle point search around each of these atoms, distributed over the LAMMPS instances. A successful search gives the initial minimum, the saddle point and the final minimum of an event.</p>
+<h3 id="3-reference-event-table">3. Reference event table</h3>
+<p><code>ReferenceEventTable.add_events</code> keeps a found event only if it is valid:</p>
+<ul>
+<li>its energy barrier is between <code>emin_event</code> and <code>emax_event</code>,</li>
+<li>its backward barrier is not lower than <code>emin_event</code>,</li>
+<li>it is not highly asymmetric,</li>
+<li>it is not already in the table.</li>
 </ul>
-</li>
-<li>For each new environements, launch <code>nsearch</code> event searches <ul>
-<li>find nsearch atoms having the correspond ID </li>
-<li>launch event search with engine</li>
-<li>if reconstruction == True, recenter event (to deal with pbc)</li>
-<li>add to catalog    <ul>
-<li><strong>For symmetries</strong> (see sofi.py in tests/SOFI) : <ul>
-<li>use SOFI to find all symmetriea of initial positions </li>
-<li>compute displacement matrix between initial and finale event positions </li>
-<li>apply symmetries to displacement vector -&gt; conserve only symmetries that correspond to a unique displacement </li>
-<li>save symmetries in catalog (need to add column, save matrix and perm)
-<strong>CHANGE</strong> </li>
+<p>The valid events are stored as generic events, with the atomic environment of their central atom, their symmetries (see <a href="symmetries.html">Symmetries</a>) and their rate constant. If the reference table is still empty, the simulation stops. The new environments are then added to the visited environments.</p>
+<h3 id="4-refinement">4. Refinement</h3>
+<p><code>ReferenceEventTable.has_id_subset_table</code> selects the reference events whose environment is present in the current configuration. <a href="api/refinement.html"><code>Refinement.execute</code></a> applies each of them to every atom that has this environment:</p>
+<ul>
+<li><a href="api/point_set_registration.html"><code>PointSetRegistration</code></a> finds the rotation, translation and permutation that map the reference event onto the local neighborhood of the atom. The symmetric variants of the event are generated the same way.</li>
+<li>Events that contribute most to the total rate (<code>refine_thr</code>) are refined: pARTn converges the saddle point again in the current configuration, so the barrier includes the local elastic deformation.</li>
+<li>Other events keep the barrier of the reference event.</li>
 </ul>
-</li>
+<p>The results form the <a href="api/event_table.html"><code>ActiveEventTable</code></a> of the step. With event recycling, the active events that the previous step did not affect are kept instead of being refined again (see <a href="recycling.html">Event Recycling</a>).</p>
+<h3 id="5-selection-and-reconstruction">5. Selection and reconstruction</h3>
+<p>Each active event <span class="arithmatex">\(i\)</span> has the rate constant</p>
+<div class="arithmatex">\[
+k_i = k_i^0 \exp\left(-\frac{E_i}{k_B T}\right)
+\]</div>
+<p>where <span class="arithmatex">\(E_i\)</span> is its energy barrier in eV, <span class="arithmatex">\(T\)</span> the temperature in K, <span class="arithmatex">\(k_B = 8.6173303 \times 10^{-5}\)</span> eV/K, and <span class="arithmatex">\(k_i^0\)</span> the prefactor in ps<span class="arithmatex">\(^{-1}\)</span>. With <code>style = constant</code> in <code>[RateConstant]</code>, <span class="arithmatex">\(k_i^0 = k_0\)</span> for every event (see <a href="api/rate_constant.html"><code>RateConstant</code></a>).</p>
+<p><code>KMC.reconstruction</code> selects an event with the rejection-free algorithm (<a href="api/algorithms.html"><code>rejection_free</code></a>), or with the bias if one is enabled. This is the Bortz-Kalos-Lebowitz (BKL) algorithm. With <span class="arithmatex">\(k_\mathrm{tot} = \sum_i k_i\)</span> and two uniform random numbers <span class="arithmatex">\(u_1, u_2 \in [0, 1)\)</span>, the selected event <span class="arithmatex">\(q\)</span> satisfies</p>
+<div class="arithmatex">\[
+\sum_{i=1}^{q-1} k_i &lt; u_1 \, k_\mathrm{tot} \le \sum_{i=1}^{q} k_i
+\]</div>
+<p>so that event <span class="arithmatex">\(q\)</span> is selected with probability <span class="arithmatex">\(k_q / k_\mathrm{tot}\)</span>. The simulated time advances by</p>
+<div class="arithmatex">\[
+\Delta t = -\frac{\ln(1 - u_2)}{k_\mathrm{tot}}
+\]</div>
+<p>in ps, written in seconds in <code>pykmc.out</code>.</p>
+<p><a href="api/reconstruction.html"><code>Reconstruction.reconstruct</code></a> checks that the selected event really happens in the current configuration. Starting from the saddle point, it pushes the atoms toward each minimum, minimizes, and compares the result with the expected initial and final positions. If the reconstruction fails, the event is removed, its reference event is removed from the reference table, its environment is removed from the visited environments so that it will be searched again, and another event is selected.</p>
+<h3 id="6-basin-acceleration">6. Basin acceleration</h3>
+<p>When <code>basin</code> is enabled and the selected event is part of a basin of low barriers (<a href="api/basins.html"><code>DetectorThreshold</code></a>), <code>BasinsGenericEvents.execute</code> explores the states of the basin, computes the exit time and selects an exit event. The system then leaves the basin through that event instead of flickering between its states. See <a href="basins.html">Basins</a>.</p>
+<h3 id="7-apply-the-event">7. Apply the event</h3>
+<p>The system takes the positions of the final minimum given by the reconstruction, and the simulated time advances by the time increment. The new positions are sent to all LAMMPS instances. The step is written to <code>pykmc.out</code>, <code>pykmc.events</code> and <code>pykmc.info</code> (see <a href="output_files.html">Output Files</a>).</p>
+<h3 id="8-update">8. Update</h3>
+<p>With event recycling, the active table is pruned to keep only the events that can be reused at the next step. The neighbors lists and atomic environments are rebuilt for the new configuration. The reference table, the visited environments and the trajectory are saved.</p>
+<h2 id="end-of-the-simulation">End of the simulation</h2>
+<p>The simulation stops:</p>
+<ul>
+<li>after <code>n_steps</code> steps, and writes a restart file (see <a href="user_guide.html#how-to-restart-a-simulation">How to restart a simulation</a>),</li>
+<li>when the simulated time reaches <code>max_physical_time</code>,</li>
+<li>when all atoms have a crystalline environment, since no event is left to search,</li>
+<li>when no event is found at all, or when the reconstruction of every active event fails.</li>
 </ul>
-</li>
-</ul>
-</li>
-<li>Select event : <ul>
-<li>create new specific catalog </li>
-<li>for all generic event : <ul>
-<li>if it contribute to 99.9% ktot : <ul>
-<li>for all atoms having the same graph id : <ul>
-<li>raffine event and its symmetric  </li>
-<li>add to specific catalog</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>else add generic event and symmetric for all atom having the same graph id</li>
-</ul>
-</li>
-<li>rejection free algo to select event</li>
-</ul>
-</li>
-</ol>
-<p><strong>CHANGE</strong> 
-5. If it enter bassin : 
-    guess it depends on the method
-    algo basin to modify spécific </p>
-<p><strong>CHANGE</strong> 
-6. Apply event : 
-    - update position based on final position selected event</p>
-<ol>
-<li>Update neighbors list and atomic environment </li>
-</ol>
 
 
 
@@ -1567,6 +2926,10 @@
     
     
       <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
       
     
   </body>
