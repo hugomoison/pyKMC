@@ -51,7 +51,7 @@ def test_extxyz_species_not_remapped(tmp_path: object) -> None:
     """A config that already carries the right species is left untouched."""
     p = tmp_path / "ni.xyz"
     p.write_text(
-        '3\n'
+        "3\n"
         'Lattice="10 0 0 0 10 0 0 0 10" Properties=species:S:1:pos:R:3 pbc="T T T"\n'
         "Ni 1.0 1.0 1.0\nNi 2.0 1.0 1.0\nNi 1.0 2.0 1.0\n"
     )
