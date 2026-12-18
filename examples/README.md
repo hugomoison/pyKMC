@@ -33,7 +33,6 @@ Stronger elastic effects than nickel.
 - `Fe_bcc_1999at_monovacancy`: one vacancy in BCC iron.
 - `Fe_bcc_1950at_50vac`: 50 vacancies in BCC iron.
 
-
 ## Silicon
 
 - `cSi_511at_monovacancy`: one vacancy in diamond silicon, with a Stillinger-Weber potential.
