@@ -1,0 +1,350 @@
+---
+step: 1
+atomic_environment_info:
+  total_atomic_environments_encounter: 336
+  n_current_atomic_environments: 336
+  n_new_atomic_environments: 335
+reference_event_searches_info:
+  total_event_searches: 1675
+  n_successes: 373
+  n_fails:
+    no_event_found: 1206
+    minima_not_matching_positions: 96
+valid_event_info:
+  n_valid_events: 268
+  invalid_events:
+    dE > emax_event: 17
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 88
+refinements_info:
+  n_attempts: 318
+  n_sucesses: 318
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 2
+atomic_environment_info:
+  total_atomic_environments_encounter: 417
+  n_current_atomic_environments: 339
+  n_new_atomic_environments: 81
+reference_event_searches_info:
+  total_event_searches: 405
+  n_successes: 88
+  n_fails:
+    no_event_found: 297
+    minima_not_matching_positions: 20
+valid_event_info:
+  n_valid_events: 55
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 33
+refinements_info:
+  n_attempts: 308
+  n_sucesses: 308
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 3
+atomic_environment_info:
+  total_atomic_environments_encounter: 417
+  n_current_atomic_environments: 336
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 320
+  n_sucesses: 320
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 4
+atomic_environment_info:
+  total_atomic_environments_encounter: 417
+  n_current_atomic_environments: 339
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 308
+  n_sucesses: 308
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 5
+atomic_environment_info:
+  total_atomic_environments_encounter: 480
+  n_current_atomic_environments: 335
+  n_new_atomic_environments: 63
+reference_event_searches_info:
+  total_event_searches: 315
+  n_successes: 75
+  n_fails:
+    no_event_found: 218
+    minima_not_matching_positions: 22
+valid_event_info:
+  n_valid_events: 49
+  invalid_events:
+    dE > emax_event: 4
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 22
+refinements_info:
+  n_attempts: 316
+  n_sucesses: 316
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 6
+atomic_environment_info:
+  total_atomic_environments_encounter: 554
+  n_current_atomic_environments: 340
+  n_new_atomic_environments: 74
+reference_event_searches_info:
+  total_event_searches: 370
+  n_successes: 71
+  n_fails:
+    no_event_found: 271
+    minima_not_matching_positions: 28
+valid_event_info:
+  n_valid_events: 49
+  invalid_events:
+    dE > emax_event: 1
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 21
+refinements_info:
+  n_attempts: 308
+  n_sucesses: 308
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 7
+atomic_environment_info:
+  total_atomic_environments_encounter: 554
+  n_current_atomic_environments: 335
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 316
+  n_sucesses: 316
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 8
+atomic_environment_info:
+  total_atomic_environments_encounter: 554
+  n_current_atomic_environments: 340
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 308
+  n_sucesses: 308
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 9
+atomic_environment_info:
+  total_atomic_environments_encounter: 554
+  n_current_atomic_environments: 335
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 316
+  n_sucesses: 316
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
+---
+step: 10
+atomic_environment_info:
+  total_atomic_environments_encounter: 554
+  n_current_atomic_environments: 340
+  n_new_atomic_environments: 0
+reference_event_searches_info:
+  total_event_searches: 0
+  n_successes: 0
+  n_fails:
+    no_event_found: 0
+    minima_not_matching_positions: 0
+valid_event_info:
+  n_valid_events: 0
+  invalid_events:
+    dE > emax_event: 0
+    dE < emin_event: 0
+    dE inverse < emin_event: 0
+    Event asymmetric: 0
+    Event already in reference table: 0
+refinements_info:
+  n_attempts: 308
+  n_sucesses: 308
+  n_fails:
+    no_match_found:
+      n: 0
+    matching_score_>_matching_threshold:
+      n: 0
+    invalid_dE:
+      n: 0
+    invalid_minima:
+      n: 0
+    event_not_found:
+      n: 0
+
